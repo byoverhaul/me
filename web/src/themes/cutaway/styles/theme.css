@@ -1,27 +1,27 @@
 @import '@fontsource-variable/mona-sans/wght.css';
 
 /*
- * Cutaway: dark plates on a slate-blue studio ground, drawn in fine steel
- * lines, with brass as the single accent. Dark is the default look; the
+ * Cutaway: titanium plates on a graphite studio ground, drawn in fine grey
+ * lines, with cold blue as the single accent. Dark is the default look; the
  * light mode is the same workshop in daylight.
  */
 :root {
   color-scheme: dark;
-  --ground: #121c28;
-  --ground-lit: #24384f;
-  --plate: #1b2938;
-  --plate-lit: #2a3f57;
-  --plate-shade: #16222f;
-  --edge-lit: #2d435c;
-  --edge-shade: #1a2838;
-  --line: #7f9ab5;
-  --line-soft: #34495f;
-  --ink: #e8edf2;
-  --ink-muted: #b4c3d1;
-  --accent: #d9b36c;
-  --accent-strong: #e7c78a;
-  --accent-fill: #d9b36c;
-  --on-accent: #121c28;
+  --ground: #141516;
+  --ground-lit: #2b2d30;
+  --plate: #282a2d;
+  --plate-lit: #4b4f54;
+  --plate-shade: #2d3033;
+  --edge-lit: #7b8188;
+  --edge-shade: #222427;
+  --line: #aab0b7;
+  --line-soft: #3e4145;
+  --ink: #f1f2f3;
+  --ink-muted: #c4c8cd;
+  --accent: #8fc7ff;
+  --accent-strong: #bcddff;
+  --accent-fill: #6fb5fb;
+  --on-accent: #0b1825;
   --screen-brightness: 1.5;
 
   --font: 'Mona Sans Variable', ui-sans-serif, system-ui, sans-serif;
@@ -42,20 +42,20 @@
 
 :root.light {
   color-scheme: light;
-  --ground: #dde5ec;
-  --ground-lit: #f4f7f9;
-  --plate: #eef2f6;
-  --plate-lit: #fbfcfd;
-  --plate-shade: #d9e2ea;
-  --edge-lit: #a9bac9;
-  --edge-shade: #8fa3b5;
-  --line: #587089;
-  --line-soft: #b3c2d0;
-  --ink: #14202d;
-  --ink-muted: #405366;
-  --accent: #74500f;
-  --accent-strong: #593c08;
-  --accent-fill: #bd8f3d;
+  --ground: #dcdddf;
+  --ground-lit: #f7f7f8;
+  --plate: #eeeff0;
+  --plate-lit: #ffffff;
+  --plate-shade: #d3d5d8;
+  --edge-lit: #9da1a7;
+  --edge-shade: #7a7f86;
+  --line: #565b62;
+  --line-soft: #b9bcc0;
+  --ink: #17181a;
+  --ink-muted: #494d52;
+  --accent: #0b559c;
+  --accent-strong: #083f75;
+  --accent-fill: #2a7acb;
   --on-accent: #ffffff;
   --screen-brightness: 1;
 }

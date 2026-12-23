@@ -16,7 +16,7 @@ related_targets: []
 ## Direction contract
 
 - **THESIS:** A product is lifted apart into its real layers, so end-to-end engineering is seen, not claimed. Refuses the card-grid portfolio and the terminal costume.
-- **OWN-WORLD:** Deep slate-blue studio ground, dark plates with lit left edges and fine steel line drawing, one brass accent that traces a path through the layers. Mona Sans, sentence case, no labels above headings.
+- **OWN-WORLD:** Graphite studio ground, titanium plates with lit left edges and fine grey line drawing, one cold blue accent that traces a path through the layers. Mona Sans, sentence case, no labels above headings.
 - **STORY:** Visitor meets Rifki and a real product opened up, switches products, then sees client work as stacked plates, dated roles on one time scale, and writes an email.
 - **FIRST VIEWPORT:** Name and role top left; four plates of Typefn fill the right two thirds from under the nav to the fold, layer names on leader lines at their left; product switch and link lower left; Email Rifki in the nav.
 - **FORM:** "Taken apart, at night", grounded, chosen by the user in re-roll round 2 (safer register), sketch web/.impeccable/mocks/decision/night.html. SEED REFERENCE seed:a80955b810cd3a86
