@@ -6,7 +6,7 @@ interface Props {
 const { size = 44 } = Astro.props
 ---
 
-<!-- The approved RF mark, without its own background and with a brass cursor. -->
+<!-- The approved RF mark, without its own background and with an accent cursor. -->
 <svg width={size} height={size} viewBox="40 104 432 336" aria-hidden="true">
   <path
     fill="currentColor"
@@ -15,5 +15,5 @@ const { size = 44 } = Astro.props
   ></path>
   <path fill="currentColor" d="M288 128h160v48H336v48h92v48h-92v80h-48V128Z"
   ></path>
-  <path fill="var(--brass)" d="M288 384h64v32h-64z"></path>
+  <path fill="var(--accent)" d="M288 384h64v32h-64z"></path>
 </svg>

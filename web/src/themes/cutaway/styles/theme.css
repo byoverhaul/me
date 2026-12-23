@@ -18,10 +18,10 @@
   --line-soft: #34495f;
   --ink: #e8edf2;
   --ink-muted: #b4c3d1;
-  --brass: #d9b36c;
-  --brass-strong: #e7c78a;
-  --brass-fill: #d9b36c;
-  --on-brass: #121c28;
+  --accent: #d9b36c;
+  --accent-strong: #e7c78a;
+  --accent-fill: #d9b36c;
+  --on-accent: #121c28;
   --screen-brightness: 1.5;
 
   --font: 'Mona Sans Variable', ui-sans-serif, system-ui, sans-serif;
@@ -53,10 +53,10 @@
   --line-soft: #b3c2d0;
   --ink: #14202d;
   --ink-muted: #405366;
-  --brass: #74500f;
-  --brass-strong: #593c08;
-  --brass-fill: #bd8f3d;
-  --on-brass: #ffffff;
+  --accent: #74500f;
+  --accent-strong: #593c08;
+  --accent-fill: #bd8f3d;
+  --on-accent: #ffffff;
   --screen-brightness: 1;
 }
 
@@ -121,7 +121,7 @@ a {
 }
 
 a:hover {
-  color: var(--brass-strong);
+  color: var(--accent-strong);
   text-decoration-color: currentColor;
 }
 
@@ -135,14 +135,14 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--accent);
   outline-offset: 4px;
   border-radius: 2px;
 }
 
 ::selection {
-  background: var(--brass);
-  color: var(--on-brass);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .wrap {
@@ -168,16 +168,16 @@ button {
   gap: 0.5rem;
   padding: 0.5rem 1.125rem;
   border-radius: var(--radius);
-  background: var(--brass);
-  color: var(--on-brass);
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: 650;
   text-decoration: none;
   transition: background-color 200ms var(--ease-out);
 }
 
 .action:hover {
-  background: var(--brass-strong);
-  color: var(--on-brass);
+  background: var(--accent-strong);
+  color: var(--on-accent);
 }
 
 .text-link {

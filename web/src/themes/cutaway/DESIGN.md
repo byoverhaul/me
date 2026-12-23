@@ -10,7 +10,7 @@ engineering is shown rather than claimed. The mood is dark, calm, and technical.
 
 - **Layers are facts.** `data/products.ts` restates what `web/src/data/projects.ts`
   says about each product. Never invent a layer to fill a plate.
-- **One accent.** Brass marks the current choice, one path through each drawing,
+- **One accent.** The accent marks the current choice, one path through each drawing,
   a role on the time scale, and the main action. Everything else is slate or steel.
 - **Dark first.** Dark is the default for every visitor. Light mode is their own
   choice, saved under the `theme` key.
@@ -29,8 +29,8 @@ Tokens live in `styles/theme.css`, each with a dark and a light value.
 | `--edge-lit`, `--edge-shade` | `#2d435c`, `#1a2838` | `#a9bac9`, `#8fa3b5` | Plate thickness |
 | `--line`, `--line-soft` | `#7f9ab5`, `#34495f` | `#587089`, `#b3c2d0` | Drawing, rules |
 | `--ink`, `--ink-muted` | `#e8edf2`, `#b4c3d1` | `#14202d`, `#405366` | Text |
-| `--brass` | `#d9b36c` | `#74500f` | Accent text and actions |
-| `--brass-fill` | `#d9b36c` | `#bd8f3d` | Accent shapes, never text |
+| `--accent` | `#d9b36c` | `#74500f` | Accent text and actions |
+| `--accent-fill` | `#d9b36c` | `#bd8f3d` | Accent shapes, never text |
 
 Text pairs meet WCAG AA in both modes.
 
@@ -47,8 +47,8 @@ font draws them as monospace.
   keep the numbers in `Hero.astro` and `Cutaway.astro` in step.
 - **Plate:** square corners, a lit top line, and a thick bottom edge. Featured
   projects and the contact panel use it.
-- **Time scale:** the rule above each role is the full career; brass marks when.
-- **Action and text link:** one filled brass action per area, underlined links
+- **Time scale:** the rule above each role is the full career; the accent marks when.
+- **Action and text link:** one filled accent action per area, underlined links
   for the rest.
 
 ## Motion

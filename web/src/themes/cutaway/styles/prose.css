@@ -36,12 +36,12 @@
 }
 
 .prose a {
-  color: var(--brass);
+  color: var(--accent);
   text-decoration-color: currentColor;
 }
 
 .prose a:hover {
-  color: var(--brass-strong);
+  color: var(--accent-strong);
 }
 
 .prose :is(ul, ol) {

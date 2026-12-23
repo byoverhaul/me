@@ -9,7 +9,7 @@ const { art } = Astro.props
 
 /*
  * Line drawings in the plate's own 520 by 330 space, tilted with the plate.
- * `path` marks the one brass route through each layer.
+ * `path` marks the one accent route through each layer.
  */
 const tree = [
   [260, 45],
@@ -59,7 +59,7 @@ const rows = [36, 79, 122, 165, 208, 251, 294]
       <path class="path" d="M260 45L130 140L180 250" />
       {tree.map(([x, y], index) => (
         <circle
-          class={[0, 1, 5].includes(index) ? 'brass' : 'solid'}
+          class={[0, 1, 5].includes(index) ? 'accent' : 'solid'}
           cx={x}
           cy={y}
           r="19"
@@ -71,7 +71,7 @@ const rows = [36, 79, 122, 165, 208, 251, 294]
 {
   art === 'table' && (
     <>
-      <rect class="brass" x="36" y="165" width="448" height="43" />
+      <rect class="accent" x="36" y="165" width="448" height="43" />
       {rows.map((y) => (
         <path d={`M36 ${y}H484`} />
       ))}
@@ -87,7 +87,7 @@ const rows = [36, 79, 122, 165, 208, 251, 294]
       <rect x="36" y="36" width="448" height="258" />
       <rect x="36" y="100" width="337" height="194" />
       <rect x="36" y="164" width="226" height="130" />
-      <rect class="brass" x="36" y="228" width="115" height="66" />
+      <rect class="accent" x="36" y="228" width="115" height="66" />
       <path class="path" d="M484 36L151 228" />
     </>
   )
@@ -123,7 +123,7 @@ const rows = [36, 79, 122, 165, 208, 251, 294]
       <rect x="36" y="36" width="448" height="258" />
       <rect x="100" y="73" width="320" height="184" />
       <rect class="solid" x="164" y="110" width="192" height="110" />
-      <rect class="brass" x="216" y="140" width="88" height="50" />
+      <rect class="accent" x="216" y="140" width="88" height="50" />
     </>
   )
 }
@@ -139,8 +139,8 @@ const rows = [36, 79, 122, 165, 208, 251, 294]
         </>
       ))}
       <path class="path" d="M40 165H133M387 165H480" />
-      <circle class="brass" cx="150" cy="165" r="17" />
-      <circle class="brass" cx="370" cy="165" r="17" />
+      <circle class="accent" cx="150" cy="165" r="17" />
+      <circle class="accent" cx="370" cy="165" r="17" />
     </>
   )
 }

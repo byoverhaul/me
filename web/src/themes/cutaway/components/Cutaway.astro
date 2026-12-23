@@ -127,13 +127,13 @@ const stack = layers.map((layer, index) => ({ layer, index })).reverse()
   }
 
   .art :global(.path) {
-    stroke: var(--brass-fill);
+    stroke: var(--accent-fill);
     stroke-width: 4;
   }
 
-  .art :global(.brass) {
-    fill: var(--brass-fill);
-    stroke: var(--brass-fill);
+  .art :global(.accent) {
+    fill: var(--accent-fill);
+    stroke: var(--accent-fill);
   }
 
   image {
@@ -153,7 +153,7 @@ const stack = layers.map((layer, index) => ({ layer, index })).reverse()
   }
 
   .plate:global([data-active]) .rim {
-    stroke: var(--brass);
+    stroke: var(--accent);
     stroke-width: 3;
   }
 
