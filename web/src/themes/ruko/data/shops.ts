@@ -104,6 +104,10 @@ const SHOPS: Record<string, Shop> = {
 
 export const STREET = PROJECTS.map((project) => {
   const shop = SHOPS[project.name]
-  if (!shop) throw new Error(`No shophouse for project: ${project.name}`)
+  if (!shop) {
+    throw new Error(
+      `Add a shop for "${project.name}" to themes/ruko/data/shops.ts, see DESIGN.md.`,
+    )
+  }
   return { ...project, ...shop, anchor: `work-${shop.id}` }
 })
