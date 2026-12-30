@@ -21,7 +21,8 @@ Before substantial work, read:
 - [CONTEXT.md](CONTEXT.md): domain terms such as publishing profiles.
 - [PRODUCT.md](PRODUCT.md): product positioning and principles.
 - [DESIGN.md](DESIGN.md): visual language and design tokens.
-  The `cutaway` theme has [its own](web/src/themes/cutaway/DESIGN.md).
+  The [`cutaway`](web/src/themes/cutaway/DESIGN.md) and
+  [`ruko`](web/src/themes/ruko/DESIGN.md) themes have their own.
 
 ## JavaScript runtime
 
