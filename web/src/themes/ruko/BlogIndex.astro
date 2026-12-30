@@ -40,7 +40,7 @@ try {
       <p class="notice">No posts yet. Check back soon.</p>
     ) : (
       <ol aria-label="Posts, newest first">
-        {posts.map((post) => (
+        {posts.map((post, index) => (
           <li class="ruled" style={`--i: ${2 + Math.min(index, 6)}`}>
             <p class="meta">
               <time datetime={post.publishedAt}>
