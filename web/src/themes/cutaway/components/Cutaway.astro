@@ -51,13 +51,22 @@ const stack = layers.map((layer, index) => ({ layer, index })).reverse()
     stack.map(({ layer, index }) => (
       <g transform={`translate(0 ${index * GAP})`}>
         <g class="gather" style={`--from-middle: ${1.5 - index}`}>
-          <g class="part" style={`--from-middle: ${1.5 - index}`}>
+          <g
+            class="part"
+            style={`--from-middle: ${1.5 - index}; --layer: ${index}`}
+            data-part={1.5 - index}
+          >
             {index < layers.length - 1 && (
               <g class="axis">
                 <path
                   d={[left, front, right]
                     .map(({ x, y }) => `M${x} ${y + THICKNESS}V${y + GAP}`)
                     .join('')}
+                />
+                <path
+                  class="signal"
+                  d={`M${front.x} ${front.y + THICKNESS}V${front.y + GAP}`}
+                  pathLength="1"
                 />
               </g>
             )}
@@ -122,6 +131,13 @@ const stack = layers.map((layer, index) => ({ layer, index })).reverse()
     opacity: 0.7;
   }
 
+  /* Seen only while the request passes. */
+  .axis .signal {
+    stroke: var(--accent-fill);
+    stroke-width: 4;
+    opacity: 0;
+  }
+
   .art :global(.solid) {
     fill: var(--plate);
   }
@@ -162,8 +178,39 @@ const stack = layers.map((layer, index) => ({ layer, index })).reverse()
     animation: come-apart 1400ms var(--ease-out);
   }
 
-  .axis path {
+  .axis path:not(.signal) {
     animation: draw-axis 900ms 500ms var(--ease-out) backwards;
+  }
+
+  /*
+   * ...then one request travels down the front edge, from the interface to the
+   * data, and lights the route through each layer as it gets there.
+   */
+  .part {
+    --arrives: calc(700ms + var(--layer) * 260ms);
+  }
+
+  .signal {
+    animation: pass 340ms var(--arrives) var(--ease-in-out);
+  }
+
+  .art :global(.path) {
+    animation: draw-route 600ms var(--arrives) var(--ease-out) backwards;
+  }
+
+  .art :global(.accent) {
+    animation: appear 400ms calc(var(--arrives) + 120ms) var(--ease-out)
+      backwards;
+  }
+
+  /*
+   * Choosing a layer sends the request through it again. The first drawing is
+   * listed last, so it wins while the product is still opening.
+   */
+  .plate:global([data-active]) .art :global(.path) {
+    animation:
+      redraw-route 600ms var(--ease-out),
+      draw-route 600ms var(--arrives) var(--ease-out) backwards;
   }
 
   /* ...and closes again as it scrolls away. */
@@ -194,6 +241,44 @@ const stack = layers.map((layer, index) => ({ layer, index })).reverse()
   @keyframes draw-axis {
     from {
       opacity: 0;
+    }
+  }
+
+  @keyframes pass {
+    from {
+      opacity: 1;
+      stroke-dasharray: 0.4 2;
+      stroke-dashoffset: 0.4;
+    }
+
+    to {
+      opacity: 1;
+      stroke-dasharray: 0.4 2;
+      stroke-dashoffset: -1;
+    }
+  }
+
+  @keyframes draw-route {
+    from {
+      stroke-dasharray: 1 1;
+      stroke-dashoffset: 1;
+    }
+
+    to {
+      stroke-dasharray: 1 1;
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes redraw-route {
+    from {
+      stroke-dasharray: 1 1;
+      stroke-dashoffset: 1;
+    }
+
+    to {
+      stroke-dasharray: 1 1;
+      stroke-dashoffset: 0;
     }
   }
 

@@ -9,7 +9,8 @@ const { art } = Astro.props
 
 /*
  * Line drawings in the plate's own 520 by 330 space, tilted with the plate.
- * `path` marks the one accent route through each layer.
+ * `path` marks the one accent route through each layer. Its length counts as 1
+ * so the drawing animation fits every route.
  */
 const tree = [
   [260, 45],
@@ -46,7 +47,7 @@ const rows = [36, 79, 122, 165, 208, 251, 294]
       ].map(([x, y]) => (
         <rect class="solid" x={x} y={y} width="130" height="52" />
       ))}
-      <path class="path" d="M170 264H260V216H350" />
+      <path class="path" d="M170 264H260V216H350" pathLength="1" />
     </>
   )
 }
@@ -56,7 +57,7 @@ const rows = [36, 79, 122, 165, 208, 251, 294]
       {branches.map(([from, to]) => (
         <path d={`M${tree[from].join(' ')}L${tree[to].join(' ')}`} />
       ))}
-      <path class="path" d="M260 45L130 140L180 250" />
+      <path class="path" d="M260 45L130 140L180 250" pathLength="1" />
       {tree.map(([x, y], index) => (
         <circle
           class={[0, 1, 5].includes(index) ? 'accent' : 'solid'}
@@ -88,7 +89,7 @@ const rows = [36, 79, 122, 165, 208, 251, 294]
       <rect x="36" y="100" width="337" height="194" />
       <rect x="36" y="164" width="226" height="130" />
       <rect class="accent" x="36" y="228" width="115" height="66" />
-      <path class="path" d="M484 36L151 228" />
+      <path class="path" d="M484 36L151 228" pathLength="1" />
     </>
   )
 }
@@ -103,7 +104,13 @@ const rows = [36, 79, 122, 165, 208, 251, 294]
           ))}
         </>
       ))}
-      <path class="path" d="M10 165H36M136 165H152M252 165H268M368 165H384M484 165H510" />
+      {[10, 136, 252, 368, 484].map((x, index) => (
+        <path
+          class="path"
+          d={`M${x} 165h${index % 4 === 0 ? 26 : 16}`}
+          pathLength="1"
+        />
+      ))}
     </>
   )
 }
@@ -112,8 +119,8 @@ const rows = [36, 79, 122, 165, 208, 251, 294]
     <>
       <rect class="solid" x="90" y="46" width="340" height="238" />
       <path d="M90 248H430" />
-      <path class="path" d="M170 206V116H350V206H200" />
-      <path class="path" d="M218 188L200 206L218 224" />
+      <path class="path" d="M170 206V116H350V206H200" pathLength="1" />
+      <path class="path" d="M218 188L200 206L218 224" pathLength="1" />
     </>
   )
 }
@@ -138,7 +145,8 @@ const rows = [36, 79, 122, 165, 208, 251, 294]
           <circle class="solid" cx="370" cy={y} r="17" />
         </>
       ))}
-      <path class="path" d="M40 165H133M387 165H480" />
+      <path class="path" d="M40 165H133" pathLength="1" />
+      <path class="path" d="M387 165H480" pathLength="1" />
       <circle class="accent" cx="150" cy="165" r="17" />
       <circle class="accent" cx="370" cy="165" r="17" />
     </>
@@ -152,8 +160,8 @@ const rows = [36, 79, 122, 165, 208, 251, 294]
       <rect class="solid" x="310" y="60" width="160" height="140" />
       <path d="M50 96H210M74 124H180M74 148H160M74 172H190" />
       <circle cx="390" cy="130" r="38" />
-      <path class="path" d="M390 92A38 38 0 1 1 352 130" />
-      <path class="path" d="M130 290H390" />
+      <path class="path" d="M390 92A38 38 0 1 1 352 130" pathLength="1" />
+      <path class="path" d="M130 290H390" pathLength="1" />
     </>
   )
 }

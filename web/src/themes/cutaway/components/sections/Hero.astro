@@ -2,25 +2,35 @@
 import Cutaway from '../Cutaway.astro'
 import Icon from '../Icon.astro'
 import { PRODUCTS } from '../../data/products'
-import { jobTitle } from '@/lib/site'
+import { jobTitle, name } from '@/lib/site'
 ---
 
 <section class="hero" data-hero>
   <div class="wrap grid">
     <div class="who">
-      <h1>Rifki Fajar Ramadhani</h1>
-      <p>{jobTitle}</p>
+      <h1>
+        {
+          name.split(' ').map((word, index) => (
+            <>
+              <span class="word" style={`--i: ${index}`}>
+                <span>{word}</span>
+              </span>{' '}
+            </>
+          ))
+        }
+      </h1>
+      <p class="arrive" style="--i: 4">{jobTitle}</p>
     </div>
 
     <div class="switch" role="group" aria-label="Product to take apart" hidden>
       {
-        PRODUCTS.map(({ id, name }, index) => (
+        PRODUCTS.map(({ id, name: product }, index) => (
           <button
             type="button"
             aria-pressed={index === 0 ? 'true' : 'false'}
             data-product-button={id}
           >
-            {name}
+            {product}
           </button>
         ))
       }
@@ -109,8 +119,46 @@ import { jobTitle } from '@/lib/site'
     font-weight: 500;
   }
 
+  /* Each word rises from behind the line it stands on. */
+  .word {
+    display: inline-block;
+    /* Room for descenders, which sit below the line box. */
+    clip-path: inset(-0.1em -0.1em -0.25em);
+  }
+
+  .word > span {
+    display: inline-block;
+    animation: rise 900ms calc(var(--i) * var(--step)) var(--ease-out) backwards;
+  }
+
+  @keyframes rise {
+    from {
+      transform: translateY(130%);
+    }
+  }
+
   .product {
     display: contents;
+  }
+
+  /* Replays when another product is chosen, so it stays short. */
+  .about > *,
+  .layers li {
+    animation: settle var(--settle) calc(var(--i, 0) * var(--step))
+      var(--ease-out) backwards;
+  }
+
+  .about > :nth-child(2) {
+    --i: 1;
+  }
+
+  .about > :nth-child(3) {
+    --i: 2;
+  }
+
+  /* The name of a layer lands with its plate. */
+  .layers li {
+    --i: calc(3 + var(--position));
   }
 
   .product[hidden],
@@ -126,12 +174,10 @@ import { jobTitle } from '@/lib/site'
 
   .switch button {
     min-height: 2.75rem;
-    border-bottom: 2px solid transparent;
+    position: relative;
     color: var(--ink-muted);
     font-weight: 600;
-    transition:
-      color 200ms var(--ease-out),
-      border-color 200ms var(--ease-out);
+    transition: color var(--quick) var(--ease-out);
   }
 
   .switch button:hover {
@@ -139,8 +185,18 @@ import { jobTitle } from '@/lib/site'
   }
 
   .switch button[aria-pressed='true'] {
-    border-color: var(--accent);
     color: var(--ink);
+  }
+
+  .switch button[aria-pressed='true']::after {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 2px;
+    background: var(--accent);
+    content: '';
+    transform-origin: left;
   }
 
   .about h2 {
@@ -255,6 +311,9 @@ import { jobTitle } from '@/lib/site'
       height: 1px;
       background: var(--line);
       content: '';
+      transform-origin: right;
+      animation: draw-across 500ms calc((var(--i) + 2) * var(--step))
+        var(--ease-out) backwards;
     }
 
     .layers button {
@@ -327,15 +386,76 @@ import { jobTitle } from '@/lib/site'
     ]
     const products = [...hero.querySelectorAll<HTMLElement>('[data-product]')]
 
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    let closing: Promise<unknown> | undefined
+
+    // Slide the marker over from the product it leaves.
+    const slideMarker = (from: HTMLElement, to: HTMLElement) => {
+      const start = from.getBoundingClientRect()
+      const end = to.getBoundingClientRect()
+      const x = start.left - end.left
+      const y = start.top - end.top
+      to.animate(
+        {
+          transform: [
+            `translate(${x}px, ${y}px) scaleX(${start.width / end.width})`,
+            'none',
+          ],
+        },
+        {
+          duration: 400,
+          easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+          pseudoElement: '::after',
+        },
+      )
+    }
+
+    // Bring the plates together again. Each one starts from wherever it is, so
+    // choosing a product while the last is still opening does not jump.
+    const close = (product: HTMLElement) =>
+      [...product.querySelectorAll<SVGElement>('[data-part]')].map((part) =>
+        part.animate(
+          { transform: `translateY(${Number(part.dataset.part) * 128}px)` },
+          {
+            duration: 220,
+            easing: 'cubic-bezier(0.7, 0, 0.84, 0)',
+            fill: 'forwards',
+          },
+        ),
+      )
+
+    const showChosen = () => {
+      const chosen = buttons.find(
+        (button) => button.getAttribute('aria-pressed') === 'true',
+      )
+      for (const product of products) {
+        product.hidden =
+          product.dataset.product !== chosen?.dataset.productButton
+      }
+    }
+
     switcher.hidden = false
     for (const button of buttons) {
-      button.addEventListener('click', () => {
-        for (const other of buttons) {
-          other.setAttribute('aria-pressed', String(other === button))
-        }
-        for (const product of products) {
-          product.hidden = product.dataset.product !== button.dataset.productButton
-        }
+      button.addEventListener('click', async () => {
+        const last = buttons.find(
+          (other) => other.getAttribute('aria-pressed') === 'true',
+        )
+        if (!last || last === button) return
+        last.setAttribute('aria-pressed', 'false')
+        button.setAttribute('aria-pressed', 'true')
+        if (reducedMotion.matches) return showChosen()
+
+        slideMarker(last, button)
+        // Already closing: the product chosen last is the one that opens.
+        if (closing) return
+        const animations = products
+          .filter((product) => !product.hidden)
+          .flatMap(close)
+        closing = Promise.allSettled(animations.map(({ finished }) => finished))
+        await closing
+        closing = undefined
+        showChosen()
+        for (const animation of animations) animation.cancel()
       })
     }
 
