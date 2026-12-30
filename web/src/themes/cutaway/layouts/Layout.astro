@@ -67,5 +67,10 @@ const { assets } = publishing
   </head>
   <body>
     <slot />
+    <script>
+      import { mountReveals } from '../motion/reveal'
+
+      mountReveals()
+    </script>
   </body>
 </html>

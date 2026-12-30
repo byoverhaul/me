@@ -1,0 +1,119 @@
+/*
+ * Motion says one thing in this theme: a product is assembled from parts.
+ * Parts settle into place, lines draw from their start, and nothing loops.
+ * Durations over 500ms use --ease-out, which covers most of the way in the
+ * first third, so the rest only softens the landing.
+ */
+:root {
+  /* Leaving, moving between two places on screen; --ease-out is for arriving. */
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --quick: 200ms;
+  --settle: 700ms;
+  --draw: 900ms;
+  /* Pause between neighbours that arrive one after another. */
+  --step: 70ms;
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    translate: 0 1.5rem;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes draw-across {
+  from {
+    scale: 0 1;
+  }
+}
+
+/* A hairline above an element that can draw itself, unlike a border. */
+.ruled {
+  position: relative;
+}
+
+.ruled::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--line-soft);
+  transform-origin: left;
+  content: '';
+}
+
+/* First view of a page: plays on load, without JavaScript. */
+.arrive {
+  animation: settle var(--settle) calc(var(--i, 0) * var(--step)) var(--ease-out)
+    backwards;
+}
+
+.arrive.ruled::before {
+  animation: draw-across var(--draw) calc(var(--i, 0) * var(--step))
+    var(--ease-out) backwards;
+}
+
+/*
+ * Further down: motion/reveal.ts sets `data-wait` on what is still below the
+ * window, then swaps it for `data-in` as it scrolls into view.
+ *
+ *   data-reveal          the element settles
+ *   data-reveal="parts"  its children settle in turn and its rule draws
+ *   data-reveal="own"    the component defines both states
+ *
+ * Waiting content is hidden only on screen, so a printout is complete.
+ */
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-reveal=''][data-wait],
+  [data-reveal='parts'][data-wait] > * {
+    opacity: 0;
+  }
+
+  .ruled[data-wait]::before {
+    scale: 0 1;
+  }
+
+  [data-reveal=''][data-in],
+  [data-reveal='parts'][data-in] > * {
+    animation: settle var(--settle)
+      calc((var(--i, 0) + var(--part, 0)) * var(--step)) var(--ease-out)
+      backwards;
+  }
+
+  [data-reveal='parts'] > :nth-child(2) {
+    --part: 1;
+  }
+
+  [data-reveal='parts'] > :nth-child(3) {
+    --part: 2;
+  }
+
+  [data-reveal='parts'] > :nth-child(n + 4) {
+    --part: 3;
+  }
+
+  .ruled[data-in]::before {
+    animation: draw-across var(--draw) calc(var(--i, 0) * var(--step))
+      var(--ease-out) backwards;
+  }
+
+  /* Pages cross-fade into each other while the header holds still. */
+  @view-transition {
+    navigation: auto;
+  }
+}
+
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 280ms;
+  animation-timing-function: var(--ease-in-out);
+}
