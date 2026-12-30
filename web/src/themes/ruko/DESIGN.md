@@ -75,7 +75,7 @@ A project in `web/src/data/projects.ts` needs a shop, or the build stops.
 2. Edit that picture into its night version: "Repaint this exact same
    illustration as a night scene. Keep every shape, position and the framing
    identical …".
-3. Cut out both with the same mask and crop, 760px tall, and save them as
+3. Cut out both with the same mask and crop, 640px tall, and save them as
    `assets/shops/<id>.webp` and `assets/shops/<id>-night.webp`.
 4. Add the shop to `data/shops.ts`. `board` is the blank signboard's left, top,
    width, and height in percent of the picture.
