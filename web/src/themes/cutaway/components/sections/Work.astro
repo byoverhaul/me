@@ -10,15 +10,26 @@ const plates = PROJECTS.filter(({ featured }) => featured).sort(
   (a, b) => Number(own.has(a.name)) - Number(own.has(b.name)),
 )
 const rest = PROJECTS.filter(({ featured }) => !featured)
+
+// Each plate sinks back as the next one slides over it, so it follows the
+// scroll position of its neighbour.
+const timeline = (index: number) => `--plate-${index}`
 ---
 
 <section id="work" class="section wrap" aria-labelledby="work-title">
-  <h2 id="work-title" class="section-title">Selected work</h2>
+  <h2 id="work-title" class="section-title" data-reveal>Selected work</h2>
 
-  <div class="stack">
+  <div
+    class="stack"
+    style={`--plates: ${plates.length}; timeline-scope: ${plates.map((_, index) => timeline(index)).join(', ')}`}
+  >
     {
       plates.map((project, index) => (
-        <article class="plate" style={`--index: ${index}`}>
+        <article
+          class="plate"
+          data-reveal="own"
+          style={`--index: ${index}; view-timeline-name: ${timeline(index)}; animation-timeline: ${index < plates.length - 1 ? timeline(index + 1) : 'none'}`}
+        >
           <img
             src={screenshotUrl(project.previewImage)}
             alt={`${project.name} interface`}
@@ -38,11 +49,11 @@ const rest = PROJECTS.filter(({ featured }) => !featured)
     }
   </div>
 
-  <h3 class="more">More work</h3>
+  <h3 class="more" data-reveal>More work</h3>
   <ul class="rows">
     {
       rest.map((project) => (
-        <li>
+        <li class="ruled" data-reveal="parts">
           <div>
             <h4>{project.name}</h4>
             {project.tags && <p class="tags">{project.tags.join(', ')}</p>}
@@ -81,6 +92,48 @@ const rest = PROJECTS.filter(({ featured }) => !featured)
     object-position: top;
   }
 
+  /* The screen lights up from the top while its description settles. */
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .plate[data-wait] img {
+      clip-path: inset(0 0 100%);
+    }
+
+    .plate[data-wait] .copy > :global(*) {
+      opacity: 0;
+    }
+
+    .plate[data-in] img {
+      animation: light-up 1000ms var(--ease-out) backwards;
+    }
+
+    .plate[data-in] .copy > :global(*) {
+      animation: settle var(--settle) calc((2 + var(--part, 0)) * var(--step))
+        var(--ease-out) backwards;
+    }
+  }
+
+  .copy > :global(:nth-child(2)) {
+    --part: 1;
+  }
+
+  .copy > :global(:nth-child(3)) {
+    --part: 2;
+  }
+
+  .copy > :global(:nth-child(4)) {
+    --part: 3;
+  }
+
+  @keyframes light-up {
+    from {
+      clip-path: inset(0 0 100%);
+    }
+
+    to {
+      clip-path: inset(0);
+    }
+  }
+
   h3 {
     font-size: var(--text-xl);
   }
@@ -107,7 +160,6 @@ const rest = PROJECTS.filter(({ featured }) => !featured)
     display: grid;
     gap: 0.75rem 2.5rem;
     padding-block: 1.75rem;
-    border-top: 1px solid var(--line-soft);
   }
 
   h4 {
@@ -146,9 +198,24 @@ const rest = PROJECTS.filter(({ featured }) => !featured)
       min-height: min(34rem, 100svh - var(--header) - 6.5rem);
     }
 
+    /* Deeper plates end up narrower, so the pile reads as depth. */
+    @supports (animation-timeline: view()) {
+      .plate:not(:last-child) {
+        animation: sink linear both;
+        animation-range: entry 20% entry 140%;
+        transform-origin: top;
+      }
+    }
+
     /* A focused link must not stay covered by the plates above it. */
     .plate:has(:focus-visible) {
       z-index: 1;
+    }
+  }
+
+  @keyframes sink {
+    to {
+      scale: calc(1 - 0.012 * (var(--plates) - 1 - var(--index)));
     }
   }
 </style>
