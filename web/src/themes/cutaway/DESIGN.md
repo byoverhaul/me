@@ -56,12 +56,47 @@ font draws them as monospace.
 
 ## Motion
 
-- The hero product comes apart once, and again when another is chosen.
-- The chosen plate lifts 16 units.
-- The drawing closes as it scrolls away, where scroll timelines are supported.
-- Project plates stack while scrolling when a whole plate fits the window. A plate
-  holding keyboard focus rises above the ones covering it.
-- Reduced motion turns all of it off. The page is complete without JavaScript.
+A product is assembled from parts, so parts settle, lines draw from their start,
+and plates come together. Every animation answers a load, a scroll, or a choice.
+Nothing loops.
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--ease-out` | `cubic-bezier(0.16, 1, 0.3, 1)` | Arriving |
+| `--ease-in` | `cubic-bezier(0.7, 0, 0.84, 0)` | Leaving |
+| `--ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | Moving on screen, cross-fades |
+| `--quick` | 200ms | Hover and press |
+| `--settle`, `--draw` | 700ms, 900ms | Parts, lines |
+| `--step` | 70ms | Pause between neighbours |
+
+- **Hero:** the product comes apart, then one request travels down the front edge
+  and draws the route through each layer. Choosing another product closes the
+  current one first. The chosen plate lifts 16 units and redraws its route.
+- **Work:** screens light up from the top. Plates stack when a whole one fits the
+  window, and covered plates sink back. A plate holding keyboard focus rises
+  above the ones covering it.
+- **Experience:** rules draw from the first year on, and each role grows when the
+  line reaches its first month.
+- **GitHub:** one clip uncovers the year from left to right. Never animate the
+  days one by one.
+- **Contact:** two plates close up underneath, answering the hero.
+- **Navigation:** the section in view is underlined. Pages and color modes
+  cross-fade while the header holds still.
+
+Rules for new motion:
+
+- For a section, add `data-reveal` (the element settles), `data-reveal="parts"`
+  (its children settle in turn), or `data-reveal="own"` and style `[data-wait]`
+  and `[data-in]` in the component. For the first view of a page, use the
+  `arrive` class. Set `--i` to place an element in the order.
+- Draw a rule with the `ruled` class; a border cannot draw itself.
+- Hide waiting content only inside
+  `@media screen and (prefers-reduced-motion: no-preference)`, and put
+  `animation-timeline` behind `@supports`.
+- Animate `transform`, its single properties, and `opacity`. A clip is fine for
+  one element at a time.
+- Reduced motion stops everything that travels and keeps short color and opacity
+  changes. The page is complete without JavaScript and in print.
 
 ## Add a product to the hero
 
