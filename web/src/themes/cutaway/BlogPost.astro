@@ -58,23 +58,26 @@ const jsonLd = post && {
   }
   {
     post ? (
-      <article>
-        <header>
-          <h1>{post.title}</h1>
-          <p class="meta">
-            <time datetime={post.publishedAt}>
-              {formatLongDate(post.publishedAt)}
-            </time>
-            <br />
-            {formatReadingTime(post.readingMinutes)}
-          </p>
-        </header>
-        <div class="prose" set:html={post.html} />
-      </article>
+      <>
+        <div class="progress" aria-hidden="true" />
+        <article>
+          <header class="arrive">
+            <h1>{post.title}</h1>
+            <p class="meta">
+              <time datetime={post.publishedAt}>
+                {formatLongDate(post.publishedAt)}
+              </time>
+              <br />
+              {formatReadingTime(post.readingMinutes)}
+            </p>
+          </header>
+          <div class="prose arrive" style="--i: 2" set:html={post.html} />
+        </article>
+      </>
     ) : (
       <>
-        <h1>{unavailable ? 'The blog is unavailable' : 'Post not found'}</h1>
-        <p class="meta" role={unavailable ? 'alert' : undefined}>
+        <h1 class="arrive">{unavailable ? 'The blog is unavailable' : 'Post not found'}</h1>
+        <p class="meta arrive" style="--i: 1" role={unavailable ? 'alert' : undefined}>
           {unavailable
             ? 'The blog is unavailable right now. Try again in a minute.'
             : 'No published post lives at this address. It may have been unpublished or moved.'}
@@ -86,6 +89,33 @@ const jsonLd = post && {
 </BlogFrame>
 
 <style>
+  /* How far through the post the reader is, along the header's lower edge. */
+  .progress {
+    position: fixed;
+    z-index: 51;
+    top: calc(var(--header) - 1px);
+    right: 0;
+    left: 0;
+    height: 2px;
+    background: var(--accent-fill);
+    pointer-events: none;
+    scale: 0 1;
+    transform-origin: left;
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .progress {
+      animation: read-post linear both;
+      animation-timeline: scroll();
+    }
+  }
+
+  @keyframes read-post {
+    to {
+      scale: 1;
+    }
+  }
+
   article {
     max-width: 46rem;
     margin-inline: auto;

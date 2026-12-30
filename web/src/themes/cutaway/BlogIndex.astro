@@ -28,20 +28,20 @@ try {
   description="Writing by Rifki Fajar Ramadhani on building, shipping, and running web software."
   noindex={!posts}
 >
-  <h1>Blog</h1>
-  <p class="intro">Notes on building, shipping, and running web software.</p>
+  <h1 class="arrive">Blog</h1>
+  <p class="intro arrive" style="--i: 1">Notes on building, shipping, and running web software.</p>
 
   {
     !posts ? (
-      <p role="alert" class="notice">
+      <p role="alert" class="notice arrive" style="--i: 2">
         The blog is unavailable right now. Try again in a minute.
       </p>
     ) : posts.length === 0 ? (
-      <p class="notice">No posts yet. Check back soon.</p>
+      <p class="notice arrive" style="--i: 2">No posts yet. Check back soon.</p>
     ) : (
       <ol aria-label="Posts, newest first">
-        {posts.map((post) => (
-          <li>
+        {posts.map((post, index) => (
+          <li class="ruled arrive" style={`--i: ${2 + Math.min(index, 6)}`}>
             <p class="meta">
               <time datetime={post.publishedAt}>
                 {formatLongDate(post.publishedAt)}
@@ -83,11 +83,9 @@ try {
   }
 
   li {
-    position: relative;
     display: grid;
     gap: 0.75rem 2.5rem;
     padding-block: 2rem;
-    border-top: 1px solid var(--line-soft);
   }
 
   h2 {
@@ -98,6 +96,19 @@ try {
 
   h2 a {
     text-decoration: none;
+    transition: color var(--quick) var(--ease-out);
+  }
+
+  /*
+   * The row's rule lights up with its title. Do not move the title: a
+   * transform would shrink the link area below to the heading.
+   */
+  li::before {
+    transition: background-color var(--quick) var(--ease-out);
+  }
+
+  li:hover::before {
+    background: var(--accent);
   }
 
   /* The whole row opens the post. */
