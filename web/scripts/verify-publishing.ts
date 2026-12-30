@@ -26,13 +26,13 @@ const expectedBuilds: ExpectedBuild[] = [
   {
     profile: 'apex',
     base: '/',
-    homeUrl: 'https://rifkiramadhani.my.id/',
+    homeUrl: 'https://byoverhaul.com/',
     blog: true,
   },
   {
     profile: 'github-pages',
     base: '/me/',
-    homeUrl: 'https://rifkifajarramadhani.github.io/me/',
+    homeUrl: 'https://byoverhaul.github.io/me/',
     blog: false,
   },
 ]
@@ -260,7 +260,7 @@ async function verifyBuild(outDir: string, expected: ExpectedBuild) {
   )
   assertIncludes(
     home,
-    '"alternateName":["Rifki","rifkiramadhani.my.id"]',
+    '"alternateName":["Rifki","byoverhaul.com"]',
     `${profile} structured data`,
   )
   assert(
@@ -284,7 +284,7 @@ async function verifyBuild(outDir: string, expected: ExpectedBuild) {
   )
   assertIncludes(
     activity,
-    'href="https://github.com/rifkifajarramadhani"',
+    'href="https://github.com/byoverhaul"',
     `${profile} GitHub activity`,
   )
   assert(

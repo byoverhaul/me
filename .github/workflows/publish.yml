@@ -13,9 +13,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  IMAGE: ghcr.io/rifkifajarramadhani/me
-  CMS_IMAGE: ghcr.io/rifkifajarramadhani/me-cms
-  BLOG_IMAGE: ghcr.io/rifkifajarramadhani/me-blog
+  IMAGE: ghcr.io/byoverhaul/me
+  CMS_IMAGE: ghcr.io/byoverhaul/me-cms
+  BLOG_IMAGE: ghcr.io/byoverhaul/me-blog
   PUBLISHING_PROFILE: apex
 
 jobs:

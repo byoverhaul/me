@@ -1,6 +1,6 @@
 # Portfolio
 
-A dark-themed personal portfolio with lightweight native scroll animations for [rifkiramadhani.my.id](https://rifkiramadhani.my.id).
+A dark-themed personal portfolio with lightweight native scroll animations for [byoverhaul.com](https://byoverhaul.com).
 
 Astro and Tailwind CSS serve the portfolio, the blog, and the admin UI from
 `web/`. The NestJS API in `api/` handles CMS authentication, sessions, and blog
@@ -149,7 +149,7 @@ cp .env.example .env
 | `CMS_DATABASE_PATH` | SQLite file for blog posts when the API runs outside Docker | `data/cms.sqlite` in `api/` |
 | `GITHUB_CONTRIBUTIONS_TOKEN` | Optional fine-grained GitHub token with public repository read access for the contribution calendar | — |
 
-An omitted `PUBLISHING_PROFILE` builds the apex site at `https://rifkiramadhani.my.id/`. Use `PUBLISHING_PROFILE=github-pages` to verify compatibility with `https://rifkifajarramadhani.github.io/me/`. Unknown names fail during Astro configuration.
+An omitted `PUBLISHING_PROFILE` builds the apex site at `https://byoverhaul.com/`. Use `PUBLISHING_PROFILE=github-pages` to verify compatibility with `https://byoverhaul.github.io/me/`. Unknown names fail during Astro configuration.
 
 GitHub Pages is a build-compatibility target only; this repository does not deploy it.
 
@@ -227,12 +227,12 @@ legacy CMS if it was running.
 1. Confirm that the GitHub Actions secrets `SSH_HOST`, `SSH_USER`, and `SSH_KEY`
    connect to the VPS. The SSH user needs Docker access, Compose 2.24 or newer,
    Bash, and `flock`. Confirm that it can pull
-   `ghcr.io/rifkifajarramadhani/me`, `ghcr.io/rifkifajarramadhani/me-cms`, and
-   `ghcr.io/rifkifajarramadhani/me-blog`.
+   `ghcr.io/byoverhaul/me`, `ghcr.io/byoverhaul/me-cms`, and
+   `ghcr.io/byoverhaul/me-blog`.
 2. Confirm that Traefik is running on the external Docker network `edge` with
    the `websecure` entry point and the `letsencrypt` certificate resolver.
 3. Register a GitHub OAuth app with the exact callback URL
-   `https://rifkiramadhani.my.id/admin/auth/github/callback` and keep wildcard
+   `https://byoverhaul.com/admin/auth/github/callback` and keep wildcard
    matching disabled. Put the production `CMS_GITHUB_CLIENT_ID`,
    `CMS_GITHUB_CLIENT_SECRET`, and `CMS_GITHUB_OWNER_ID` (`157324525` for the
    portfolio owner) in the project root's `.env` on the VPS. Compose sets

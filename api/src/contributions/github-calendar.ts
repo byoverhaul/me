@@ -1,4 +1,4 @@
-const GITHUB_LOGIN = 'rifkifajarramadhani'
+const GITHUB_LOGIN = 'byoverhaul'
 const DAY = 86_400_000
 const LEVELS = [
   'NONE',

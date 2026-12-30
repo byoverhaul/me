@@ -7,7 +7,7 @@ const { createHash } = require('node:crypto')
 const { createApp } = require('../dist/app')
 
 const origin = 'https://cms.example.test'
-const owner = { id: 157324525, login: 'rifkifajarramadhani' }
+const owner = { id: 157324525, login: 'byoverhaul' }
 const requestFetch = globalThis.fetch
 
 async function startCms() {

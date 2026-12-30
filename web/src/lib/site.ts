@@ -1,6 +1,6 @@
 export const name = 'Rifki Fajar Ramadhani'
 export const shortName = 'Rifki'
-export const alternateSiteNames = [shortName, 'rifkiramadhani.my.id'] as const
+export const alternateSiteNames = [shortName, 'byoverhaul.com'] as const
 export const jobTitle = 'Full-Stack Engineer'
 export const defaultTitle = `${name} | ${jobTitle} in Indonesia`
 export const defaultDescription =
@@ -11,7 +11,7 @@ export const manifestDescription =
 export const defaultSocialImageAlt = `${name} — ${jobTitle}`
 
 export const socialLinks = {
-  github: 'https://github.com/rifkifajarramadhani',
+  github: 'https://github.com/byoverhaul',
   linkedin: 'https://www.linkedin.com/in/rifkifajarramadhani/',
   email: 'mailto:rifkid56@gmail.com',
 }

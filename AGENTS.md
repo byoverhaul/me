@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Personal portfolio for [rifkiramadhani.my.id](https://rifkiramadhani.my.id),
+Personal portfolio for [byoverhaul.com](https://byoverhaul.com),
 built with Astro 7, Tailwind CSS, TypeScript, and Bun. The Astro app is in
 `web/` and includes the admin UI and the on-demand blog.
 The NestJS CMS API is in `api/` and stores blog posts in SQLite.

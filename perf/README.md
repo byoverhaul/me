@@ -84,5 +84,5 @@ burst 200) answers 429 beyond that rate, and the VPS has other tenants. Use
 `smoke`, or `load` at a low `RATE`:
 
 ```sh
-BASE_URL=https://rifkiramadhani.my.id SLUGS=my-post bun run perf smoke
+BASE_URL=https://byoverhaul.com SLUGS=my-post bun run perf smoke
 ```

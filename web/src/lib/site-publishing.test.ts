@@ -11,7 +11,7 @@ describe('createSitePublishing', () => {
 
       expect(publishing.profile).toBe('apex')
       expect(publishing.astro).toEqual({
-        site: 'https://rifkiramadhani.my.id',
+        site: 'https://byoverhaul.com',
         base: '/',
         trailingSlash: 'always',
       })
@@ -34,13 +34,13 @@ describe('createSitePublishing', () => {
     const publishing = createSitePublishing('github-pages')
 
     expect(publishing.absoluteUrl()).toBe(
-      'https://rifkifajarramadhani.github.io/me/',
+      'https://byoverhaul.github.io/me/',
     )
     expect(publishing.absoluteUrl('/project/preview.png')).toBe(
-      'https://rifkifajarramadhani.github.io/me/project/preview.png',
+      'https://byoverhaul.github.io/me/project/preview.png',
     )
     expect(publishing.absoluteUrl('/me/project/preview.png')).toBe(
-      'https://rifkifajarramadhani.github.io/me/project/preview.png',
+      'https://byoverhaul.github.io/me/project/preview.png',
     )
   })
 
@@ -49,16 +49,16 @@ describe('createSitePublishing', () => {
     const document = publishing.resolveDocument({ pathname: '/me/work' })
 
     expect(document.canonicalUrl).toBe(
-      'https://rifkifajarramadhani.github.io/me/work/',
+      'https://byoverhaul.github.io/me/work/',
     )
     expect(document.ogImageUrl).toBe(
-      'https://rifkifajarramadhani.github.io/me/og-image.png',
+      'https://byoverhaul.github.io/me/og-image.png',
     )
     expect(document.twitterImageUrl).toBe(
-      'https://rifkifajarramadhani.github.io/me/twitter-image.png',
+      'https://byoverhaul.github.io/me/twitter-image.png',
     )
     expect(publishing.resolveDocument({ pathname: '/me/' }).canonicalUrl).toBe(
-      'https://rifkifajarramadhani.github.io/me/',
+      'https://byoverhaul.github.io/me/',
     )
   })
 
@@ -77,9 +77,9 @@ describe('createSitePublishing', () => {
       description: 'Not found',
       noindex: true,
       robots: 'noindex',
-      canonicalUrl: 'https://rifkifajarramadhani.github.io/me/404/',
-      ogImageUrl: 'https://rifkifajarramadhani.github.io/me/custom.png',
-      twitterImageUrl: 'https://rifkifajarramadhani.github.io/me/custom.png',
+      canonicalUrl: 'https://byoverhaul.github.io/me/404/',
+      ogImageUrl: 'https://byoverhaul.github.io/me/custom.png',
+      twitterImageUrl: 'https://byoverhaul.github.io/me/custom.png',
     })
 
     const absoluteImage = publishing.resolveDocument({
@@ -128,7 +128,7 @@ describe('createSitePublishing', () => {
     const publishing = createSitePublishing('github-pages')
 
     expect(publishing.robots).toBe(
-      'User-agent: *\nAllow: /me/\n\nSitemap: https://rifkifajarramadhani.github.io/me/sitemap-index.xml\n',
+      'User-agent: *\nAllow: /me/\n\nSitemap: https://byoverhaul.github.io/me/sitemap-index.xml\n',
     )
   })
 
@@ -179,25 +179,25 @@ describe('createSitePublishing', () => {
 
     expect(
       publishing.sitemap.filter?.(
-        'https://rifkifajarramadhani.github.io/me/404/',
+        'https://byoverhaul.github.io/me/404/',
       ),
     ).toBe(false)
     expect(
       publishing.sitemap.filter?.(
-        'https://rifkifajarramadhani.github.io/me/',
+        'https://byoverhaul.github.io/me/',
       ),
     ).toBe(true)
     expect(
       createSitePublishing('apex').sitemap.filter?.(
-        'https://rifkiramadhani.my.id/themes/terminal/',
+        'https://byoverhaul.com/themes/terminal/',
       ),
     ).toBe(false)
 
     const home = publishing.sitemap.serialize?.({
-      url: 'https://rifkifajarramadhani.github.io/me',
+      url: 'https://byoverhaul.github.io/me',
     })
     expect(home).toMatchObject({
-      url: 'https://rifkifajarramadhani.github.io/me/',
+      url: 'https://byoverhaul.github.io/me/',
       changefreq: 'monthly',
       priority: 1,
     })
@@ -207,10 +207,10 @@ describe('createSitePublishing', () => {
     const apex = createSitePublishing('apex')
     expect(apex.hasBlog).toBe(true)
     expect(apex.sitemap.customPages).toEqual([
-      'https://rifkiramadhani.my.id/blog/',
+      'https://byoverhaul.com/blog/',
     ])
     expect(
-      apex.sitemap.serialize?.({ url: 'https://rifkiramadhani.my.id/blog/' }),
+      apex.sitemap.serialize?.({ url: 'https://byoverhaul.com/blog/' }),
     ).toMatchObject({ changefreq: 'weekly', priority: 0.8 })
 
     const pages = createSitePublishing('github-pages')

@@ -6,11 +6,11 @@ A publishing profile is a named, build-time policy that owns the public origin, 
 
 ## Apex profile
 
-The `apex` publishing profile targets `https://rifkiramadhani.my.id/` with `/` as its base path. It is the default and the production profile used by Docker and CI deployment artifacts.
+The `apex` publishing profile targets `https://byoverhaul.com/` with `/` as its base path. It is the default and the production profile used by Docker and CI deployment artifacts.
 
 ## GitHub Pages profile
 
-The `github-pages` publishing profile targets `https://rifkifajarramadhani.github.io/me/` with `/me` as its base path. It is retained for build compatibility and verification only; it does not have a deployment workflow in this repository.
+The `github-pages` publishing profile targets `https://byoverhaul.github.io/me/` with `/me` as its base path. It is retained for build compatibility and verification only; it does not have a deployment workflow in this repository.
 
 ## Site theme
 

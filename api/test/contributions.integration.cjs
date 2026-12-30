@@ -56,7 +56,7 @@ function stubGitHub(t, respond) {
       query,
       /commitContributionsByRepository|repository\s*\{/,
     )
-    assert.deepEqual(variables, { login: 'rifkifajarramadhani' })
+    assert.deepEqual(variables, { login: 'byoverhaul' })
     return respond(variables, options.signal)
   })
 }

@@ -67,7 +67,7 @@ services:
 
   web:
     profiles: [prod]
-    image: ghcr.io/rifkifajarramadhani/me:${IMAGE_TAG:-latest}
+    image: ghcr.io/byoverhaul/me:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: web/Dockerfile
@@ -87,7 +87,7 @@ services:
       - traefik.enable=true
       - traefik.docker.network=edge
       # Apex site
-      - "traefik.http.routers.me.rule=Host(`rifkiramadhani.my.id`)"
+      - "traefik.http.routers.me.rule=Host(`byoverhaul.com`)"
       - traefik.http.routers.me.entrypoints=websecure
       - traefik.http.routers.me.tls=true
       - traefik.http.routers.me.tls.certresolver=letsencrypt
@@ -97,7 +97,7 @@ services:
       - traefik.http.middlewares.me-ratelimit.ratelimit.burst=200
       - traefik.http.routers.me.middlewares=me-ratelimit
       # www -> apex 301 redirect
-      - "traefik.http.routers.me-www.rule=Host(`www.rifkiramadhani.my.id`)"
+      - "traefik.http.routers.me-www.rule=Host(`www.byoverhaul.com`)"
       - traefik.http.routers.me-www.entrypoints=websecure
       - traefik.http.routers.me-www.tls=true
       - traefik.http.routers.me-www.tls.certresolver=letsencrypt
@@ -105,6 +105,15 @@ services:
       - "traefik.http.middlewares.me-redirect-www.redirectregex.replacement=https://$${1}"
       - traefik.http.middlewares.me-redirect-www.redirectregex.permanent=true
       - traefik.http.routers.me-www.middlewares=me-redirect-www
+      # Former domain -> apex 301 redirect, keeping the path and query
+      - "traefik.http.routers.me-legacy.rule=Host(`rifkiramadhani.my.id`) || Host(`www.rifkiramadhani.my.id`)"
+      - traefik.http.routers.me-legacy.entrypoints=websecure
+      - traefik.http.routers.me-legacy.tls=true
+      - traefik.http.routers.me-legacy.tls.certresolver=letsencrypt
+      - "traefik.http.middlewares.me-redirect-legacy.redirectregex.regex=^https?://[^/]+/(.*)"
+      - "traefik.http.middlewares.me-redirect-legacy.redirectregex.replacement=https://byoverhaul.com/$${1}"
+      - traefik.http.middlewares.me-redirect-legacy.redirectregex.permanent=true
+      - traefik.http.routers.me-legacy.middlewares=me-redirect-legacy
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
       interval: 10s
@@ -115,7 +124,7 @@ services:
 
   api:
     profiles: [prod]
-    image: ghcr.io/rifkifajarramadhani/me-cms:${IMAGE_TAG:-latest}
+    image: ghcr.io/byoverhaul/me-cms:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: api/Dockerfile
@@ -123,7 +132,7 @@ services:
       - path: .env
         required: false
     environment:
-      CMS_ORIGIN: https://rifkiramadhani.my.id
+      CMS_ORIGIN: https://byoverhaul.com
       CMS_DATABASE_PATH: /data/cms.sqlite
     expose:
       - "3000"
@@ -137,7 +146,7 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=edge
-      - "traefik.http.routers.me-cms.rule=Host(`rifkiramadhani.my.id`) && (Path(`/admin/auth/github`) || Path(`/admin/auth/github/callback`) || Path(`/admin/session`) || Path(`/admin/logout`) || PathPrefix(`/admin/api/`))"
+      - "traefik.http.routers.me-cms.rule=Host(`byoverhaul.com`) && (Path(`/admin/auth/github`) || Path(`/admin/auth/github/callback`) || Path(`/admin/session`) || Path(`/admin/logout`) || PathPrefix(`/admin/api/`))"
       - traefik.http.routers.me-cms.priority=100
       - traefik.http.routers.me-cms.entrypoints=websecure
       - traefik.http.routers.me-cms.tls=true
@@ -150,7 +159,7 @@ services:
       - traefik.http.middlewares.me-cms-ratelimit.ratelimit.average=5
       - traefik.http.middlewares.me-cms-ratelimit.ratelimit.burst=10
       # Profile contributions use the site's rate limit, separate from CMS sign-in.
-      - "traefik.http.routers.me-contributions.rule=Host(`rifkiramadhani.my.id`) && Path(`/api/github/contributions`)"
+      - "traefik.http.routers.me-contributions.rule=Host(`byoverhaul.com`) && Path(`/api/github/contributions`)"
       - traefik.http.routers.me-contributions.entrypoints=websecure
       - traefik.http.routers.me-contributions.tls=true
       - traefik.http.routers.me-contributions.tls.certresolver=letsencrypt
@@ -166,7 +175,7 @@ services:
 
   blog:
     profiles: [prod]
-    image: ghcr.io/rifkifajarramadhani/me-blog:${IMAGE_TAG:-latest}
+    image: ghcr.io/byoverhaul/me-blog:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: web/Dockerfile
@@ -187,7 +196,7 @@ services:
       - traefik.enable=true
       - traefik.docker.network=edge
       # Only the blog renders on demand; nginx keeps serving everything else.
-      - "traefik.http.routers.me-blog.rule=Host(`rifkiramadhani.my.id`) && (Path(`/blog`) || PathPrefix(`/blog/`))"
+      - "traefik.http.routers.me-blog.rule=Host(`byoverhaul.com`) && (Path(`/blog`) || PathPrefix(`/blog/`))"
       - traefik.http.routers.me-blog.priority=90
       - traefik.http.routers.me-blog.entrypoints=websecure
       - traefik.http.routers.me-blog.tls=true

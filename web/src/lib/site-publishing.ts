@@ -79,12 +79,12 @@ export interface SitePublishing {
 
 const PROFILES: Record<PublishingProfileName, AstroPublishingConfig> = {
   apex: {
-    site: 'https://rifkiramadhani.my.id',
+    site: 'https://byoverhaul.com',
     base: '/',
     trailingSlash: 'always',
   },
   'github-pages': {
-    site: 'https://rifkifajarramadhani.github.io',
+    site: 'https://byoverhaul.github.io',
     base: '/me',
     trailingSlash: 'always',
   },
