@@ -1,0 +1,196 @@
+---
+import SKILLS from '@/data/skills'
+
+const headings: Record<string, string> = {
+  'Front-End': 'Front end',
+  'Back-End': 'Back end',
+}
+
+/** Sachets hang two or three to a strip, as they do in a corner shop. */
+function strips<T>(items: T[]) {
+  const pattern = [3, 2]
+  const result: T[][] = []
+  for (let start = 0; start < items.length; ) {
+    const size = pattern[result.length % pattern.length]
+    result.push(items.slice(start, start + size))
+    start += size
+  }
+  return result
+}
+---
+
+<section id="skills" class="section" aria-labelledby="skills-title">
+  <div class="wrap">
+    <h2 id="skills-title" class="section-title">Always in stock</h2>
+    <div class="shelves">
+      {
+        SKILLS.map(({ field, skills }) => (
+          <div class="shelf">
+            <h3>{headings[field] ?? field} skills</h3>
+            <ul class="rail" data-reveal>
+              {strips(skills).map((strip) => (
+                <li>
+                  <ul class="strip">
+                    {strip.map(({ skill, icon }) => (
+                      <li class="sachet">
+                        <svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true">
+                          <path d={icon.path} fill="currentColor" />
+                        </svg>
+                        {skill}
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  section {
+    isolation: isolate;
+    background: var(--wall);
+    color: var(--on-wall);
+  }
+
+  .shelves {
+    display: grid;
+    gap: 3.5rem clamp(2rem, 5vw, 5rem);
+  }
+
+  h3 {
+    margin-bottom: 1.25rem;
+    font-size: var(--text-lg);
+    font-weight: 750;
+  }
+
+  .rail {
+    display: grid;
+    padding: 0 0.75rem;
+    gap: 1.75rem 0.75rem;
+    grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr));
+  }
+
+  .rail > li {
+    position: relative;
+    padding-top: 1.5rem;
+  }
+
+  .rail > li::before {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 0.625rem;
+    height: 1.75rem;
+    border-radius: 2px;
+    background: #e8604c;
+    content: '';
+    translate: -50%;
+  }
+
+  /* Each strip brings its piece of the rail, so wrapped rows hang from one too. */
+  .rail > li::after {
+    position: absolute;
+    z-index: -1;
+    top: 0.5rem;
+    right: -0.75rem;
+    left: -0.75rem;
+    height: 5px;
+    background: var(--on-wall);
+    content: '';
+  }
+
+  .strip {
+    overflow: hidden;
+    border-radius: 3px;
+    transform-origin: 50% -1rem;
+  }
+
+  /* Foil sachets: crimped ends, and a perforation to tear along. */
+  .sachet {
+    --foil: #d9402f;
+    --print: #fffbe9;
+
+    position: relative;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 0.5rem;
+    height: 7rem;
+    padding: 0.5rem 0.25rem;
+    background:
+      repeating-linear-gradient(90deg, rgb(0 0 0 / 16%) 0 2px, transparent 2px 5px)
+        top / 100% 0.5rem no-repeat,
+      repeating-linear-gradient(90deg, rgb(0 0 0 / 16%) 0 2px, transparent 2px 5px)
+        bottom / 100% 0.5rem no-repeat,
+      linear-gradient(100deg, transparent 12%, rgb(255 255 255 / 22%) 16% 22%, transparent 26%),
+      var(--foil);
+    color: var(--print);
+    font-size: 0.8125rem;
+    font-weight: 750;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  .sachet + .sachet {
+    border-top: 2px dashed var(--wall);
+  }
+
+  .rail > li:nth-child(4n + 2) .sachet {
+    --foil: #0c6f80;
+  }
+
+  .rail > li:nth-child(4n + 3) .sachet {
+    --foil: #12234a;
+  }
+
+  .rail > li:nth-child(4n + 4) .sachet {
+    --foil: #1a7650;
+  }
+
+  /* Someone walking past the shelf sets it swinging. */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .rail > li:hover .strip {
+      animation: swing 1400ms var(--ease-in-out);
+    }
+  }
+
+  @keyframes swing {
+    20% {
+      rotate: 3.5deg;
+    }
+
+    45% {
+      rotate: -2.5deg;
+    }
+
+    70% {
+      rotate: 1.25deg;
+    }
+  }
+
+  @media (max-width: 26rem) {
+    .rail {
+      padding-inline: 0.25rem;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .sachet {
+      font-size: 0.75rem;
+    }
+  }
+
+  @media (min-width: 62rem) {
+    .shelves {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .rail {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+</style>
