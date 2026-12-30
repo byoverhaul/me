@@ -39,8 +39,8 @@ const links = [
 <style>
   /*
    * The page opens with a product coming apart, so it ends with one closing:
-   * three plates come together into the last. The lower two then lie exactly
-   * behind it.
+   * two more plates close up under this one as its lower edge scrolls into view.
+   * At rest they lie exactly behind it.
    */
   .layers {
     position: relative;
@@ -53,7 +53,7 @@ const links = [
     z-index: -1;
     inset: 0;
     border: 1px solid var(--line-soft);
-    border-bottom: 14px solid var(--edge-shade);
+    border-bottom: 14px solid var(--edge-lit);
     background: var(--plate);
     content: '';
   }
@@ -75,15 +75,23 @@ const links = [
       animation: settle var(--settle) calc((2 + var(--part, 0)) * var(--step))
         var(--ease-out) backwards;
     }
+  }
 
-    .layers[data-in]::before {
-      --from: 3rem;
-      animation: close-under 1100ms var(--ease-in-out) backwards;
+  @supports (animation-timeline: view()) {
+    .layers {
+      --apart: 2.75rem;
+      view-timeline: --contact block;
     }
 
-    .layers[data-in]::after {
-      --from: 6rem;
-      animation: close-under 1100ms var(--ease-in-out) backwards;
+    .layers::before,
+    .layers::after {
+      animation: close-under linear both;
+      animation-timeline: --contact;
+      animation-range: entry 85% entry 120%;
+    }
+
+    .layers::after {
+      --apart: 5.5rem;
     }
   }
 
@@ -97,7 +105,7 @@ const links = [
 
   @keyframes close-under {
     from {
-      translate: 0 var(--from);
+      translate: 0 var(--apart);
     }
   }
 
