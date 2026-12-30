@@ -27,22 +27,27 @@ const roles = PAST_ROLES.map((role) => {
 ---
 
 <section id="experience" class="section wrap" aria-labelledby="experience-title">
-  <h2 id="experience-title" class="section-title">Experience</h2>
+  <h2 id="experience-title" class="section-title" data-reveal>Experience</h2>
 
   <div
     class="years"
+    data-reveal="own"
     style={`grid-template-columns: repeat(${years.length}, 1fr)`}
     aria-hidden="true"
   >
-    {years.map((year) => <span>{year}</span>)}
+    {
+      years.map((year, index) => <span style={`--i: ${index}`}>{year}</span>)
+    }
   </div>
 
   <ol>
     {
       roles.map((role) => (
-        <li>
+        <li data-reveal="own">
           <span class="track" aria-hidden="true">
-            <span style={`left: ${role.start}%; width: ${role.length}%`} />
+            <span
+              style={`left: ${role.start}%; width: ${role.length}%; --start: ${role.start / 100}`}
+            />
           </span>
           <div>
             <h3>{role.company}</h3>
@@ -82,7 +87,14 @@ const roles = PAST_ROLES.map((role) => {
     right: 0;
     left: 0;
     height: 1px;
+  }
+
+  .track::before {
+    position: absolute;
+    inset: 0;
     background: var(--line-soft);
+    content: '';
+    transform-origin: left;
   }
 
   .track span {
@@ -91,6 +103,43 @@ const roles = PAST_ROLES.map((role) => {
     height: 5px;
     min-width: 5px;
     background: var(--accent-fill);
+    transform-origin: left;
+  }
+
+  /*
+   * Time runs from left to right: the scale draws from 2018 on, and a role
+   * starts to grow when the line reaches its first month.
+   */
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .years[data-wait] span,
+    li[data-wait] > :not(.track) {
+      opacity: 0;
+    }
+
+    li[data-wait] .track {
+      visibility: hidden;
+    }
+
+    .years[data-in] span {
+      animation: appear 500ms calc(var(--i) * 45ms) var(--ease-out) backwards;
+    }
+
+    li[data-in] .track::before {
+      animation: draw-across 700ms var(--ease-in-out) backwards;
+    }
+
+    li[data-in] .track span {
+      animation: draw-across 800ms calc(150ms + var(--start) * 450ms)
+        var(--ease-out) backwards;
+    }
+
+    li[data-in] > :not(.track) {
+      animation: settle var(--settle) 100ms var(--ease-out) backwards;
+    }
+
+    li[data-in] > .what {
+      animation-delay: 200ms;
+    }
   }
 
   h3 {
