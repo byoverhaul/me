@@ -34,8 +34,8 @@ const links = [
     <nav id="site-nav" class="nav" aria-label="Main">
       <ul>
         {
-          links.map(({ href, label, current, newTab }) => (
-            <li>
+          links.map(({ href, label, current, newTab }, index) => (
+            <li style={`--i: ${index}`}>
               <a
                 href={href}
                 aria-current={current ? 'page' : undefined}
@@ -84,6 +84,7 @@ const links = [
     color: var(--on-accent);
     font-weight: 650;
     transform: translateY(-200%);
+    transition: transform var(--quick) var(--ease-out);
   }
 
   .skip:focus {
@@ -95,6 +96,8 @@ const links = [
     z-index: 50;
     top: 0;
     border-bottom: 1px solid transparent;
+    /* Holds still while pages and color modes cross-fade. */
+    view-transition-name: header;
     transition:
       background-color 300ms var(--ease-out),
       border-color 300ms var(--ease-out);
@@ -136,7 +139,7 @@ const links = [
     text-decoration: none;
   }
 
-  .nav a[aria-current='page'] {
+  .nav a[aria-current] {
     color: var(--accent);
   }
 
@@ -146,6 +149,11 @@ const links = [
     height: 2.75rem;
     place-items: center;
     border-radius: var(--radius);
+    transition: scale var(--quick) var(--ease-out);
+  }
+
+  .icon-button:active {
+    scale: 0.9;
   }
 
   .icon-button[hidden] {
@@ -177,6 +185,45 @@ const links = [
     display: none;
   }
 
+  /* The opening icon turns in the direction the menu moves. */
+  .when-open {
+    animation: turn-in 300ms var(--ease-out);
+  }
+
+  @keyframes turn-in {
+    from {
+      opacity: 0;
+      rotate: -90deg;
+    }
+  }
+
+  /* The underline enters from the left and leaves to the right. */
+  @media (min-width: 60rem) {
+    .nav a {
+      position: relative;
+      transition: color var(--quick) var(--ease-out);
+    }
+
+    .nav a::after {
+      position: absolute;
+      right: 0;
+      bottom: 0.375rem;
+      left: 0;
+      height: 2px;
+      background: currentColor;
+      content: '';
+      scale: 0 1;
+      transform-origin: right;
+      transition: scale 300ms var(--ease-out);
+    }
+
+    .nav a:hover::after,
+    .nav a[aria-current]::after {
+      scale: 1;
+      transform-origin: left;
+    }
+  }
+
   @media (max-width: 59.99rem) {
     .menu-button:not([hidden]) {
       display: grid;
@@ -198,8 +245,36 @@ const links = [
       background: var(--ground);
     }
 
+    /* `data-open` first appears with a click, so nothing plays on load. */
+    .header[data-open] .bar:has(.menu-button:not([hidden])) .nav {
+      transition:
+        opacity 250ms var(--ease-out),
+        translate 250ms var(--ease-out),
+        display 250ms allow-discrete;
+    }
+
+    /* Leaving is quicker than arriving, so closing never feels like waiting. */
     .header:not([data-open='true']) .bar:has(.menu-button:not([hidden])) .nav {
       display: none;
+      opacity: 0;
+      pointer-events: none;
+      translate: 0 -0.75rem;
+    }
+
+    .header[data-open='false'] .bar:has(.menu-button:not([hidden])) .nav {
+      transition-duration: 150ms;
+      transition-timing-function: var(--ease-in);
+    }
+
+    @starting-style {
+      .header[data-open='true'] .bar:has(.menu-button:not([hidden])) .nav {
+        opacity: 0;
+        translate: 0 -0.75rem;
+      }
+    }
+
+    .header[data-open='true'] .nav li {
+      animation: settle 400ms calc(var(--i) * 30ms) var(--ease-out) backwards;
     }
 
     .bar:has(.menu-button:not([hidden])) .nav ul {
@@ -248,7 +323,7 @@ const links = [
           : 'Switch to light mode',
       )
     mode.hidden = false
-    mode.addEventListener('click', () => {
+    const switchMode = () => {
       const light = root.classList.toggle('light')
       try {
         localStorage.setItem('theme', light ? 'light' : 'dark')
@@ -256,6 +331,12 @@ const links = [
         // Storage can be blocked; the choice then lasts for this page.
       }
       labelMode()
+    }
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    mode.addEventListener('click', () => {
+      // One cross-fade of the whole page, not a transition on every element.
+      if (reducedMotion.matches || !document.startViewTransition) switchMode()
+      else document.startViewTransition(switchMode)
     })
     labelMode()
 
@@ -264,5 +345,27 @@ const links = [
     }
     window.addEventListener('scroll', syncScrolled, { passive: true })
     syncScrolled()
+
+    // Mark the section crossing the middle of the window. Sections without a
+    // link, such as the contact plate, leave none marked.
+    if ('IntersectionObserver' in window) {
+      const sections = new Map<Element, HTMLAnchorElement>()
+      for (const link of header.querySelectorAll<HTMLAnchorElement>('nav a')) {
+        const href = link.getAttribute('href') ?? ''
+        const section = href.startsWith('#') && document.querySelector(href)
+        if (section) sections.set(section, link)
+      }
+      const middle = new IntersectionObserver(
+        (entries) => {
+          for (const { isIntersecting, target } of entries) {
+            const link = sections.get(target)
+            if (isIntersecting) link?.setAttribute('aria-current', 'location')
+            else link?.removeAttribute('aria-current')
+          }
+        },
+        { rootMargin: '-50% 0px -50%' },
+      )
+      for (const section of sections.keys()) middle.observe(section)
+    }
   }
 </script>
