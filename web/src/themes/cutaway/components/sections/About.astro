@@ -8,9 +8,9 @@ const facts = [
 ---
 
 <section id="about" class="section wrap" aria-labelledby="about-title">
-  <h2 id="about-title" class="section-title">About</h2>
+  <h2 id="about-title" class="section-title" data-reveal>About</h2>
   <div class="columns">
-    <div class="text">
+    <div class="text" data-reveal="parts">
       <p class="lead">
         Full-stack engineer based in Indonesia, building web applications and
         backend systems since 2018. I work across architecture, data modeling,
@@ -24,8 +24,8 @@ const facts = [
     </div>
     <dl>
       {
-        facts.map(({ label, value }) => (
-          <div>
+        facts.map(({ label, value }, index) => (
+          <div class="ruled" data-reveal="parts" style={`--i: ${index}`}>
             <dt>{label}</dt>
             <dd>{value}</dd>
           </div>
@@ -69,7 +69,6 @@ const facts = [
     justify-content: space-between;
     gap: 1rem;
     padding-block: 0.875rem;
-    border-top: 1px solid var(--line-soft);
   }
 
   dt {
