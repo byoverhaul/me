@@ -1,0 +1,356 @@
+---
+import Icon from './Icon.astro'
+import Mark from './Mark.astro'
+import { createSitePublishing } from '@/lib/site-publishing'
+import { name, socialLinks } from '@/lib/site'
+import { publishedPathname } from '@/lib/site-theme'
+
+interface Props {
+  /** Lies over the hero's sky until the page scrolls. */
+  overlay?: boolean
+}
+
+const { overlay = false } = Astro.props
+const publishing = createSitePublishing()
+const home = publishing.publicPath()
+const pathname = publishedPathname(Astro.url.pathname).replace(/\/?$/, '/')
+const onHome = pathname === home
+// Off the homepage, section anchors must point back to it.
+const section = (id: string) => (onHome ? `#${id}` : `${home}#${id}`)
+const blogPath = publishing.publicPath('blog/')
+
+const links = [
+  { href: section('work'), label: 'Work' },
+  { href: section('experience'), label: 'Experience' },
+  { href: section('about'), label: 'About' },
+  { href: section('skills'), label: 'Skills' },
+  ...(publishing.hasBlog
+    ? [{ href: blogPath, label: 'Blog', current: pathname.startsWith(blogPath) }]
+    : []),
+  { href: publishing.assets.resume, label: 'Resume', newTab: true },
+]
+---
+
+<a class="skip" href="#main">Skip to content</a>
+<header class:list={['header', { overlay }]} data-header>
+  <div class="wrap bar">
+    <a class="home" href={onHome ? '#top' : home} aria-label={`${name}, home`}>
+      <Mark size={40} />
+    </a>
+    <nav id="site-nav" aria-label="Main">
+      <ul>
+        {
+          links.map(({ href, label, current, newTab }) => (
+            <li>
+              <a
+                href={href}
+                aria-current={current ? 'page' : undefined}
+                target={newTab ? '_blank' : undefined}
+                rel={newTab ? 'noopener noreferrer' : undefined}
+              >
+                {label}
+                {newTab && (
+                  <span class="visually-hidden"> (PDF, opens in a new tab)</span>
+                )}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <button
+      class="mode"
+      type="button"
+      role="switch"
+      aria-checked="false"
+      aria-label="Night mode"
+      data-mode-switch
+      hidden
+    >
+      <span class="knob">
+        <span class="sun"><Icon name="sun" size={16} /></span>
+        <span class="moon"><Icon name="moon" size={16} /></span>
+      </span>
+    </button>
+    <a class="action email" href={socialLinks.email}>Email Rifki</a>
+    <button
+      class="menu"
+      type="button"
+      aria-controls="site-nav"
+      aria-expanded="false"
+      aria-label="Menu"
+      data-menu-toggle
+      hidden
+    >
+      <span class="when-closed"><Icon name="menu" size={24} /></span>
+      <span class="when-open"><Icon name="close" size={24} /></span>
+    </button>
+  </div>
+</header>
+
+<style>
+  .skip {
+    position: fixed;
+    z-index: 60;
+    top: 0.75rem;
+    left: var(--gutter);
+    padding: 0.625rem 1rem;
+    border-radius: var(--radius);
+    background: var(--lamp);
+    color: var(--on-lamp);
+    font-weight: 700;
+    translate: 0 -200%;
+  }
+
+  .skip:focus {
+    translate: none;
+  }
+
+  .header {
+    position: sticky;
+    z-index: 50;
+    top: 0;
+    height: var(--header);
+    border-bottom: var(--stroke) solid var(--edge);
+    background: var(--panel);
+    transition:
+      background-color var(--quick) var(--ease-out),
+      border-color var(--quick) var(--ease-out);
+  }
+
+  .overlay {
+    margin-bottom: calc(var(--header) * -1);
+  }
+
+  .overlay:not([data-scrolled='true'], [data-open='true']) {
+    border-color: transparent;
+    background: transparent;
+  }
+
+  .bar {
+    display: flex;
+    height: 100%;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .home {
+    display: grid;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    margin-right: auto;
+    place-items: center;
+  }
+
+  ul {
+    display: flex;
+    gap: clamp(1rem, 2vw, 1.75rem);
+  }
+
+  nav {
+    margin-right: 0.5rem;
+  }
+
+  nav a {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    font-weight: 650;
+    text-decoration-color: transparent;
+    transition: text-decoration-color var(--quick) var(--ease-out);
+  }
+
+  nav a:hover,
+  nav a[aria-current] {
+    text-decoration-color: currentColor;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  /* A light switch, big enough for a thumb. */
+  .mode {
+    display: flex;
+    width: 4rem;
+    height: 2.75rem;
+    flex: none;
+    align-items: center;
+    padding: 0.375rem 0;
+  }
+
+  .mode::before {
+    position: absolute;
+    width: 4rem;
+    height: 2rem;
+    border: var(--stroke) solid var(--ink);
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--panel) 60%, transparent);
+    content: '';
+  }
+
+  .knob {
+    position: relative;
+    display: grid;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-left: 0.25rem;
+    border-radius: 50%;
+    background: var(--lamp);
+    color: var(--on-lamp);
+    place-items: center;
+    transition: translate 350ms var(--ease-out);
+  }
+
+  .mode[aria-checked='true'] .knob {
+    translate: 2rem 0;
+  }
+
+  .mode[aria-checked='true'] .sun,
+  .mode[aria-checked='false'] .moon,
+  .when-open,
+  [aria-expanded='true'] .when-closed {
+    display: none;
+  }
+
+  [aria-expanded='true'] .when-open {
+    display: block;
+  }
+
+  .email {
+    min-height: 2.75rem;
+    white-space: nowrap;
+  }
+
+  .menu {
+    display: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+  }
+
+  @media (max-width: 61.99rem) {
+    .menu {
+      display: grid;
+    }
+
+    nav {
+      position: absolute;
+      top: 100%;
+      right: 0;
+      left: 0;
+      max-height: calc(100svh - var(--header));
+      margin: 0;
+      overflow-y: auto;
+      border-bottom: var(--stroke) solid var(--edge);
+      background: var(--panel);
+    }
+
+    .header[data-open='false'] nav {
+      visibility: hidden;
+    }
+
+    .header[data-open='true'] nav {
+      animation: unroll 350ms var(--ease-out);
+    }
+
+    /* Without JavaScript there is no menu button, so the links stay in view. */
+    .bar:has(.menu[hidden]) nav {
+      border-top: var(--stroke) solid var(--edge);
+    }
+
+    .bar:has(.menu[hidden]) ul {
+      display: flex;
+      flex-wrap: wrap;
+    }
+
+    ul {
+      display: grid;
+      gap: 0 1.5rem;
+      padding: 0.75rem var(--gutter) 1.5rem;
+    }
+
+    nav a {
+      min-height: 3.5rem;
+      font-family: var(--font-sign);
+      font-size: 1.5rem;
+      font-weight: 400;
+    }
+
+    /* Drops like a shop's roller shutter. */
+    @keyframes unroll {
+      from {
+        clip-path: inset(0 0 100%);
+      }
+
+      to {
+        clip-path: inset(0);
+      }
+    }
+  }
+
+  @media (max-width: 26rem) {
+    .bar {
+      gap: 0.5rem;
+    }
+
+    .email {
+      padding-inline: 0.875rem;
+    }
+  }
+</style>
+
+<script>
+  import { mountModeSwitch } from '../motion/mode'
+
+  const header = document.querySelector<HTMLElement>('[data-header]')
+  const menu = header?.querySelector<HTMLButtonElement>('[data-menu-toggle]')
+  const mode = header?.querySelector<HTMLButtonElement>('[data-mode-switch]')
+
+  if (mode) mountModeSwitch(mode)
+
+  if (header && menu) {
+    const setOpen = (open: boolean) => {
+      header.dataset.open = String(open)
+      menu.setAttribute('aria-expanded', String(open))
+    }
+    menu.hidden = false
+    setOpen(false)
+    menu.addEventListener('click', () =>
+      setOpen(menu.getAttribute('aria-expanded') !== 'true'),
+    )
+    header.querySelector('nav')?.addEventListener('click', (event) => {
+      if ((event.target as Element).closest('a')) setOpen(false)
+    })
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || header.dataset.open !== 'true') return
+      setOpen(false)
+      menu.focus()
+    })
+
+    const syncScrolled = () => {
+      header.dataset.scrolled = String(window.scrollY > 8)
+    }
+    window.addEventListener('scroll', syncScrolled, { passive: true })
+    syncScrolled()
+
+    // Mark the section crossing the middle of the window.
+    const sections = new Map<Element, HTMLAnchorElement>()
+    for (const link of header.querySelectorAll<HTMLAnchorElement>('nav a')) {
+      const href = link.getAttribute('href') ?? ''
+      const section = href.startsWith('#') && document.querySelector(href)
+      if (section) sections.set(section, link)
+    }
+    const middle = new IntersectionObserver(
+      (entries) => {
+        for (const { isIntersecting, target } of entries) {
+          const link = sections.get(target)
+          if (isIntersecting) link?.setAttribute('aria-current', 'location')
+          else link?.removeAttribute('aria-current')
+        }
+      },
+      { rootMargin: '-50% 0px -50%' },
+    )
+    for (const section of sections.keys()) middle.observe(section)
+  }
+</script>
