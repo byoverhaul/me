@@ -11,7 +11,7 @@ const links = [
 ]
 ---
 
-<footer class="footer">
+<footer class="footer ruled" data-reveal="parts">
   <div class="wrap row">
     <p>© {year} {name}, {jobTitle}</p>
     <ul>
@@ -32,7 +32,6 @@ const links = [
 <style>
   .footer {
     margin-top: var(--section);
-    border-top: 1px solid var(--line-soft);
     color: var(--ink-muted);
     font-size: var(--text-sm);
   }
@@ -56,5 +55,6 @@ const links = [
     min-height: 2.75rem;
     align-items: center;
     text-decoration: none;
+    transition: color var(--quick) var(--ease-out);
   }
 </style>

@@ -12,29 +12,95 @@ const links = [
 ---
 
 <section id="contact" class="section wrap" aria-labelledby="contact-title">
-  <div class="plate">
-    <h2 id="contact-title">Open to new opportunities</h2>
-    <p>
-      I'm currently open to new opportunities and collaborations. Whether you
-      have a question, a project in mind, or just want to say hi, my inbox is
-      always open — I'll do my best to get back to you!
-    </p>
-    <div class="links">
-      <a class="action" href={socialLinks.email}>Email Rifki</a>
-      {
-        links.map(({ href, label }) => (
-          <a class="text-link" href={href} target="_blank" rel="noopener noreferrer">
-            {label}
-            <span class="visually-hidden"> (opens in a new tab)</span>
-            <Icon name="arrow-up-right" size={18} />
-          </a>
-        ))
-      }
+  <div class="layers" data-reveal="own">
+    <div class="plate">
+      <h2 id="contact-title">Open to new opportunities</h2>
+      <p>
+        I'm currently open to new opportunities and collaborations. Whether you
+        have a question, a project in mind, or just want to say hi, my inbox is
+        always open — I'll do my best to get back to you!
+      </p>
+      <div class="links">
+        <a class="action" href={socialLinks.email}>Email Rifki</a>
+        {
+          links.map(({ href, label }) => (
+            <a class="text-link" href={href} target="_blank" rel="noopener noreferrer">
+              {label}
+              <span class="visually-hidden"> (opens in a new tab)</span>
+              <Icon name="arrow-up-right" size={18} />
+            </a>
+          ))
+        }
+      </div>
     </div>
   </div>
 </section>
 
 <style>
+  /*
+   * The page opens with a product coming apart, so it ends with one closing:
+   * three plates come together into the last. The lower two then lie exactly
+   * behind it.
+   */
+  .layers {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .layers::before,
+  .layers::after {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border: 1px solid var(--line-soft);
+    border-bottom: 14px solid var(--edge-shade);
+    background: var(--plate);
+    content: '';
+  }
+
+  .layers::after {
+    z-index: -2;
+  }
+
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .layers[data-wait] {
+      opacity: 0;
+    }
+
+    .layers[data-in] .plate {
+      animation: settle 900ms var(--ease-out) backwards;
+    }
+
+    .layers[data-in] .plate > :global(*) {
+      animation: settle var(--settle) calc((2 + var(--part, 0)) * var(--step))
+        var(--ease-out) backwards;
+    }
+
+    .layers[data-in]::before {
+      --from: 3rem;
+      animation: close-under 1100ms var(--ease-in-out) backwards;
+    }
+
+    .layers[data-in]::after {
+      --from: 6rem;
+      animation: close-under 1100ms var(--ease-in-out) backwards;
+    }
+  }
+
+  .plate > :nth-child(2) {
+    --part: 1;
+  }
+
+  .plate > :nth-child(3) {
+    --part: 2;
+  }
+
+  @keyframes close-under {
+    from {
+      translate: 0 var(--from);
+    }
+  }
+
   .plate {
     display: grid;
     gap: 1.5rem;
