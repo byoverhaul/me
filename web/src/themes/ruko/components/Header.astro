@@ -246,22 +246,12 @@ const links = [
       background: var(--panel);
     }
 
-    .header[data-open='false'] nav {
+    .header:not([data-open='true']) nav {
       visibility: hidden;
     }
 
     .header[data-open='true'] nav {
       animation: unroll 350ms var(--ease-out);
-    }
-
-    /* Without JavaScript there is no menu button, so the links stay in view. */
-    .bar:has(.menu[hidden]) nav {
-      border-top: var(--stroke) solid var(--edge);
-    }
-
-    .bar:has(.menu[hidden]) ul {
-      display: flex;
-      flex-wrap: wrap;
     }
 
     ul {
@@ -286,6 +276,47 @@ const links = [
       to {
         clip-path: inset(0);
       }
+    }
+  }
+
+  /* Without JavaScript there is no menu button, so the links get their own row. */
+  @media (max-width: 61.99rem) and (scripting: none) {
+    .header,
+    .bar {
+      height: auto;
+    }
+
+    .overlay {
+      margin-bottom: 0;
+    }
+
+    .header.overlay:not([data-scrolled='true'], [data-open='true']) {
+      border-color: var(--edge);
+      background: var(--panel);
+    }
+
+    .bar {
+      flex-wrap: wrap;
+      padding-block: 0.625rem 0;
+    }
+
+    .header:not([data-open='true']) nav {
+      position: static;
+      width: 100%;
+      order: 1;
+      border: 0;
+      visibility: visible;
+    }
+
+    ul {
+      display: flex;
+      flex-wrap: wrap;
+      padding: 0 0 0.5rem;
+    }
+
+    nav a {
+      min-height: 2.75rem;
+      font-size: 1.125rem;
     }
   }
 
