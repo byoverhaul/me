@@ -11,7 +11,7 @@ const hasActivityApi = createSitePublishing().profile === 'apex'
   aria-labelledby="github-title"
   data-github-activity={hasActivityApi ? '/api/github/contributions' : undefined}
 >
-  <div class="head">
+  <div class="head" data-reveal>
     <h2 id="github-title">GitHub contributions, last year</h2>
     <a
       class="text-link"
@@ -27,7 +27,7 @@ const hasActivityApi = createSitePublishing().profile === 'apex'
 
   {
     hasActivityApi && (
-      <div class="contribution-body">
+      <div class="contribution-body" data-reveal="own">
         <p data-contribution-status role="status">
           View contributions on GitHub.
         </p>
@@ -156,6 +156,52 @@ const hasActivityApi = createSitePublishing().profile === 'apex'
 
   .contribution-body {
     min-block-size: 21rem;
+  }
+
+  /*
+   * The year is read from left to right. One clip uncovers the calendar, since
+   * animating 365 days on their own would cost a layer each. The animations
+   * start when the content is both loaded and in view, whichever comes last.
+   */
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .contribution-body[data-wait] {
+      opacity: 0;
+    }
+
+    .contribution-body[data-in] .totals div {
+      animation: settle var(--settle) calc(var(--i) * var(--step))
+        var(--ease-out) backwards;
+    }
+
+    .contribution-body[data-in] .contribution-scroll {
+      animation: read-year 1100ms 150ms var(--ease-in-out) backwards;
+    }
+
+    .contribution-body[data-in] :is(.foot, .fresh) {
+      animation: appear 500ms 900ms var(--ease-out) backwards;
+    }
+  }
+
+  .totals div:nth-child(1) {
+    --i: 0;
+  }
+
+  .totals div:nth-child(2) {
+    --i: 1;
+  }
+
+  .totals div:nth-child(3) {
+    --i: 2;
+  }
+
+  @keyframes read-year {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+
+    to {
+      clip-path: inset(0);
+    }
   }
 
   [data-contribution-status]:not([hidden]) {
