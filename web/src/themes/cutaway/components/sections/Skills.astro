@@ -8,15 +8,15 @@ const headings: Record<string, string> = {
 ---
 
 <section id="skills" class="section wrap" aria-labelledby="skills-title">
-  <h2 id="skills-title" class="section-title">Skills</h2>
+  <h2 id="skills-title" class="section-title" data-reveal>Skills</h2>
 
   {
     SKILLS.map(({ field, skills }) => (
-      <div class="group">
+      <div class="group ruled" data-reveal="own">
         <h3>{headings[field] ?? field}</h3>
         <ul>
-          {skills.map(({ skill, icon }) => (
-            <li>
+          {skills.map(({ skill, icon }, index) => (
+            <li style={`--i: ${index}`}>
               <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
                 <path d={icon.path} fill="currentColor" />
               </svg>
@@ -34,7 +34,22 @@ const headings: Record<string, string> = {
     display: grid;
     gap: 1.5rem 2.5rem;
     padding-block: 2rem 2.5rem;
-    border-top: 1px solid var(--line-soft);
+  }
+
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .group[data-wait] :is(h3, li) {
+      opacity: 0;
+    }
+
+    .group[data-in] h3 {
+      animation: settle var(--settle) var(--ease-out) backwards;
+    }
+
+    /* Quick enough that ten names read as one group arriving. */
+    .group[data-in] li {
+      animation: settle 500ms calc(80ms + var(--i) * 35ms) var(--ease-out)
+        backwards;
+    }
   }
 
   h3 {
@@ -60,6 +75,15 @@ const headings: Record<string, string> = {
   svg {
     flex: none;
     color: var(--line);
+    transition:
+      color var(--quick) var(--ease-out),
+      translate var(--quick) var(--ease-out);
+  }
+
+  /* A small lift, as a plate in the hero has. */
+  li:hover svg {
+    color: var(--accent);
+    translate: 0 -3px;
   }
 
   @media (min-width: 58rem) {
