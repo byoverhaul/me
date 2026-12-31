@@ -179,6 +179,18 @@ const links = [
     white-space: nowrap;
   }
 
+  /* Room for all four controls on the smallest phones. */
+  @media (max-width: 23.99rem) {
+    .bar {
+      gap: 0.25rem;
+      padding-inline-start: 0.5rem;
+    }
+
+    .email {
+      padding-inline: 0.625rem;
+    }
+  }
+
   .menu {
     display: none;
   }
