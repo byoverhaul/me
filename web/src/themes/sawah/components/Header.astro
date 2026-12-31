@@ -2,7 +2,7 @@
 import Icon from './Icon.astro'
 import Mark from './Mark.astro'
 import { createSitePublishing } from '@/lib/site-publishing'
-import { name, shortName, socialLinks } from '@/lib/site'
+import { name, socialLinks } from '@/lib/site'
 import { publishedPathname } from '@/lib/site-theme'
 
 interface Props {
@@ -35,7 +35,6 @@ const links = [
     <div class="bar frame">
       <a class="home" href={onHome ? '#top' : home} aria-label={`${name}, home`}>
         <Mark size={36} />
-        <span>{shortName}</span>
       </a>
       <nav id="site-nav" aria-label="Main">
         <ul>
@@ -121,14 +120,10 @@ const links = [
 
   .home {
     display: flex;
+    min-width: 2.75rem;
     min-height: 2.75rem;
     align-items: center;
-    gap: 0.75rem;
     margin-right: auto;
-    font-family: var(--font-pixel);
-    font-size: var(--type-sm);
-    font-weight: 600;
-    text-decoration: none;
   }
 
   nav a {
@@ -183,13 +178,6 @@ const links = [
     min-height: 2.75rem;
     padding-inline: 1rem;
     white-space: nowrap;
-  }
-
-  /* The mark alone leaves room for the email button on the smallest phones. */
-  @media (max-width: 23.99rem) {
-    .home span {
-      display: none;
-    }
   }
 
   .menu {
