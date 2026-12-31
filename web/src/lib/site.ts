@@ -4,11 +4,11 @@ export const alternateSiteNames = [shortName, 'byoverhaul.com'] as const
 export const jobTitle = 'Full-Stack Engineer'
 export const defaultTitle = `${name} | ${jobTitle} in Indonesia`
 export const defaultDescription =
-  'Rifki Fajar Ramadhani is a full-stack software engineer based in Indonesia, building web applications since 2018 with TypeScript, Golang, PHP, React, and Vue.'
+  'Rifki Fajar Ramadhani is a full-stack engineer in Indonesia who builds and runs web applications for e-commerce, fintech, cultural, automotive, and developer-tool products.'
 export const manifestDescription =
-  'Portfolio of Rifki Fajar Ramadhani, a full-stack software engineer based in Indonesia who has been building web applications since 2018.'
+  'Portfolio of Rifki Fajar Ramadhani, a full-stack engineer working across backend systems, web interfaces, performance, and production delivery since 2018.'
 
-export const defaultSocialImageAlt = `${name} — ${jobTitle}`
+export const defaultSocialImageAlt = `${name}, ${jobTitle}`
 
 export const socialLinks = {
   github: 'https://github.com/byoverhaul',

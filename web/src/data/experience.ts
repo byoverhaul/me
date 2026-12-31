@@ -11,7 +11,7 @@ const PAST_ROLES: {
       country: 'South Africa',
       role: 'Full-Stack Engineer',
       description:
-        'Ship and maintain high-traffic e-commerce platforms for retail brands across Southern Africa — from outdoor gear and streetwear to grocery and automotive. I work across the stack with Vue, Node.js, and Tailwind, building product discovery, checkout flows, and integrations that stay fast and reliable under real customer load.',
+        'Ship and maintain e-commerce platforms for retail brands across Southern Africa, including outdoor gear, streetwear, grocery, and automotive. I work across Vue, Node.js, and Tailwind on product discovery, checkout, integrations, and production reliability.',
       startDate: 'May 2024',
       endDate: 'Present',
     },
@@ -20,7 +20,7 @@ const PAST_ROLES: {
       country: 'Indonesia',
       role: 'Back-End Engineer',
       description:
-        'Designed and delivered backend systems for client projects, from API architecture to database modeling. Focused on clean, maintainable code, thoughtful schema design, and performance under production constraints — with regular code reviews to keep quality high across the team.',
+        'Designed and delivered backend systems for client projects, from API architecture and data modeling to production support. I wrote maintainable code, reviewed changes with the team, and tuned performance against real constraints.',
       startDate: 'January 2023',
       endDate: 'December 2024',
     },
@@ -29,7 +29,7 @@ const PAST_ROLES: {
       country: 'Singapore',
       role: 'Analyst Programmer (Software Engineer)',
       description:
-        'Led a full revamp of AutoWealth\'s main platform and cut data-loading times by up to 50%. Built a template system that streamlined client onboarding, worked across frontend and backend for responsive UX, and shipped features through close collaboration with product and engineering peers.',
+        'Led a full revamp of AutoWealth\'s main platform and cut data-loading times by up to 50%. Built a template system for client onboarding and shipped frontend and backend features with product and engineering teams.',
       startDate: 'January 2022',
       endDate: 'February 2024',
     },
@@ -38,7 +38,7 @@ const PAST_ROLES: {
       country: 'Indonesia',
       role: 'Back-End Web Developer',
       description:
-        'Built and maintained scalable web applications for retail and POS operations — including multi-user MLM platforms and payment gateway integrations. Owned complex database queries, performance tuning, and pre-release testing to keep transaction-heavy systems dependable in production.',
+        'Built and maintained web applications for retail and POS operations, including multi-user MLM platforms and payment gateway integrations. Owned complex queries, performance tuning, and pre-release testing for transaction-heavy systems.',
       startDate: 'October 2020',
       endDate: 'November 2021',
     },
@@ -47,7 +47,7 @@ const PAST_ROLES: {
       country: 'Indonesia',
       role: 'Web Developer',
       description:
-        'Owned the company website end to end — from requirements and implementation through deployment and ongoing support. Responded quickly to client issues and kept the site stable as business needs evolved.',
+        'Owned the company website from requirements and implementation through deployment and support. Resolved client issues quickly and kept the site stable as business needs changed.',
       startDate: 'August 2020',
       endDate: 'November 2020',
     },
@@ -56,7 +56,7 @@ const PAST_ROLES: {
       country: 'Indonesia',
       role: 'Software Engineer',
       description:
-        'Contributed to the hospital\'s digital presence across the full development lifecycle — analysis, build, testing, deployment, and support. Delivered scalable web solutions aimed at improving access to hospital services for patients and staff.',
+        'Contributed across analysis, build, testing, deployment, and support for the hospital\'s web presence. Delivered scalable web solutions for patients and staff.',
       startDate: 'June 2018',
       endDate: 'August 2018',
     },

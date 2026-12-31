@@ -12,7 +12,7 @@ const PROJECTS: {
     featured: true,
     tags: ['TanStack Start', 'Go', 'PostgreSQL', 'Tree-sitter'],
     description:
-      'A Monkeytype-style typing trainer for software engineers, built on real functions from permissively licensed open-source repositories. Tree-sitter extracts the corpus across TypeScript, JavaScript, Go, PHP, and Python, and the trainer preserves auto-indent while marking errors without force-correcting. Timed runs feed history, leaderboards, and adaptive weak-symbol drills.',
+      'A typing trainer for software engineers that uses real functions from open-source repositories. Tree-sitter extracts code across TypeScript, JavaScript, Go, PHP, and Python. The trainer preserves auto-indent, marks errors without forcing a correction, and turns timed runs into history, leaderboards, and weak-symbol drills.',
     liveLink: 'https://www.typefn.dev/',
     previewImage: 'typefn/1.png',
     repoUrl: '#',
@@ -22,7 +22,7 @@ const PROJECTS: {
     featured: true,
     tags: ['Vue', 'Node.js', 'Tailwind', 'Payment Gateway'],
     description:
-      'The online store for Sportsman’s Warehouse, a South African sporting goods retailer. I owned the Template Builder module end to end for the store’s redesign. Shoppers search the range, choose their local store, pay through a secure gateway, and track their orders.',
+      'The online store for Sportsman’s Warehouse, a South African sporting goods retailer. I owned the Template Builder module end to end for the redesign. Shoppers search products, choose a local store, pay online, and track orders.',
     liveLink: 'https://www.sportsmanswarehouse.co.za/',
     previewImage: 'sportsmans-warehouse/1.png',
     repoUrl: '#',
@@ -32,7 +32,7 @@ const PROJECTS: {
     featured: false,
     tags: ['Vue', 'Node.js', 'Tailwind', 'E-commerce'],
     description:
-      'The online store for Outdoor Warehouse, a South African camping and outdoor retailer. I work on it across the stack with Vue, Node.js, and Tailwind. Customers shop by product or by activity, read expert advice, find a store, and track their orders.',
+      'The online store for Outdoor Warehouse, a South African camping and outdoor retailer. I work across the stack with Vue, Node.js, and Tailwind. Customers shop by product or activity, read buying advice, find a store, and track orders.',
     liveLink: 'https://www.outdoorwarehouse.co.za/',
     previewImage: 'outdoor-warehouse/1.png',
     repoUrl: '#',
@@ -42,7 +42,7 @@ const PROJECTS: {
     featured: false,
     tags: ['Vue', 'Node.js', 'Streetwear', 'E-commerce'],
     description:
-      'A premium streetwear and sneaker storefront for one of South Africa\'s most influential lifestyle retailers. Shoppers browse new drops, explore curated collections, and check out through a polished e-commerce experience built for hype-driven product launches and everyday style.',
+      'A streetwear and sneaker storefront for a South African lifestyle retailer. Shoppers browse new releases, explore collections, and check out through an e-commerce experience built for product launches and everyday shopping.',
     liveLink: 'https://www.shelflife.co.za/',
     previewImage: 'shelflife/1.png',
     repoUrl: '#',
@@ -52,7 +52,7 @@ const PROJECTS: {
     featured: true,
     tags: ['Vue', 'Node.js', 'Ticketing', 'Cultural'],
     description:
-      'The digital front door for Museum MACAN — Indonesia\'s leading museum of modern and contemporary art. Visitors explore exhibitions and programs, book tickets, and plan their visit through a refined, content-rich experience that mirrors the museum\'s curatorial quality.',
+      'The website for Museum MACAN, a museum of modern and contemporary art in Indonesia. Visitors explore exhibitions and programs, book tickets, and plan visits through a content-rich experience.',
     liveLink: 'https://www.museummacan.org/',
     previewImage: 'museum-macan/1.png',
     repoUrl: '#',
@@ -62,7 +62,7 @@ const PROJECTS: {
     featured: false,
     tags: ['Vue', 'Node.js', 'E-commerce', 'Grocery'],
     description:
-      'An online grocery platform for Woermann Fresh supermarkets in Namibia. Customers browse fresh produce, butchery, bakery, and household essentials, place orders for same-day delivery, and track purchases from store to doorstep — all through a streamlined storefront built for everyday shopping at scale.',
+      'An online grocery platform for Woermann Fresh supermarkets in Namibia. Customers browse produce, butchery, bakery, and household essentials, place same-day delivery orders, and track purchases from store to doorstep.',
     liveLink: 'https://shop.woermannfresh.com/',
     previewImage: 'woermann-fresh/1.png',
     repoUrl: '#',
@@ -72,7 +72,7 @@ const PROJECTS: {
     featured: true,
     tags: ['Vue', 'Node.js', 'Automotive', 'Search'],
     description:
-      'A nationwide used-car marketplace for the Halfway Group, one of South Africa\'s largest independent dealer networks. Drivers search, save, and compare vehicles across 22 dealerships, calculate finance instalments, and connect with sales teams — turning a fragmented dealer network into a single, searchable buying experience.',
+      'A used-car marketplace for the Halfway Group in South Africa. Drivers search, save, and compare vehicles across 22 dealerships, calculate finance instalments, and contact sales teams in one place.',
     liveLink: 'https://www.heyhalfway.com/',
     previewImage: 'hey-halfway/1.png',
     repoUrl: '#',
@@ -82,7 +82,7 @@ const PROJECTS: {
     featured: true,
     tags: ['Astro', 'TypeScript', 'WebAssembly', 'PWA'],
     description:
-      'A privacy-first image toolkit that runs entirely in the browser. Resize, compress, and convert images with modern codecs like MozJPEG, WebP, AVIF, and JPEG XL — no uploads, no server processing. Progressive resizing and auto-quality tuning deliver dramatically smaller files while keeping visuals sharp.',
+      'A browser-based image toolkit. Resize, compress, and convert images with MozJPEG, WebP, AVIF, and JPEG XL. Files stay on the device with no uploads or server processing. Progressive resizing and auto-quality tuning keep output smaller while preserving visual quality.',
     liveLink: 'https://comprimage.my.id/',
     previewImage: 'comprimage/1.png',
     repoUrl: '#',
@@ -101,7 +101,7 @@ const PROJECTS: {
     name: 'AutoWealth',
     tags: ['PHP', 'Bootstrap', 'CSS'],
     description:
-      'An institutional-grade robo-advisor for Singapore investors — globally diversified, index-tracking portfolios across CPF, SRS, and cash accounts.',
+      'A robo-advisor for Singapore investors with diversified, index-tracking portfolios across CPF, SRS, and cash accounts.',
     liveLink: 'https://www.autowealth.com.sg/',
     previewImage: '',
     repoUrl: '#',
