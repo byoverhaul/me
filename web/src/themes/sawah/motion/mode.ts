@@ -1,11 +1,13 @@
 const SKY = { day: '#cef5db', night: '#002837' }
+/** Everything drawn once per mode; the names match data/art.ts. */
+const ART = ['scene', 'rifki', 'terrace', 'monitor', 'case', 'keyboard']
 /** Longest wait for the other scene before switching anyway. */
 const PATIENCE = 1_200
 
 /** Fetches the other mode's art first, so night never falls on an empty field. */
 function ready(mode: keyof typeof SKY) {
   const style = getComputedStyle(document.body)
-  const loaded = ['scene', 'rifki'].map((art) => {
+  const loaded = ART.map((art) => {
     const url = style
       .getPropertyValue(`--${art}-${mode}`)
       .match(/url\(["']?(.+?)["']?\)/)?.[1]
@@ -31,6 +33,12 @@ export function mountModeSwitch(button: HTMLButtonElement) {
     button.setAttribute('aria-checked', String(night))
     if (color) color.content = night ? SKY.night : SKY.day
   }
+
+  // Reaching for the switch starts the download, so the press rarely waits.
+  const prepare = () =>
+    void ready(root.classList.contains('night') ? 'day' : 'night')
+  button.addEventListener('pointerenter', prepare, { once: true })
+  button.addEventListener('focus', prepare, { once: true })
 
   let switching = false
   button.addEventListener('click', async () => {
