@@ -2,7 +2,8 @@
 
     python scenes.py <day.png> <night.png>
 
-Needs Pillow and NumPy. The prompts and seeds are in ../DESIGN.md.
+Needs Pillow and NumPy. The prompts and seeds are in ../DESIGN.md. layers.py then
+cuts the two pictures into layers.
 """
 
 import sys
@@ -12,7 +13,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 SIZE = (640, 360)
-OUT = Path(__file__).parent.parent / "assets"
+OUT = Path(__file__).parent
 
 
 def snap(image: Image.Image) -> Image.Image:
