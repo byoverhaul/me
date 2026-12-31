@@ -19,7 +19,6 @@ const links = [
 ---
 
 <footer class:list={{ scene: !bare }}>
-  <div class="footer-atmosphere" aria-hidden="true"></div>
   {!bare && <div class="edge"><Dither color="--paper" rows={20} /></div>}
   <div class="wrap">
     <div class="row frame">
@@ -42,45 +41,7 @@ const links = [
 
 <style>
   footer {
-    position: relative;
-    overflow: hidden;
     padding-bottom: calc(var(--px) * 6);
-  }
-
-  footer::after {
-    position: absolute;
-    width: 100%;
-    height: calc(var(--px) * 2);
-    background: repeating-linear-gradient(90deg, transparent 0 calc(var(--px) * 14), var(--lamp) 0 calc(var(--px) * 15), transparent 0 calc(var(--px) * 28));
-    content: '';
-    inset: 0;
-    opacity: 0.22;
-    animation: footer-pixel-scan 12s steps(14) infinite;
-    pointer-events: none;
-  }
-
-  .footer-atmosphere {
-    position: absolute;
-    width: 55%;
-    height: calc(var(--px) * 2);
-    background: var(--mist);
-    content: '';
-    inset: calc(var(--px) * 20) 22% auto;
-    opacity: 0.2;
-    animation: footer-pixel-glow 16s steps(8) infinite alternate;
-    pointer-events: none;
-  }
-
-  .row { position: relative; z-index: 1; }
-
-  @keyframes footer-pixel-scan {
-    from { background-position: 0 0; }
-    to { background-position: calc(var(--px) * 28) 0; }
-  }
-
-  @keyframes footer-pixel-glow {
-    from { translate: -12% 0; }
-    to { translate: 12% 0; }
   }
 
   .scene {

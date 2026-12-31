@@ -1,7 +1,6 @@
 ---
 import Dither from '../Dither.astro'
 import Fireflies from '../Fireflies.astro'
-import Atmosphere from '../Atmosphere.astro'
 import Icon from '../Icon.astro'
 import { createSitePublishing } from '@/lib/site-publishing'
 import { jobTitle, shortName } from '@/lib/site'
@@ -10,7 +9,6 @@ const { assets } = createSitePublishing()
 ---
 
 <section class="hero scene" aria-labelledby="hero-title">
-  <Atmosphere variant="hero" />
   <div class="sky" data-ambient aria-hidden="true">
     <div class="flock"><i></i><i></i><i></i></div>
   </div>
@@ -69,10 +67,7 @@ const { assets } = createSitePublishing()
     min-height: max(100svh, 41rem);
     flex-direction: column;
     justify-content: space-between;
-    isolation: isolate;
   }
-
-  .hero > :global(.atmosphere) { z-index: 0; }
 
   .copy {
     position: relative;

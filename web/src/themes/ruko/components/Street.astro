@@ -176,8 +176,6 @@ const props: Record<string, string> = {
 
   .tree {
     height: calc(var(--tallest) * 0.68);
-    transform-origin: 50% 100%;
-    animation: tree-breeze 7s ease-in-out infinite alternate;
   }
 
   .cart {
@@ -212,15 +210,6 @@ const props: Record<string, string> = {
     to {
       translate: 0 -1.5px;
     }
-  }
-
-  @keyframes tree-breeze {
-    from { rotate: -0.7deg; }
-    to { rotate: 0.7deg; }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .tree { animation: none; }
   }
 
   /* The headlamp, once it is dark. */
