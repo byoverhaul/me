@@ -10,7 +10,7 @@ const workspace = Astro.slots.has('workspace')
 ---
 
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -19,18 +19,14 @@ const workspace = Astro.slots.has('workspace')
     <link rel="stylesheet" href={stylesheet} />
     <slot name="head" />
   </head>
-  <body class:list={[{ 'admin-workspace-page': workspace }]}>
+  <body class={workspace ? 'admin-page' : 'sign-in-page'}>
     {workspace ? (
       <slot name="workspace" />
     ) : (
-      <main class="sign-in-panel">
-        <header>~/portfolio/admin</header>
-        <section aria-labelledby="page-title">
-          <h1 id="page-title">
-            <span aria-hidden="true">&gt;</span> {title}
-          </h1>
-          <slot />
-        </section>
+      <main class="sign-in-panel" aria-labelledby="page-title">
+        <img src="/logo-mark.svg" alt="" width="48" height="48" />
+        <h1 id="page-title">{title}</h1>
+        <slot />
       </main>
     )}
   </body>

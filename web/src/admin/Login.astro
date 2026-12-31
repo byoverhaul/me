@@ -8,7 +8,7 @@ import AdminLayout from './AdminLayout.astro'
       import './login.js'
     </script>
   </Fragment>
-  <p id="sign-in-error" role="alert" hidden></p>
   <p>Sign in with the portfolio owner’s GitHub account.</p>
-  <a href="/admin/auth/github">Sign in with GitHub</a>
+  <p id="sign-in-error" class="notice notice-error" role="alert" hidden></p>
+  <a class="btn btn-primary" href="/admin/auth/github">Sign in with GitHub</a>
 </AdminLayout>

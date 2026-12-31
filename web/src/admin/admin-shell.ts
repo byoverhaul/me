@@ -1,6 +1,6 @@
 /**
- * Behaviour shared by every signed-in admin page: the sidebar and mobile
- * drawer, the session check, and sign-out. A page marks its own content with
+ * Behaviour shared by every signed-in admin page: the navigation, the
+ * session check, and sign-out. A page marks its own content with
  * `data-admin-content`; the shell reveals it once the owner is verified.
  */
 const signInUrl = '/admin/login/'
@@ -12,44 +12,11 @@ export function byId<T extends HTMLElement = HTMLElement>(id: string) {
 }
 
 function mountNavigation() {
+  const navigation = byId('admin-navigation')
   const ownerLogin = byId('owner-login')
   const ownerAvatar = byId('owner-avatar')
-  const sidebar = byId('admin-sidebar')
-  const desktopNavigation = byId('desktop-navigation')
-  const drawer = byId<HTMLDialogElement>('mobile-navigation')
-  const openNavigation = byId<HTMLButtonElement>('open-navigation')
-  const closeNavigation = byId<HTMLButtonElement>('close-navigation')
   const profile = byId<HTMLDetailsElement>('admin-profile')
   const profileTrigger = profile.querySelector('summary')!
-  const desktop = matchMedia('(min-width: 48rem)')
-
-  function closeDrawer() {
-    drawer.close()
-    profile.open = false
-    desktopNavigation.append(sidebar)
-    openNavigation.setAttribute('aria-expanded', 'false')
-  }
-
-  openNavigation.addEventListener('click', () => {
-    drawer.append(sidebar)
-    drawer.showModal()
-    openNavigation.setAttribute('aria-expanded', 'true')
-  })
-  closeNavigation.addEventListener('click', closeDrawer)
-  drawer.addEventListener('click', (event) => {
-    if (event.target === drawer) closeDrawer()
-  })
-  drawer.addEventListener('cancel', (event) => {
-    event.preventDefault()
-    closeDrawer()
-  })
-  desktop.addEventListener('change', () => {
-    profile.open = false
-    if (desktop.matches && drawer.open) {
-      closeDrawer()
-      sidebar.querySelector<HTMLElement>('[aria-current="page"]')?.focus()
-    }
-  })
 
   document.addEventListener('click', (event) => {
     if (profile.open && !profile.contains(event.target as Node)) {
@@ -66,14 +33,10 @@ function mountNavigation() {
 
   return {
     setOwner(login: string) {
-      sidebar.hidden = !login
-      openNavigation.hidden = !login
+      navigation.hidden = !login
       ownerLogin.textContent = login ? `@${login}` : ''
       ownerAvatar.textContent = login ? login.slice(0, 2).toUpperCase() : ''
-      if (!login) {
-        if (drawer.open) closeDrawer()
-        profile.open = false
-      }
+      if (!login) profile.open = false
     },
     restoreProfileFocus() {
       if (profile.open && document.activeElement === document.body) {

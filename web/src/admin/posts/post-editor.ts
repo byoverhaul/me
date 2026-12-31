@@ -106,7 +106,7 @@ function statusDescription(current: AdminPost | undefined) {
 function showPost(current: AdminPost) {
   post = current
   const status = current.status
-  heading.lastChild!.textContent = ' Edit post'
+  heading.textContent = 'Edit post'
   statusBadge.dataset.status = status
   statusBadge.textContent = STATUS_LABELS[status]
   statuslineMode.dataset.status = status
