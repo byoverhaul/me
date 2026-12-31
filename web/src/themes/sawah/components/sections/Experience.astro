@@ -15,7 +15,7 @@ const stage = (index: number) => Math.max(0, lastStage - index)
         roles.map((role, index) => (
           <li data-reveal>
             <span class="rice" style={`--stage: ${stage(index)}`} aria-hidden="true" />
-            <p class="dates pixel-type">
+            <p class="dates">
               <span>{role.startDate}</span>{' '}
               <span>to {role.endDate === 'Present' ? 'now' : role.endDate}</span>
             </p>
@@ -58,9 +58,11 @@ const stage = (index: number) => Math.max(0, lastStage - index)
     image-rendering: pixelated;
   }
 
+  /* Not in the pixel face: its 5 reads as an 8. */
   .dates {
-    font-size: var(--type-sm);
-    line-height: 1.25;
+    font-size: var(--text-lg);
+    font-weight: 700;
+    line-height: 1.3;
   }
 
   .dates span {
@@ -94,7 +96,7 @@ const stage = (index: number) => Math.max(0, lastStage - index)
       grid-template-columns: auto 13rem 1fr;
     }
 
-    /* Both columns of type start on the height of the plant's leaves. */
+    /* Both columns of type start on the height of the plant’s leaves. */
     .dates,
     .text {
       padding-top: 0.25rem;
