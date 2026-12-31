@@ -63,6 +63,9 @@ saves the choice under the `theme` key.
   site's address. The monitor and the case stretch in the middle only, so their
   pixels stay square. Screenshots stay sharp; they are the evidence. A project
   without one shows its name at a prompt.
+- **Project note** (`components/ProjectAbout.astro`): a native popover anchored to
+  its "About" button, so reading about a project never moves the grid. Where
+  anchor positioning is missing it opens in the middle of the window.
 
 ## Motion
 

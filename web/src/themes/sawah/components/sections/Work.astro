@@ -1,6 +1,6 @@
 ---
 import Computer from '../Computer.astro'
-import Icon from '../Icon.astro'
+import ProjectAbout from '../ProjectAbout.astro'
 import ProjectLinks from '../ProjectLinks.astro'
 import Tags from '../Tags.astro'
 import { largeProjects, otherProjects } from '../../data/projects'
@@ -34,13 +34,7 @@ import { largeProjects, otherProjects } from '../../data/projects'
           <h4 class="pixel-type">{project.name}</h4>
           <p class="stack">{project.tags?.join(', ')}</p>
           <ProjectLinks project={project} />
-          <details>
-            <summary>
-              About <span class="visually-hidden">{project.name}</span>
-              <Icon name="plus" size={12} />
-            </summary>
-            <p>{project.description}</p>
-          </details>
+          <ProjectAbout project={project} />
         </li>
       ))
     }
@@ -98,34 +92,6 @@ import { largeProjects, otherProjects } from '../../data/projects'
   .stack {
     margin-block: 0.25rem;
     color: var(--ink-muted);
-    font-size: var(--text-sm);
-  }
-
-  summary {
-    display: flex;
-    width: fit-content;
-    min-height: 2.75rem;
-    align-items: center;
-    gap: 0.5rem;
-    cursor: pointer;
-    font-weight: 700;
-    list-style: none;
-  }
-
-  summary::-webkit-details-marker {
-    display: none;
-  }
-
-  summary :global(svg) {
-    transition: rotate var(--quick);
-  }
-
-  [open] summary :global(svg) {
-    rotate: 45deg;
-  }
-
-  details p {
-    padding-bottom: 0.5rem;
     font-size: var(--text-sm);
   }
 
