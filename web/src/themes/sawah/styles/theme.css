@@ -353,7 +353,8 @@ button {
 
 /* Entrances. motion/reveal.ts sets the two states below the first window. */
 @media screen and (prefers-reduced-motion: no-preference) {
-  [data-reveal][data-wait] {
+  /* Focus can land here before the scroll does, and must never be hidden. */
+  [data-reveal][data-wait]:not(:focus-within) {
     opacity: 0;
   }
 

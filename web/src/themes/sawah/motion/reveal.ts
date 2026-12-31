@@ -15,11 +15,13 @@ export function mountReveals(root: ParentNode = document) {
   if (below.length === 0) return
 
   const show: IntersectionObserverCallback = (entries, observer) => {
-    for (const { isIntersecting, target } of entries) {
+    for (const { boundingClientRect, isIntersecting, target } of entries) {
       if (!isIntersecting) continue
       observer.unobserve(target)
       target.removeAttribute('data-wait')
-      target.setAttribute('data-in', '')
+      // After a jump down the page it comes in from above, where rising into
+      // place would run against the scroll. Then it is simply there.
+      if (boundingClientRect.top >= 0) target.setAttribute('data-in', '')
     }
   }
   // Start a little inside the window, where the motion can be seen.
