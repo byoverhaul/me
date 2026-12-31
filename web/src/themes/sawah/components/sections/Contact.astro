@@ -2,7 +2,6 @@
 import Dither from '../Dither.astro'
 import Fireflies from '../Fireflies.astro'
 import Atmosphere from '../Atmosphere.astro'
-import Tree from '../Tree.astro'
 import Footer from '../Footer.astro'
 import Icon from '../Icon.astro'
 import { shortName, socialLinks } from '@/lib/site'
@@ -12,7 +11,6 @@ const address = socialLinks.email.replace('mailto:', '')
 
 <div class="scene">
   <Atmosphere variant="contact" />
-  <Tree class="contact-tree" />
   <div class="horizon" aria-hidden="true">
     <Dither color="--glow-4" rows={44} />
     <Dither color="--glow-3" rows={32} />
@@ -57,12 +55,6 @@ const address = socialLinks.email.replace('mailto:', '')
   }
 
   .scene > :global(.atmosphere) { z-index: 0; }
-
-  .contact-tree {
-    z-index: 0;
-    left: clamp(1rem, 8vw, 9rem);
-    bottom: calc(var(--px) * 20);
-  }
 
   /* Sunrise by day, nightfall by night: each color thins out into the next. */
   .horizon {
