@@ -1,5 +1,17 @@
-import day from '../assets/scene-day.webp?url'
-import night from '../assets/scene-night.webp?url'
+import rifkiDay from '../assets/rifki-day.webp?url'
+import rifkiNight from '../assets/rifki-night.webp?url'
+import sceneDay from '../assets/scene-day.webp?url'
+import sceneNight from '../assets/scene-night.webp?url'
 
-/** Both scenes as custom properties, so the stylesheet can pick one per mode. */
-export const sceneVariables = `--scene-day: url("${day}"); --scene-night: url("${night}")`
+/**
+ * The art as custom properties on <body>, so the stylesheet picks a picture
+ * per mode. A browser only fetches the ones it draws.
+ */
+export const artVariables = Object.entries({
+  'scene-day': sceneDay,
+  'scene-night': sceneNight,
+  'rifki-day': rifkiDay,
+  'rifki-night': rifkiNight,
+})
+  .map(([name, url]) => `--${name}: url("${url}")`)
+  .join('; ')
