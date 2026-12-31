@@ -85,7 +85,8 @@
   }
 }
 
-:root.night {
+:root.night,
+.at-night {
   color-scheme: dark;
   --paper: #06262e;
   --field: #0c343d;
@@ -304,9 +305,9 @@ button {
   --scene: var(--scene-night);
 }
 
-/* The footer scene is always night, in both modes. */
-.scene.at-night {
-  --sky: #002837;
+/* Night in both modes: the contact scene, the footer, and the 404 page. */
+.at-night {
+  color: var(--ink);
 }
 
 /* One 56 x 64 frame from the sheet in art/pack.py. */
