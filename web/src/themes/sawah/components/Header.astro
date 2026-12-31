@@ -269,12 +269,18 @@ const links = [
       box-shadow: inherit;
     }
 
+    /* It rolls down and back up, and can turn around halfway. */
     .header:not([data-open='true']) nav {
+      clip-path: inset(0 0 100%);
       visibility: hidden;
+      transition:
+        clip-path 160ms steps(4, jump-start),
+        visibility 160ms;
     }
 
     .header[data-open='true'] nav {
-      animation: unfold 240ms steps(5, jump-start);
+      clip-path: inset(calc(var(--px) * -1));
+      transition: clip-path 240ms steps(5, jump-start);
     }
 
     nav a,
@@ -285,16 +291,6 @@ const links = [
     .motion {
       width: 100%;
       padding-inline: 0.75rem;
-    }
-
-    @keyframes unfold {
-      from {
-        clip-path: inset(0 0 100%);
-      }
-
-      to {
-        clip-path: inset(calc(var(--px) * -1));
-      }
     }
   }
 
@@ -319,6 +315,7 @@ const links = [
       padding: 0;
       order: 1;
       box-shadow: none;
+      clip-path: none;
       visibility: visible;
     }
 

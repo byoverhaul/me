@@ -70,14 +70,25 @@ const id = `about-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
     border: 0;
     color: var(--ink);
     font-size: var(--text-sm);
+    opacity: 0;
+    translate: 0 calc(var(--px) * 4);
+    /* It stays on top until it has left. */
+    transition:
+      opacity var(--quick),
+      translate var(--quick),
+      overlay var(--quick) allow-discrete,
+      display var(--quick) allow-discrete;
   }
 
   .note:popover-open {
-    animation: open 160ms steps(3, jump-start);
+    opacity: 1;
+    translate: none;
+    transition-duration: 160ms;
+    transition-timing-function: steps(4, jump-start);
   }
 
-  @keyframes open {
-    from {
+  @starting-style {
+    .note:popover-open {
       opacity: 0;
       translate: 0 calc(var(--px) * 4);
     }
