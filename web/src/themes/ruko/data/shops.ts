@@ -78,7 +78,7 @@ const SHOPS: Record<string, Shop> = {
   },
   Comprimage: {
     id: 'comprimage',
-    trade: 'Private image toolkit in the browser',
+    trade: 'Browser image toolkit',
     sign: ['Comprimage'],
     board: [19.8, 38, 59.3, 9.4],
     height: 0.9,

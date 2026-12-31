@@ -150,7 +150,7 @@ describe('runCommand', () => {
     expect(texts('pwd')).toEqual(['~/portfolio'])
     expect(texts('echo  hello   world')).toEqual(['hello world'])
     expect(run('rm -rf /').lines[0].kind).toBe('err')
-    expect(texts('vim')).toEqual(['command not found: vim — try `help`'])
+    expect(texts('vim')).toEqual(['command not found: vim, try `help`'])
   })
 })
 

@@ -13,7 +13,7 @@ const EDGE = 22
 /** What the character says, one line per click. Keep every line true. */
 const LINES = [
   'Hi! I’m Rifki.',
-  'I’ve built for the web since 2018.',
+  'I’ve been building for the web since 2018.',
   'The work is just down this path.',
   'Got a role in mind? Email me.',
 ]

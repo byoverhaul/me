@@ -16,25 +16,25 @@ export const SITE_THEMES: readonly SiteTheme[] = [
     id: 'terminal',
     name: 'Terminal',
     description:
-      'Monospaced operational console with a live shell, log backdrop, and green signals.',
+      'A monospaced portfolio with an interactive shell and direct access to shipped work.',
   },
   {
     id: 'cutaway',
     name: 'Cutaway',
     description:
-      'Dark and cinematic. Products open into their layers, from interface to data.',
+      'A layered view of selected products, from interface through data and delivery.',
   },
   {
     id: 'ruko',
     name: 'Ruko',
     description:
-      'An illustrated street of Indonesian shophouses, one per project. Dark mode is the same street at night.',
+      'An illustrated street of Indonesian shophouses, with one storefront for each project.',
   },
   {
     id: 'sawah',
     name: 'Sawah',
     description:
-      'Pixel art paddy fields in East Java, with a walkable hero. Dark mode is the same fields at night.',
+      'A pixel-art field with a walkable hero and a calm view of the portfolio.',
   },
 ]
 

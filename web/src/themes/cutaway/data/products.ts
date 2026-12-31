@@ -31,7 +31,7 @@ const LAYERS: ProductLayers[] = [
   {
     project: 'Typefn',
     summary:
-      'A typing trainer for software engineers, built on real open-source functions.',
+      'A typing trainer for software engineers that uses real open-source functions.',
     layers: [
       {
         name: 'Interface',
@@ -61,7 +61,7 @@ const LAYERS: ProductLayers[] = [
   {
     project: 'Comprimage',
     summary:
-      'An image toolkit that resizes, compresses, and converts entirely in the browser.',
+      'A browser-based image toolkit for resizing, compressing, and converting files.',
     layers: [
       {
         name: 'Interface',

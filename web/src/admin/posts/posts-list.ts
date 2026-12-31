@@ -48,7 +48,7 @@ function cell(...children: (Node | string)[]) {
   return td
 }
 
-function time(iso: string | null, fallback = '—') {
+function time(iso: string | null, fallback = 'Unknown date') {
   if (!iso) return fallback
   const element = document.createElement('time')
   element.dateTime = iso

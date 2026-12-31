@@ -177,7 +177,7 @@ function catProject(project: ShellProject): ShellLine[] {
 }
 
 function cat(data: ShellData, target?: string): ShellResult {
-  if (!target) return { lines: [err('cat: missing operand — try `ls`')] }
+  if (!target) return { lines: [err('cat: missing operand, try `ls`')] }
   if (target === 'experience' || target === 'experience/') {
     return {
       lines: data.experience.flatMap((role) => [
@@ -188,7 +188,7 @@ function cat(data: ShellData, target?: string): ShellResult {
   }
   if (target === 'contact.txt') return { lines: contact(data) }
   if (target === 'resume.pdf') {
-    return { lines: [err('cat: resume.pdf: binary file — try `open resume`')] }
+    return { lines: [err('cat: resume.pdf: binary file, try `open resume`')] }
   }
   const project = findProject(data, target)
   if (project) return { lines: catProject(project) }
@@ -196,7 +196,7 @@ function cat(data: ShellData, target?: string): ShellResult {
 }
 
 function open(data: ShellData, target?: string): ShellResult {
-  if (!target) return { lines: [err('open: missing target — try `open resume`')] }
+  if (!target) return { lines: [err('open: missing target, try `open resume`')] }
   const known = openTargets(data)[target]
   const project = findProject(data, target)
   const href = known ?? project?.liveLink ?? project?.repoUrl
@@ -210,7 +210,7 @@ const isTheme = (value: string): value is ShellTheme =>
 function theme(current: ShellTheme, target?: string): ShellResult {
   if (target === undefined) return setTheme(current === 'dark' ? 'light' : 'dark')
   if (isTheme(target)) return setTheme(target)
-  return { lines: [err(`theme: unknown theme '${target}' — use light or dark`)] }
+  return { lines: [err(`theme: unknown theme '${target}', use light or dark`)] }
 }
 
 
@@ -275,7 +275,7 @@ export function runCommand(input: string, context: ShellContext): ShellResult {
     case 'rm':
       return { lines: [err('rm: nice try. This portfolio is append-only.')] }
     default:
-      return { lines: [err(`command not found: ${command} — try \`help\``)] }
+      return { lines: [err(`command not found: ${command}, try \`help\``)] }
   }
 }
 
