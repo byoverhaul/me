@@ -90,8 +90,7 @@
   }
 
   /* Fields */
-  .post-editor label:not(.visually-hidden),
-  .post-dialog label {
+  .post-schedule label {
     display: block;
     margin-bottom: 0.375rem;
     font-weight: 600;
@@ -100,10 +99,7 @@
     color: var(--ink-muted);
     font-weight: 400;
   }
-  .post-schedule input,
-  .post-details textarea,
-  .post-slug-input,
-  .post-dialog input {
+  .post-schedule input {
     width: 100%;
     min-height: 2.75rem;
     padding: 0.5rem 0.75rem;
@@ -112,37 +108,6 @@
     background: var(--surface-1);
     color: var(--ink);
     font: inherit;
-  }
-  .post-details textarea {
-    display: block;
-    resize: vertical;
-  }
-  .post-slug-input {
-    display: flex;
-    align-items: center;
-    padding-block: 0;
-  }
-  .post-slug-input input {
-    flex: 1;
-    min-width: 0;
-    min-height: 2.625rem;
-    padding: 0;
-    border: 0;
-    outline: none;
-    background: none;
-    color: inherit;
-    font: inherit;
-  }
-  .post-slug-input:focus-within {
-    outline: 3px solid var(--primary);
-    outline-offset: 2px;
-  }
-  .post-slug-input:has(input:read-only) {
-    border-color: var(--hairline);
-    background: transparent;
-  }
-  .post-dialog input[aria-invalid='true'] {
-    border-color: var(--danger);
   }
   .post-hint {
     margin-top: 0.375rem;
@@ -220,26 +185,6 @@
   .post-notice {
     color: var(--live);
     font-weight: 600;
-  }
-  .post-title-input {
-    display: block;
-    width: 100%;
-    margin-bottom: 1.5rem;
-    padding: 0;
-    border: 0;
-    outline: none;
-    background: transparent;
-    color: var(--ink);
-    font: inherit;
-    font-size: 2.375rem;
-    font-weight: 750;
-    letter-spacing: -0.025em;
-    line-height: 1.15;
-    overflow: hidden;
-    resize: none;
-  }
-  .post-title-input::placeholder {
-    color: var(--ink-muted);
   }
 
   /* Post content. Each public theme styles articles its own way. */
@@ -471,9 +416,6 @@
     }
     .post-writing {
       padding: 1.5rem 1rem 2.5rem;
-    }
-    .post-title-input {
-      font-size: 1.8125rem;
     }
     .post-details {
       padding: 1.75rem 1rem 2.5rem;

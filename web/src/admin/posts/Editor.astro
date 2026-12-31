@@ -21,6 +21,15 @@ import {
 } from 'lucide-react'
 import AdminIcon from '../AdminIcon.astro'
 import AdminWorkspace from '../AdminWorkspace.astro'
+import { Input } from '../ui/input'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from '../ui/input-group'
+import { Label } from '../ui/label'
+import { Textarea } from '../ui/textarea'
 import stylesheet from './posts.css?url'
 
 const toolbarGroups = [
@@ -134,15 +143,16 @@ const toolbarGroups = [
         <p id="post-form-error" class="notice notice-error" role="alert" hidden></p>
         <p id="post-action-notice" class="post-notice" role="status"></p>
         <label class="visually-hidden" for="post-title">Title</label>
-        <textarea
+        <Textarea
           id="post-title"
-          class="post-title-input"
+          className="mb-6 min-h-0 resize-none overflow-hidden rounded-none border-0 bg-transparent p-0 text-[1.8125rem] leading-[1.15] font-[750] tracking-[-0.025em] shadow-none focus-visible:ring-0 min-[48rem]:text-[2.375rem]"
           name="title"
-          rows="1"
-          maxlength="200"
+          rows={1}
+          maxLength={200}
           placeholder="Post title"
-          autocomplete="off"
-          required></textarea>
+          autoComplete="off"
+          required
+        />
         <span id="post-content-label" class="visually-hidden">Content</span>
         <div id="post-content"></div>
       </div>
@@ -162,33 +172,37 @@ const toolbarGroups = [
       </div>
 
       <div>
-        <label for="post-slug">Web address</label>
-        <div class="post-slug-input">
-          <span class="muted" aria-hidden="true">/blog/</span>
-          <input
+        <Label htmlFor="post-slug" className="mb-1.5">Web address</Label>
+        <InputGroup className="has-[input:read-only]:border-border has-[input:read-only]:bg-transparent has-[input:read-only]:shadow-none">
+          <InputGroupAddon className="text-base font-normal" aria-hidden="true">
+            <InputGroupText className="text-base">/blog/</InputGroupText>
+          </InputGroupAddon>
+          <InputGroupInput
             id="post-slug"
+            className="pl-0!"
             name="slug"
-            maxlength="80"
-            autocomplete="off"
-            spellcheck="false"
+            maxLength={80}
+            autoComplete="off"
+            spellCheck={false}
             aria-describedby="post-slug-hint"
           />
-        </div>
+        </InputGroup>
         <p id="post-slug-hint" class="post-hint">
           Lowercase letters, numbers, and hyphens. Fills in from the title.
         </p>
       </div>
 
       <div>
-        <label for="post-excerpt">
+        <Label htmlFor="post-excerpt" className="mb-1.5 gap-1">
           Excerpt <span class="post-optional">(optional)</span>
-        </label>
-        <textarea
+        </Label>
+        <Textarea
           id="post-excerpt"
+          className="min-h-28"
           name="excerpt"
-          rows="4"
-          maxlength="300"
-          aria-describedby="post-excerpt-hint"></textarea>
+          maxLength={300}
+          aria-describedby="post-excerpt-hint"
+        />
         <p id="post-excerpt-hint" class="post-hint">
           Shown on the blog list and in search results. Leave it empty to use the
           opening lines.
@@ -225,11 +239,11 @@ const toolbarGroups = [
   <dialog id="link-dialog" class="post-dialog" aria-labelledby="link-title">
     <form method="dialog" novalidate>
       <h2 id="link-title">Link</h2>
-      <label for="link-href">Link address</label>
-      <input
+      <Label htmlFor="link-href" className="mb-1.5">Link address</Label>
+      <Input
         id="link-href"
-        autocomplete="off"
-        spellcheck="false"
+        autoComplete="off"
+        spellCheck={false}
         placeholder="https://"
         aria-describedby="link-error"
       />
