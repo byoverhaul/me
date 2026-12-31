@@ -42,7 +42,7 @@ Visitors typically scan the introduction, skills, work history, and selected pro
 - `web/public/resume.pdf` and `web/resume/resume.html` contain the detailed employment record and documented impact claims.
 - `web/src/data/experience.ts` records roles across Indonesia, Singapore, and South Africa, including a documented improvement of data-loading performance by up to 50% at AutoWealth.
 - `web/src/data/projects.ts` contains selected project descriptions, technology tags, live links, and repository links where public.
-- Project screenshots under `web/public/` provide visual evidence for Typefn, Sportsmans Warehouse, Outdoor Warehouse, Shelflife, Museum MACAN, Woermann Fresh, Hey Halfway, Comprimage, and aibar.
+- Project screenshots under `web/public/` provide visual evidence for Typefn, Sportsmans Warehouse, Outdoor Warehouse, Shelflife, Museum MACAN, Woermann Fresh, Hey Halfway, Comprimage, aibar, and AutoWealth.
 - `web/src/data/skills.ts` records the current frontend and backend technology set.
 - No testimonials, customer endorsements, awards, or independent case-study documents are currently on hand; future work must not fabricate them.
 

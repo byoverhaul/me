@@ -103,7 +103,7 @@ const PROJECTS: {
     description:
       'A robo-advisor for Singapore investors with diversified, index-tracking portfolios across CPF, SRS, and cash accounts.',
     liveLink: 'https://www.autowealth.com.sg/',
-    previewImage: '',
+    previewImage: 'autowealth/1.png',
     repoUrl: '#',
   },
 ]
