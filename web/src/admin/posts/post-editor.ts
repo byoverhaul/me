@@ -1,5 +1,6 @@
 import { Editor } from '@tiptap/core'
 import { adminFetch, byId, mountAdminShell } from '../admin-shell'
+import { swapText } from '../motion'
 import { editorExtensions } from './editor-extensions'
 import { mountLinkDialog } from './link-dialog'
 import {
@@ -27,6 +28,7 @@ const slugHint = byId('post-slug-hint')
 const excerpt = byId<HTMLTextAreaElement>('post-excerpt')
 const toolbar = byId('post-toolbar')
 const content = byId('post-content')
+const statusHeading = byId('post-status')
 const statusPlate = byId('post-status-plate')
 const statusLabel = byId('post-status-label')
 const statusDetail = byId('post-status-detail')
@@ -78,14 +80,18 @@ function updateProgress() {
   const minutes = Math.max(1, Math.ceil(words / WORDS_PER_MINUTE))
   count.textContent = `${words} ${words === 1 ? 'word' : 'words'}, ${minutes} min read`
   if (busy) return
-  saveState.textContent = isDirty()
-    ? 'Unsaved changes'
-    : savedAt
-      ? `Saved at ${savedTime.format(savedAt)}`
-      : post
-        ? 'No changes'
-        : 'Not saved yet'
-  saveState.dataset.dirty = String(isDirty())
+  const dirty = isDirty()
+  swapText(
+    saveState,
+    dirty
+      ? 'Unsaved changes'
+      : savedAt
+        ? `Saved at ${savedTime.format(savedAt)}`
+        : post
+          ? 'No changes'
+          : 'Not saved yet',
+  )
+  saveState.dataset.dirty = String(dirty)
 }
 
 function statusDescription(current: AdminPost | undefined) {
@@ -109,8 +115,14 @@ function fitTitle() {
 
 /** Reflects the saved post in the form chrome. */
 function showPost(current: AdminPost) {
-  post = current
   const status = current.status
+  // Set only when a saved post changes status, not when the page opens.
+  if (post && post.status !== status) {
+    statusHeading.removeAttribute('data-changed')
+    void statusHeading.offsetWidth // Restarts the animation.
+    statusHeading.setAttribute('data-changed', '')
+  }
+  post = current
   heading.textContent = 'Edit post'
   statusPlate.dataset.status = status
   statusLabel.textContent = STATUS_LABELS[status]
@@ -134,7 +146,7 @@ function setBusy(label: string | false) {
   busy = Boolean(label)
   saveButton.disabled = busy
   form.setAttribute('aria-busy', String(busy))
-  if (label) saveState.textContent = label
+  if (label) swapText(saveState, label)
   else updateProgress()
 }
 

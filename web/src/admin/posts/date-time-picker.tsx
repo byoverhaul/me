@@ -31,6 +31,8 @@ function DateTimePicker({ day, time, min, invalid, describedBy, onChange }: Prop
         mode="single"
         required
         fixedWeeks
+        // Its cleanup waits for a CSS animation, which must therefore exist.
+        animate
         className="w-full bg-transparent p-0 [--cell-size:--spacing(8.75)]"
         selected={day}
         defaultMonth={day}

@@ -74,3 +74,10 @@ export function slideMarker(from: HTMLElement, to: HTMLElement) {
     { duration: MOVE, easing: CURVE_OUT, pseudoElement: '::before' },
   )
 }
+
+/** Fades new text in. Unchanged text is left alone, so it is not announced. */
+export function swapText(element: HTMLElement, text: string) {
+  if (element.textContent?.trim() === text) return
+  element.textContent = text
+  element.animate({ opacity: [0, 1] }, { duration: 200, easing: 'ease-out' })
+}

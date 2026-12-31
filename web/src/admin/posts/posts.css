@@ -10,6 +10,32 @@
     format('woff2');
 }
 
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    translate: 0 calc(var(--shift) * -0.75);
+    scale: var(--shrink);
+  }
+}
+@keyframes land {
+  from {
+    opacity: 0;
+    scale: calc(1 - (1 - var(--shrink)) * 12);
+  }
+}
+@keyframes month-in {
+  from {
+    opacity: 0;
+    translate: calc(var(--shift) * var(--from, 1) * 2) 0;
+  }
+}
+@keyframes month-out {
+  to {
+    opacity: 0;
+    translate: calc(var(--shift) * var(--to, 1) * 2) 0;
+  }
+}
+
 @layer components {
   /* The bar and the sheet reach the rail; the title field is the visible heading. */
   .admin-main {
@@ -37,6 +63,24 @@
     align-items: start;
   }
 
+  /* The sheet leads, because writing comes first. */
+  .post-bar,
+  .post-status-actions button {
+    animation: fade-in var(--motion-base) backwards;
+  }
+  .post-sheet {
+    animation: rise-in var(--motion-slow) var(--curve-out) backwards;
+  }
+  .post-details > * {
+    animation: rise-in var(--motion-slow) 80ms var(--curve-out) backwards;
+  }
+  .post-details > :nth-child(2) {
+    animation-delay: 110ms;
+  }
+  .post-details > :nth-child(n + 3) {
+    animation-delay: 140ms;
+  }
+
   .post-bar {
     position: sticky;
     top: 0;
@@ -55,6 +99,7 @@
   }
   .post-save-state {
     margin-right: auto;
+    transition: color var(--ease);
   }
   .post-save-state[data-dirty='true'] {
     color: var(--ink);
@@ -76,15 +121,43 @@
     right: 1.75rem;
     width: min(21rem, calc(100% - 2rem));
     max-height: calc(100dvh - var(--bar) - 1rem);
+    transform-origin: top right;
+    transition:
+      opacity var(--motion-fast) var(--curve-in),
+      scale var(--motion-fast) var(--curve-in),
+      display var(--motion-fast) allow-discrete;
+    animation: panel-in var(--motion-base) var(--curve-out);
     padding: 1.25rem;
     overflow-y: auto;
     border-radius: var(--radius-panel);
     background: var(--surface-1);
     box-shadow: 0 0.75rem 2rem rgb(5 25 18 / 28%);
   }
+  .post-schedule[hidden] {
+    opacity: 0;
+    scale: var(--shrink);
+    pointer-events: none;
+  }
   /* Holds the calendar's height, so the panel does not jump when it loads. */
   .post-schedule-picker:empty {
     min-height: 25.75rem;
+  }
+  /* The months slide the way time runs. Class names come from DayPicker. */
+  .post-schedule :is(.rdp-weeks_after_enter, .rdp-weeks_before_enter) {
+    animation: month-in var(--motion-base) var(--curve-out) both;
+  }
+  .post-schedule :is(.rdp-weeks_after_exit, .rdp-weeks_before_exit) {
+    animation: month-out var(--motion-fast) var(--curve-in) both;
+  }
+  .post-schedule :is(.rdp-weeks_before_enter, .rdp-weeks_before_exit) {
+    --from: -1;
+    --to: -1;
+  }
+  .post-schedule :is(.rdp-caption_after_enter, .rdp-caption_before_enter) {
+    animation: fade-in var(--motion-base) both;
+  }
+  .post-schedule :is(.rdp-caption_after_exit, .rdp-caption_before_exit) {
+    animation: fade-out var(--motion-base) both;
   }
   .post-schedule-actions {
     display: flex;
@@ -172,6 +245,9 @@
   .post-writing > .notice,
   .post-notice:not(:empty) {
     margin-bottom: 1.5rem;
+  }
+  .post-notice:not(:empty) {
+    animation: rise-in var(--motion-slow) var(--curve-out) backwards;
   }
   .post-notice {
     color: var(--live);
@@ -302,6 +378,13 @@
     margin-bottom: 0.25rem;
     font-size: 1.125rem;
   }
+  /* A new status lands like a stamp. */
+  .post-status[data-changed] .plate {
+    animation: land 420ms var(--curve-spring);
+  }
+  .post-status[data-changed] #post-status-label {
+    animation: rise-in var(--motion-slow) var(--curve-out);
+  }
   .post-delete {
     justify-self: start;
     margin-left: -0.75rem;
@@ -320,9 +403,37 @@
     background: var(--surface-1);
     color: var(--ink);
     box-shadow: 0 0.75rem 2rem rgb(5 25 18 / 28%);
+    opacity: 0;
+    scale: var(--shrink);
+    transition:
+      opacity var(--motion-fast) var(--curve-in),
+      scale var(--motion-fast) var(--curve-in),
+      overlay var(--motion-fast) allow-discrete,
+      display var(--motion-fast) allow-discrete;
+  }
+  .post-dialog[open] {
+    opacity: 1;
+    scale: 1;
+    transition-duration: var(--motion-base);
+    transition-timing-function: var(--curve-out);
+    @starting-style {
+      opacity: 0;
+      scale: var(--shrink);
+    }
   }
   .post-dialog::backdrop {
     background: rgb(5 25 18 / 55%);
+    opacity: 0;
+    transition:
+      opacity var(--motion-base),
+      overlay var(--motion-base) allow-discrete,
+      display var(--motion-base) allow-discrete;
+  }
+  .post-dialog[open]::backdrop {
+    opacity: 1;
+    @starting-style {
+      opacity: 0;
+    }
   }
   .post-dialog h2 {
     margin-bottom: 0.75rem;
