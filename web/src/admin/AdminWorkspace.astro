@@ -9,12 +9,15 @@ interface Props {
   documentTitle?: string
   /** Page stylesheet, imported with `?url` so the CSP-safe link is used. */
   stylesheet?: string
+  /** The page script may replace the heading, so hold it back briefly. */
+  headingPending?: boolean
 }
 
 const {
   title,
   documentTitle = `${title} · Portfolio admin`,
   stylesheet,
+  headingPending = false,
 } = Astro.props
 ---
 
@@ -29,10 +32,10 @@ const {
 
     <main class="admin-main" aria-labelledby="page-title">
       <div class="admin-page-header">
-        <h1 id="page-title" tabindex="-1">{title}</h1>
+        <h1 id="page-title" tabindex="-1" data-pending={headingPending || undefined}>{title}</h1>
         <slot name="actions" />
       </div>
-      <p id="checking-session" role="status" hidden>Checking your session…</p>
+      <p id="checking-session" class="loading" role="status" hidden>Checking your session…</p>
       <div id="session-unavailable" hidden>
         <p role="alert">Could not verify your session.</p>
         <button id="retry-session" type="button">Try again</button>

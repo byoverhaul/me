@@ -4,6 +4,28 @@
  * `data-admin-content`; the shell reveals it once the owner is verified.
  */
 const signInUrl = '/admin/login/'
+const ownerKey = 'admin-owner'
+
+/**
+ * The last verified login in this tab, so the rail is complete as soon as a
+ * page opens. Only a label: the session check still guards the content.
+ */
+function rememberedOwner() {
+  try {
+    return sessionStorage.getItem(ownerKey) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+function rememberOwner(login: string) {
+  try {
+    if (login) sessionStorage.setItem(ownerKey, login)
+    else sessionStorage.removeItem(ownerKey)
+  } catch {
+    // Storage is blocked; the name appears after the session check instead.
+  }
+}
 
 export function byId<T extends HTMLElement = HTMLElement>(id: string) {
   const element = document.getElementById(id)
@@ -12,7 +34,6 @@ export function byId<T extends HTMLElement = HTMLElement>(id: string) {
 }
 
 function mountNavigation() {
-  const navigation = byId('admin-navigation')
   const ownerLogin = byId('owner-login')
   const ownerAvatar = byId('owner-avatar')
   const profile = byId<HTMLDetailsElement>('admin-profile')
@@ -31,12 +52,18 @@ function mountNavigation() {
     }
   })
 
+  function setOwner(login: string) {
+    profile.toggleAttribute('data-owner', Boolean(login))
+    ownerLogin.textContent = login ? `@${login}` : ''
+    ownerAvatar.textContent = login ? login.slice(0, 2).toUpperCase() : ''
+    if (!login) profile.open = false
+  }
+  setOwner(rememberedOwner())
+
   return {
     setOwner(login: string) {
-      navigation.hidden = !login
-      ownerLogin.textContent = login ? `@${login}` : ''
-      ownerAvatar.textContent = login ? login.slice(0, 2).toUpperCase() : ''
-      if (!login) profile.open = false
+      rememberOwner(login)
+      setOwner(login)
     },
     restoreProfileFocus() {
       if (profile.open && document.activeElement === document.body) {
@@ -62,11 +89,10 @@ export function mountAdminShell({ onReady }: AdminShellOptions = {}) {
   const signOutButton = signOut.querySelector('button')!
   const signOutLabel = byId('sign-out-label')
 
-  function show(panel: HTMLElement | null, login = '') {
+  function show(panel: HTMLElement | null) {
     checking.hidden = panel !== checking
     unavailable.hidden = panel !== unavailable
     if (content) content.hidden = panel !== content
-    navigation.setOwner(login)
   }
 
   async function checkSession() {
@@ -78,6 +104,7 @@ export function mountAdminShell({ onReady }: AdminShellOptions = {}) {
         signal: AbortSignal.timeout(8000),
       })
       if (response.status === 401) {
+        navigation.setOwner('')
         location.replace(signInUrl)
         return
       }
@@ -90,7 +117,8 @@ export function mountAdminShell({ onReady }: AdminShellOptions = {}) {
       show(unavailable)
       return
     }
-    show(content, login)
+    navigation.setOwner(login)
+    show(content)
     await onReady?.(login)
   }
 
@@ -115,6 +143,7 @@ export function mountAdminShell({ onReady }: AdminShellOptions = {}) {
       if (response.status !== 204 && response.status !== 401) {
         throw new Error('Sign-out failed')
       }
+      navigation.setOwner('')
       show(checking)
       location.replace(signInUrl)
     } catch {

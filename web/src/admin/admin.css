@@ -32,7 +32,30 @@
   --radius-panel: 0.875rem;
   --rail-width: 14.75rem;
   --bar-height: 4rem;
-  --ease: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Motion. Entering and moving things decelerate; leaving things speed up. */
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-slow: 320ms;
+  --curve-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --curve-in: cubic-bezier(0.4, 0, 1, 1);
+  /* A spring with one small overshoot, for a state that just landed. */
+  --curve-spring: linear(
+    0, 0.23 8%, 0.62 18%, 0.93 29%, 1.07 40%, 1.09 47%, 1.04 60%, 0.99 75%, 1
+  );
+  --ease: 160ms var(--curve-out);
+  /* How far things travel. Reduced motion sets these to rest, leaving fades. */
+  --shift: 0.75rem;
+  --shrink: 0.96;
+  --press: 0.97;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --shift: 0rem;
+    --shrink: 1;
+    --press: 1;
+  }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -97,6 +120,76 @@
   }
   :where([data-slot], [data-slot] *):where(button) {
     cursor: pointer;
+  }
+}
+
+/* ---------- Moving between pages ---------- */
+
+/*
+ * The old page fades off the top of the new one, whose sections then rise in.
+ * The rail stays put and its white marker slides to the new section. Browsers without cross-document view
+ * transitions load the page as usual.
+ */
+@view-transition {
+  navigation: auto;
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(*) {
+  animation-duration: 280ms;
+  animation-timing-function: var(--curve-out);
+}
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 180ms;
+  animation-timing-function: linear;
+}
+/* No cross-fade here: two full pages at half strength are only noise. */
+::view-transition-old(root) {
+  z-index: 1;
+  animation-duration: 140ms;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*) {
+    animation: none;
+  }
+}
+/* On phones the editor has no bottom bar, so it drops away and comes back. */
+@media (width < 48rem) and (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(admin-rail):only-child {
+    animation: slide-down var(--motion-base) var(--curve-in) both;
+  }
+  ::view-transition-new(admin-rail):only-child {
+    animation: slide-down 280ms var(--curve-out) reverse both;
+  }
+}
+
+@keyframes slide-down {
+  to {
+    translate: 0 100%;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--shift);
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    scale: var(--shrink);
   }
 }
 
@@ -182,7 +275,9 @@
     cursor: pointer;
     transition:
       background-color var(--ease),
-      border-color var(--ease);
+      border-color var(--ease),
+      color var(--ease),
+      scale var(--motion-fast) var(--curve-out);
   }
   button:where(:not([data-slot], [data-slot] *)):hover,
   .btn:hover {
@@ -191,6 +286,7 @@
   button:where(:not([data-slot], [data-slot] *)):active,
   .btn:active {
     background: var(--hairline);
+    scale: var(--press);
   }
   .btn-primary {
     border-color: var(--primary);
@@ -225,6 +321,15 @@
     background: color-mix(in srgb, var(--danger) 12%, var(--surface-1));
     color: var(--danger);
     font-weight: 500;
+  }
+  .notice,
+  .post-error {
+    animation: rise-in var(--motion-base) var(--curve-out) backwards;
+  }
+  /* Waits, so a quick response never flashes a loading message. */
+  .loading,
+  #page-title[data-pending] {
+    animation: fade-in var(--motion-base) 400ms backwards;
   }
   .muted {
     color: var(--ink-muted);
@@ -280,6 +385,7 @@
     color: var(--on-enamel);
   }
   .admin-rail-content {
+    view-transition-name: admin-rail;
     position: sticky;
     top: 0;
     display: flex;
@@ -332,6 +438,7 @@
     background: var(--enamel-hover);
   }
   .admin-rail-item[aria-current='page'] {
+    view-transition-name: admin-rail-current;
     background: var(--on-enamel);
     color: var(--enamel);
   }
@@ -339,6 +446,9 @@
   .admin-profile {
     position: relative;
     margin-top: auto;
+  }
+  .admin-profile:not([data-owner]) {
+    visibility: hidden;
   }
   .admin-profile summary {
     gap: 0.625rem;
@@ -351,8 +461,21 @@
   .admin-profile summary svg {
     margin-left: auto;
   }
+  .admin-profile summary svg {
+    transition: rotate var(--motion-base) var(--curve-out);
+  }
   .admin-profile[open] summary svg {
-    transform: rotate(180deg);
+    rotate: 180deg;
+  }
+  /* Keeps the menu rendered until it has faded out. */
+  .admin-profile::details-content {
+    opacity: 0;
+    transition:
+      opacity var(--motion-fast) var(--curve-in),
+      content-visibility var(--motion-fast) allow-discrete;
+  }
+  .admin-profile[open]::details-content {
+    opacity: 1;
   }
   .admin-avatar {
     display: grid;
@@ -384,6 +507,10 @@
     background: var(--surface-1);
     color: var(--ink);
     box-shadow: 0 0.75rem 2rem rgb(5 25 18 / 28%);
+    transform-origin: bottom;
+  }
+  .admin-profile[open] .admin-profile-menu {
+    animation: pop-in var(--motion-base) var(--curve-out);
   }
   .admin-profile-menu :is(.btn, button) {
     width: 100%;
@@ -405,6 +532,9 @@
     width: 100%;
     max-width: 78rem;
     padding: 2.5rem clamp(1.25rem, 3.5vw, 3rem) 3.5rem;
+  }
+  #page-title:not([data-pending]) {
+    animation: rise-in var(--motion-slow) var(--curve-out) backwards;
   }
   .admin-page-header {
     display: flex;
@@ -430,12 +560,14 @@
       padding: 1.5rem 1rem 2rem;
     }
     .admin-rail {
+      view-transition-name: admin-rail;
       position: fixed;
       inset: auto 0 0;
       z-index: 4;
       min-height: calc(var(--bar-height) + env(safe-area-inset-bottom));
     }
     .admin-rail-content {
+      view-transition-name: none;
       position: static;
       flex-direction: row;
       align-items: center;
@@ -456,7 +588,9 @@
     .admin-profile {
       flex: none;
     }
+    /* Tabs differ in width here, so a sliding marker would stretch its label. */
     .admin-nav .admin-rail-item {
+      view-transition-name: none;
       padding: 0 0.75rem;
     }
     .admin-brand,
@@ -486,12 +620,6 @@
     .admin-new-post span {
       position: absolute;
       clip-path: inset(50%);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    * {
-      transition: none !important;
     }
   }
 

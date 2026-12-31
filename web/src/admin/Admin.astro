@@ -21,6 +21,7 @@ const filters = [
   title="Your posts"
   documentTitle="Portfolio admin"
   stylesheet={stylesheet}
+  headingPending
 >
   <Fragment slot="head">
     <script>
@@ -30,7 +31,7 @@ const filters = [
 
   <div class="home-top">
     <section id="resume" class="resume" aria-labelledby="resume-title">
-      <p id="resume-loading" class="muted" role="status">Loading your posts…</p>
+      <p id="resume-loading" class="muted loading" role="status">Loading your posts…</p>
       <div id="resume-content" class="resume-content" hidden>
         <h2 id="resume-title"></h2>
         <p id="resume-excerpt" class="muted"></p>

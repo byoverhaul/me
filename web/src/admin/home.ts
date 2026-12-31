@@ -77,6 +77,7 @@ function renderResume(all: AdminPostSummary[]) {
     resumeDetail.textContent = ''
   }
   resumeExcerpt.hidden = !resumeExcerpt.textContent
+  heading.removeAttribute('data-pending')
 }
 
 function postRow(post: AdminPostSummary) {
