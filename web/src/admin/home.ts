@@ -1,4 +1,5 @@
 import { adminFetch, byId, mountAdminShell } from './admin-shell'
+import { animateList, slideMarker } from './motion'
 import {
   isPostStatus,
   postActivity,
@@ -32,6 +33,8 @@ const themePictures = [
 ]
 
 let list: PostList | undefined
+/** Kept between filters, so a post that stays in the list can move. */
+let rowsById = new Map<number, Element>()
 let filter: PostStatus | undefined = readFilter()
 
 function readFilter() {
@@ -81,7 +84,7 @@ function renderResume(all: AdminPostSummary[]) {
 }
 
 function postRow(post: AdminPostSummary) {
-  const row = rowTemplate.content.cloneNode(true) as DocumentFragment
+  const row = rowTemplate.content.firstElementChild!.cloneNode(true) as Element
   const activity = postActivity(post)
   const time = row.querySelector('time')!
 
@@ -103,13 +106,16 @@ function renderPosts({ posts: all, counts }: PostList) {
     )
   }
   const visible = filter ? all.filter(({ status }) => status === filter) : all
-  rows.replaceChildren(...visible.map(postRow))
-  rows.hidden = visible.length === 0
   empty.textContent =
     filter && visible.length === 0
       ? `No ${STATUS_LABELS[filter].toLowerCase()} posts.`
       : ''
   posts.hidden = all.length === 0
+  // Last, because it measures the rows where they end up.
+  animateList(rows, () => {
+    rows.replaceChildren(...visible.map(({ id }) => rowsById.get(id)!))
+    rows.hidden = visible.length === 0
+  })
 }
 
 async function loadPosts() {
@@ -120,9 +126,10 @@ async function loadPosts() {
     const response = await adminFetch('/admin/api/posts')
     if (!response.ok) throw new Error('Post list failed')
     list = (await response.json()) as PostList
+    rowsById = new Map(list.posts.map((post) => [post.id, postRow(post)]))
     renderResume(list.posts)
-    renderPosts(list)
     showResume(resumeContent)
+    renderPosts(list)
     if (restoreFocus) resumeLink.focus()
   } catch {
     showResume(resumeError)
@@ -146,11 +153,16 @@ async function loadLiveTheme() {
     liveThemeDetail.textContent = 'What visitors see now'
   } catch {
     liveThemeDetail.textContent = 'Could not check which design is live.'
+  } finally {
+    liveTheme.removeAttribute('data-pending')
   }
 }
 
 for (const button of filters) {
   button.addEventListener('click', () => {
+    const previous = filters.find(
+      (other) => other.getAttribute('aria-pressed') === 'true',
+    )
     const value = button.dataset.filter
     filter = isPostStatus(value) ? value : undefined
     const url = new URL(location.href)
@@ -158,6 +170,7 @@ for (const button of filters) {
     else url.searchParams.delete('status')
     history.replaceState(null, '', url)
     if (list) renderPosts(list)
+    if (previous) slideMarker(previous, button)
   })
 }
 retry.addEventListener('click', loadPosts)
