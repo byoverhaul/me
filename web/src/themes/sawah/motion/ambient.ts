@@ -16,3 +16,36 @@ export function mountAmbient() {
     observer.observe(element)
   }
 }
+
+/** Whether the visitor paused the loops. */
+export const isStill = () =>
+  document.documentElement.classList.contains('still')
+
+/**
+ * The switch that pauses every loop, for WCAG 2.2.2. The choice is saved, and
+ * layouts/Layout.astro applies it before the first paint. Reduced motion has
+ * already stopped the loops, so the switch hides then.
+ */
+export function mountMotionSwitch(button: HTMLButtonElement) {
+  const label = button.querySelector<HTMLElement>('[data-motion-label]')
+  if (!label || !document.querySelector('[data-ambient]')) return
+
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+  const sync = () => {
+    label.textContent = isStill() ? 'Play motion' : 'Pause motion'
+    button.hidden = reducedMotion.matches
+  }
+
+  button.addEventListener('click', () => {
+    const still = document.documentElement.classList.toggle('still')
+    sync()
+    try {
+      if (still) localStorage.setItem('motion', 'still')
+      else localStorage.removeItem('motion')
+    } catch {
+      // Storage can be blocked; the choice then lasts for this page.
+    }
+  })
+  reducedMotion.addEventListener('change', sync)
+  sync()
+}

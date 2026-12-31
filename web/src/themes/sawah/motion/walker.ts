@@ -1,3 +1,4 @@
+import { isStill } from './ambient'
 import { BLINK, IDLE, TICK, TURN, WALK, WAVE } from './sprite'
 
 /** Art pixels per tick. */
@@ -184,7 +185,7 @@ export function mountWalker(stage: HTMLElement) {
     blink = window.setTimeout(
       () => {
         const idle = () => actor.style.getPropertyValue('--frame') === '0'
-        if (idle()) {
+        if (idle() && !isStill()) {
           show(BLINK)
           setTimeout(() => {
             if (actor.style.getPropertyValue('--frame') === '1') show(IDLE)

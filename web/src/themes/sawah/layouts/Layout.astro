@@ -64,6 +64,9 @@ const { assets } = publishing
         let choice
         try {
           choice = localStorage.getItem('theme')
+          if (localStorage.getItem('motion') === 'still') {
+            document.documentElement.classList.add('still')
+          }
         } catch {}
         const night = choice
           ? choice === 'dark'

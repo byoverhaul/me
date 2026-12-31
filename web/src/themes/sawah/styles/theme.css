@@ -369,8 +369,9 @@ button {
   }
 }
 
-/* Loops wait while they are out of the window. See motion/ambient.ts. */
-[data-ambient][data-away] * {
+/* Loops wait out of the window or on request. See motion/ambient.ts. */
+[data-ambient][data-away] *,
+.still [data-ambient] * {
   animation-play-state: paused !important;
 }
 

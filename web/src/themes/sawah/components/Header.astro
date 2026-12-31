@@ -48,6 +48,11 @@ const links = [
             ))
           }
         </ul>
+        <button class="motion" type="button" data-motion-switch hidden>
+          <span class="when-moving"><Icon name="pause" /></span>
+          <span class="when-still"><Icon name="play" /></span>
+          <span class="motion-label" data-motion-label>Pause motion</span>
+        </button>
       </nav>
       <button
         class="tool mode"
@@ -148,6 +153,29 @@ const links = [
     box-shadow: inset 0 calc(var(--px) * -1) var(--action);
   }
 
+  .motion {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.75rem;
+    font-family: var(--font-pixel);
+    font-size: var(--type-sm);
+    transition: background-color var(--quick);
+  }
+
+  .motion:hover {
+    background: var(--field);
+  }
+
+  .when-still,
+  :global(.still) .when-moving {
+    display: none;
+  }
+
+  :global(.still) .when-still {
+    display: block;
+  }
+
   .tool {
     display: grid;
     width: 2.75rem;
@@ -204,7 +232,23 @@ const links = [
     }
 
     nav {
-      margin-right: 0.5rem;
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    /* An icon like its neighbors; the label is still read out. */
+    .motion {
+      width: 2.75rem;
+      justify-content: center;
+    }
+
+    .motion-label {
+      position: absolute;
+      overflow: hidden;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
   }
 
@@ -233,8 +277,14 @@ const links = [
       animation: unfold 240ms steps(5, jump-start);
     }
 
-    nav a {
+    nav a,
+    .motion {
       min-height: 3.25rem;
+    }
+
+    .motion {
+      width: 100%;
+      padding-inline: 0.75rem;
     }
 
     @keyframes unfold {
@@ -284,13 +334,17 @@ const links = [
 </style>
 
 <script>
+  import { mountMotionSwitch } from '../motion/ambient'
   import { mountModeSwitch } from '../motion/mode'
 
   const header = document.querySelector<HTMLElement>('[data-header]')
   const menu = header?.querySelector<HTMLButtonElement>('[data-menu-toggle]')
   const mode = header?.querySelector<HTMLButtonElement>('[data-mode-switch]')
 
+  const motion = header?.querySelector<HTMLButtonElement>('[data-motion-switch]')
+
   if (mode) mountModeSwitch(mode)
+  if (motion) mountMotionSwitch(motion)
 
   if (header && menu) {
     const setOpen = (open: boolean) => {
