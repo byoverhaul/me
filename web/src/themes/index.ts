@@ -30,6 +30,12 @@ export const SITE_THEMES: readonly SiteTheme[] = [
     description:
       'An illustrated street of Indonesian shophouses, one per project. Dark mode is the same street at night.',
   },
+  {
+    id: 'sawah',
+    name: 'Sawah',
+    description:
+      'Pixel art paddy fields in East Java, with a walkable hero. Dark mode is the same fields at night.',
+  },
 ]
 
 /** Served until the owner chooses a theme, or when the chosen one is not in this build. */
