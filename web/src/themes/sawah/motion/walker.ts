@@ -22,7 +22,8 @@ const LINES = [
  * Walks the character along the path. A click on the path is a destination, the
  * arrow keys steer while the character has focus, and a click on the character
  * says hi. Reduced motion skips the walk and goes straight to the place.
- * Positions are art pixels from the middle.
+ * Positions are art pixels from the middle. The first one comes from the
+ * stylesheet, and is kept through a resize until the visitor moves him.
  */
 export function mountWalker(stage: HTMLElement) {
   const rifki = stage.querySelector<HTMLButtonElement>('[data-rifki]')
@@ -41,6 +42,7 @@ export function mountWalker(stage: HTMLElement) {
 
   let x = 0
   let target = 0
+  let moved = false
   let line = 0
   let running = 0
   let last = 0
@@ -66,6 +68,14 @@ export function mountWalker(stage: HTMLElement) {
   const place = () => {
     actor.style.setProperty('--x', String(x))
     placeBubble()
+  }
+
+  const placeAtStart = () => {
+    actor.style.removeProperty('--x')
+    const { left, width } = actor.getBoundingClientRect()
+    const middle = stage.getBoundingClientRect().left + stage.clientWidth / 2
+    x = target = clamp((left + width / 2 - middle) / pixel())
+    place()
   }
 
   const say = (text: string, time = 4_000) => {
@@ -103,6 +113,7 @@ export function mountWalker(stage: HTMLElement) {
   const walkTo = (position: number) => {
     target = clamp(position)
     if (target === x) return
+    moved = true
     clearInterval(wave)
     face(target - x)
     if (reducedMotion.matches) {
@@ -166,6 +177,10 @@ export function mountWalker(stage: HTMLElement) {
   rifki.addEventListener('blur', halt)
 
   new ResizeObserver(() => {
+    if (!moved) {
+      placeAtStart()
+      return
+    }
     if (running) target = clamp(target)
     x = clamp(x)
     place()
@@ -186,6 +201,7 @@ export function mountWalker(stage: HTMLElement) {
       2_500 + Math.random() * 3_000,
     )
   }
+  placeAtStart()
   show(IDLE)
   if (!reducedMotion.matches) scheduleBlink()
   reducedMotion.addEventListener('change', () => {

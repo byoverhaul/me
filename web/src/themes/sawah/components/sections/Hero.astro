@@ -56,6 +56,8 @@ const { assets } = createSitePublishing()
 <style>
   .hero {
     --path: calc(var(--px) * 24);
+    /* Where the character waits: right of the middle, clear of the copy. */
+    --start: 28vw;
 
     position: relative;
     display: flex;
@@ -109,6 +111,11 @@ const { assets } = createSitePublishing()
     translate: calc(-50% + var(--x, 0) * var(--px));
   }
 
+  /* motion/walker.ts reads the place from here, then keeps it in --x. */
+  .actor:not([style*='--x']) {
+    translate: calc(-50% + var(--start));
+  }
+
   .actor {
     display: grid;
     width: calc(56 * var(--px));
@@ -128,7 +135,7 @@ const { assets } = createSitePublishing()
   .rifki .sprite {
     position: relative;
     display: block;
-    scale: var(--face, 1) 1;
+    scale: var(--face, -1) 1;
   }
 
   /* The shadow, two rows of pixels. */
@@ -172,6 +179,13 @@ const { assets } = createSitePublishing()
     bottom: calc(var(--path) + var(--px) * 8);
     color: var(--ink);
     animation: hop 500ms steps(2, jump-none) infinite alternate;
+  }
+
+  /* In a short window the bubble reaches the buttons, so it stands beside them. */
+  @media (min-width: 56rem) {
+    .hero {
+      --start: max(28vw, 24rem);
+    }
   }
 
   @keyframes hop {
