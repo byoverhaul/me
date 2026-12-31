@@ -1,11 +1,5 @@
-/** Frames in the sheet, in the order art/character.py renders them. */
-const IDLE = 0
-const BLINK = 1
-const TURN = 2
-const WALK = [3, 4, 5, 6, 7, 8, 9, 10]
-const WAVE = [11, 12]
+import { BLINK, IDLE, TICK, TURN, WALK, WAVE } from './sprite'
 
-const TICK = 1_000 / 30
 /** Art pixels per tick. */
 const SPEED = 3
 const EDGE = 22

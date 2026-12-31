@@ -10,8 +10,8 @@ same field at night. Between the two scenes the page is quiet and quick to scan.
 
 ## Rules
 
-- **Play at the edges, read in the middle.** The hero and the contact scene are
-  the game. Work, experience, and about use plain layouts with pixel details.
+- **Play at the edges, read in the middle.** The hero, the terraces, and the
+  contact scene are the game. Work, experience, and about use plain layouts with pixel details.
 - **Sections meet at a terrace.** The page walks down the hillside, so no section
   ends in a straight line. See Seams.
 - **One pixel grid.** `--px` is one art pixel. Frames, shadows, sprites, scenes,
@@ -82,7 +82,8 @@ saves the choice under the `theme` key.
 - **Terrace** (`components/Terrace.astro`): a flooded strip between two sections.
   `stage` sets how ripe the rice is and `into` names the background below. A
   breeze runs through it. It overlaps the padding of the section above, so put
-  nothing else there.
+  nothing else there. The character wades along it as the page scrolls
+  (`motion/wader.ts`), turning around at every terrace.
 - **Dusk** (in `Contact.astro`): four dithers, one over the other, from the last
   field down to the night sky.
 
