@@ -91,7 +91,11 @@ saves the choice under the `theme` key.
 
 ## Motion
 
-Motion is stepped, like frames in a game (`--quick`, `reveal.ts`). The character
+Motion is stepped, like frames in a game. `--quick` answers a pointer or key in
+two frames, and `--settle` brings content in over four that slow down. Use
+`jump-start` for new steps, so the first frame shows at once.
+
+The character
 waits right of the middle (`--start` in the hero), facing the copy, and walks on
 click or with the arrow keys. Egrets cross the day sky and fireflies
 drift at night. Reduced motion stops the animations and takes the character to

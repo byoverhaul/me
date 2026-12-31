@@ -61,8 +61,18 @@
   /* The bar and the gap above it. */
   --header: 4.75rem;
 
-  /* Games move in frames, so motion here is stepped. */
-  --quick: 120ms steps(2, jump-none);
+  /*
+   * Games move in frames, so motion here is stepped. jump-start draws the first
+   * new frame at once; jump-none would hold the old one and feel late.
+   */
+  --quick: 120ms steps(2, jump-start);
+  /* Four frames that slow down: 6 art pixels away becomes 4, 2, 1, then 0. */
+  --settle: linear(
+    0.333 0% 25%,
+    0.667 25% 50%,
+    0.833 50% 75%,
+    1 75% 100%
+  );
 }
 
 @media (min-width: 48rem) {
@@ -348,8 +358,7 @@ button {
   }
 
   [data-reveal][data-in] {
-    animation: arrive 360ms calc(var(--i, 0) * 80ms) steps(4, jump-none)
-      backwards;
+    animation: arrive 360ms calc(var(--i, 0) * 80ms) var(--settle) backwards;
   }
 }
 
