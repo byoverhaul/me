@@ -10,7 +10,7 @@ const TICK = 1_000 / 30
 const SPEED = 3
 const EDGE = 22
 
-/** What he says, one line per click. Keep every line true. */
+/** What the character says, one line per click. Keep every line true. */
 const LINES = [
   'Hi! I’m Rifki.',
   'I’ve built for the web since 2018.',
@@ -19,9 +19,10 @@ const LINES = [
 ]
 
 /**
- * Walks the character along the path. A click on the path sends him there, the
- * arrow keys steer him while he has focus, and a click on him says hi. With
- * reduced motion he is simply there. Positions are art pixels from the middle.
+ * Walks the character along the path. A click on the path is a destination, the
+ * arrow keys steer while the character has focus, and a click on the character
+ * says hi. Reduced motion skips the walk and goes straight to the place.
+ * Positions are art pixels from the middle.
  */
 export function mountWalker(stage: HTMLElement) {
   const rifki = stage.querySelector<HTMLButtonElement>('[data-rifki]')
@@ -53,7 +54,7 @@ export function mountWalker(stage: HTMLElement) {
   const face = (direction: number) =>
     actor.style.setProperty('--face', direction < 0 ? '-1' : '1')
 
-  /** Keeps the bubble inside the window when he stands near an edge. */
+  /** Keeps the bubble inside the window near an edge. */
   const placeBubble = () => {
     const middle = stage.clientWidth / 2 + x * pixel()
     const half = bubble.offsetWidth / 2 + pixel() * 4
@@ -85,7 +86,7 @@ export function mountWalker(stage: HTMLElement) {
   const step = (now: number) => {
     running = requestAnimationFrame(step)
     if (now - last < TICK) return
-    // After a pause, such as a hidden tab, he goes on from where he was.
+    // After a pause, such as a hidden tab, carry on from the same place.
     last = now - last > TICK * 4 ? now : last + TICK
 
     const distance = target - x
@@ -153,7 +154,7 @@ export function mountWalker(stage: HTMLElement) {
     if (!direction || event.altKey || event.ctrlKey || event.metaKey) return
     event.preventDefault()
     bubble.hidden = true
-    // Reduced motion moves him one stride per press instead.
+    // Reduced motion moves one stride per press instead.
     walkTo(reducedMotion.matches ? x + direction * 24 : direction * limit())
   })
   const halt = () => {

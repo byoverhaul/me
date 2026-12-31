@@ -1,4 +1,4 @@
-"""Model the character from voxels and render his sprite sheets.
+"""Model the character from voxels and render the sprite sheets.
 
     blender -b --factory-startup -P character.py -- <output folder>
 
@@ -61,7 +61,7 @@ def material(color, light):
 
 
 def box(cells, x, y, z, color):
-    """Fill ranges of cells. x runs to his left, y to his back, z up."""
+    """Fill ranges of cells. x runs to the character's left, y to the back, z up."""
     for i in range(*x):
         for j in range(*y):
             for k in range(*z):
@@ -155,7 +155,7 @@ def arm(x):
 def leg(x, outside, inside):
     cells = {}
     box(cells, (x, x + 5), (-3, 3), (3, 11), PANTS)
-    # A shadow down the inner leg keeps the two apart when he stands.
+    # A shadow down the inner leg keeps the two apart at rest.
     box(cells, (inside, inside + 1), (-3, 3), (2, 10), PANTS_LOW)
     box(cells, (x, x + 5), (-3, 3), (2, 3), PANTS_LOW)
     # The cargo pocket stands out from the leg, with a darker flap.
@@ -222,7 +222,7 @@ def frame(name, turn, swing=0.0, lift=0.0, wave=None, eyes="open"):
     bpy.ops.render.render(write_still=True)
 
 
-# He faces right in every frame; the page mirrors him to face left.
+# Every frame faces right; the page mirrors it to face left.
 frame("0-idle", 24)
 frame("1-blink", 24, eyes="shut")
 frame("2-turn", 48)

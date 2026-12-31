@@ -120,7 +120,7 @@ const { assets } = createSitePublishing()
     display: block;
   }
 
-  /* The frame is wider than he is, so the ring sits closer to him. */
+  /* The frame is wider than the character, so the ring sits further in. */
   .rifki:focus-visible {
     outline-offset: calc(var(--px) * -5);
   }
@@ -131,7 +131,7 @@ const { assets } = createSitePublishing()
     scale: var(--face, 1) 1;
   }
 
-  /* His shadow, two rows of pixels. */
+  /* The shadow, two rows of pixels. */
   .rifki::before {
     position: absolute;
     bottom: calc(var(--px) * 3);
