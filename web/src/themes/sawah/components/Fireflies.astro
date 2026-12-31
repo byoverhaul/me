@@ -13,7 +13,7 @@ const flies = Array.from({ length: count }, (_, index) => ({
 }))
 ---
 
-<div class="fireflies" aria-hidden="true">
+<div class="fireflies" data-ambient aria-hidden="true">
   {
     flies.map(({ left, top, time, delay }) => (
       <i

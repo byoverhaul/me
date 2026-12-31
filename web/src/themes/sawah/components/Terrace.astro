@@ -15,7 +15,7 @@ const { stage, into, egret = false } = Astro.props
 const heading = stage % 2 === 0 ? 'left' : 'right'
 ---
 
-<div class="terrace" aria-hidden="true" style={`--stage: ${stage}`}>
+<div class="terrace" data-ambient aria-hidden="true" style={`--stage: ${stage}`}>
   <div class="mist"><Dither color="--mist" rows={32} from="bottom" /></div>
   {egret && <i class="egret" />}
   <span class:list={['wader sprite', heading]} data-wader={heading}></span>

@@ -78,8 +78,10 @@ const { assets } = publishing
   <body style={artVariables}>
     <slot />
     <script>
+      import { mountAmbient } from '../motion/ambient'
       import { mountReveals } from '../motion/reveal'
 
+      mountAmbient()
       mountReveals()
     </script>
   </body>

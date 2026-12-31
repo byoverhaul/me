@@ -369,6 +369,11 @@ button {
   }
 }
 
+/* Loops wait while they are out of the window. See motion/ambient.ts. */
+[data-ambient][data-away] * {
+  animation-play-state: paused !important;
+}
+
 /* Night falls in a few steps, like a palette fade on a console. */
 ::view-transition-old(root),
 ::view-transition-new(root) {

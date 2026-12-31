@@ -98,7 +98,8 @@ two frames, and `--settle` brings content in over four that slow down. Use
 The character
 waits right of the middle (`--start` in the hero), facing the copy, and walks on
 click or with the arrow keys. Egrets cross the day sky and fireflies
-drift at night. Reduced motion stops the animations and takes the character to
+drift at night. Put anything that loops inside a `data-ambient` element, so
+`motion/ambient.ts` pauses it while it is out of the window. Reduced motion stops the animations and takes the character to
 the chosen place at once. Without JavaScript the page is complete and the
 character stands still.
 
