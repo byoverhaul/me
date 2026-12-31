@@ -1,0 +1,41 @@
+---
+interface Props {
+  class?: string
+}
+
+const { class: className = '' } = Astro.props
+---
+
+<div class:list={['tree', className]} aria-hidden="true">
+  <svg viewBox="0 0 96 128" shape-rendering="crispEdges">
+    <path class="trunk" d="M45 128h12V78h-4v-8h-4v8h-4z" />
+    <path class="canopy" d="M40 78H26V70H14V58H6V38h8V27h13V17h13V7h16v10h13v10h13v11h8v20h-8v12H70v8H56V68H40z" />
+    <path class="highlight" d="M18 40h8V28h12V18h8v10h-6v12H28v9h-10z" />
+  </svg>
+</div>
+
+<style>
+  .tree {
+    position: absolute;
+    width: clamp(7rem, 15vw, 13rem);
+    height: auto;
+    transform-origin: 50% 100%;
+    animation: tree-sway 6.5s steps(6, jump-none) infinite alternate;
+    image-rendering: pixelated;
+    pointer-events: none;
+  }
+
+  svg { width: 100%; height: auto; }
+  .trunk { fill: #8a5b3e; }
+  .canopy { fill: var(--tree); }
+  .highlight { fill: color-mix(in srgb, var(--tree) 65%, var(--mist)); }
+
+  @keyframes tree-sway {
+    from { rotate: -1deg; }
+    to { rotate: 1deg; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tree { animation: none; }
+  }
+</style>

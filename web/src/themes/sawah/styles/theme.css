@@ -37,6 +37,7 @@
   --sky: #cef5db;
   /* The haze over a terrace, and the glow from the last field up to the sky. */
   --mist: #b4e6d4;
+  --tree: #1c6549;
   --glow-1: var(--field);
   --glow-2: #ffe6a6;
   --glow-3: #fbdcb4;
@@ -113,6 +114,7 @@
   --on-action: #12302e;
   --sky: #002837;
   --mist: #0f4450;
+  --tree: #0a4a4b;
   --glow-2: #0a3640;
   --glow-3: #07313c;
   --glow-4: #032c39;
