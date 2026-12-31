@@ -1,0 +1,197 @@
+/** Frames in the sheet, in the order art/character.py renders them. */
+const IDLE = 0
+const BLINK = 1
+const TURN = 2
+const WALK = [3, 4, 5, 6, 7, 8, 9, 10]
+const WAVE = [11, 12]
+
+const TICK = 1_000 / 30
+/** Art pixels per tick. */
+const SPEED = 3
+const EDGE = 22
+
+/** What he says, one line per click. Keep every line true. */
+const LINES = [
+  'Hi! I’m Rifki.',
+  'I’ve built for the web since 2018.',
+  'The work is just down this path.',
+  'Got a role in mind? Email me.',
+]
+
+/**
+ * Walks the character along the path. A click on the path sends him there, the
+ * arrow keys steer him while he has focus, and a click on him says hi. With
+ * reduced motion he is simply there. Positions are art pixels from the middle.
+ */
+export function mountWalker(stage: HTMLElement) {
+  const rifki = stage.querySelector<HTMLButtonElement>('[data-rifki]')
+  const actor = stage.querySelector<HTMLElement>('[data-actor]')
+  const bubble = stage.querySelector<HTMLElement>('[data-bubble]')
+  const status = stage.querySelector<HTMLElement>('[data-status]')
+  const marker = stage.querySelector<HTMLElement>('[data-marker]')
+  if (!rifki || !actor || !bubble || !status || !marker) return
+
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+  const pixel = () =>
+    parseFloat(getComputedStyle(stage).getPropertyValue('--px')) || 2
+  const limit = () => Math.max(0, stage.clientWidth / pixel() / 2 - EDGE)
+  const clamp = (value: number) =>
+    Math.round(Math.min(limit(), Math.max(-limit(), value)))
+
+  let x = 0
+  let target = 0
+  let line = 0
+  let running = 0
+  let last = 0
+  let ticks = 0
+  let quiet = 0
+  let blink = 0
+  let wave = 0
+
+  const show = (frame: number) =>
+    actor.style.setProperty('--frame', String(frame))
+  const face = (direction: number) =>
+    actor.style.setProperty('--face', direction < 0 ? '-1' : '1')
+
+  /** Keeps the bubble inside the window when he stands near an edge. */
+  const placeBubble = () => {
+    const middle = stage.clientWidth / 2 + x * pixel()
+    const half = bubble.offsetWidth / 2 + pixel() * 4
+    const shift =
+      Math.max(0, half - middle) - Math.max(0, middle + half - stage.clientWidth)
+    bubble.style.setProperty('--shift', `${shift}px`)
+  }
+
+  const place = () => {
+    actor.style.setProperty('--x', String(x))
+    placeBubble()
+  }
+
+  const say = (text: string, time = 4_000) => {
+    clearTimeout(quiet)
+    bubble.textContent = text
+    bubble.hidden = false
+    placeBubble()
+    quiet = window.setTimeout(() => (bubble.hidden = true), time)
+  }
+
+  const stop = () => {
+    cancelAnimationFrame(running)
+    running = 0
+    marker.hidden = true
+    show(IDLE)
+  }
+
+  const step = (now: number) => {
+    running = requestAnimationFrame(step)
+    if (now - last < TICK) return
+    // After a pause, such as a hidden tab, he goes on from where he was.
+    last = now - last > TICK * 4 ? now : last + TICK
+
+    const distance = target - x
+    if (distance === 0) {
+      stop()
+      return
+    }
+    x += Math.sign(distance) * Math.min(SPEED, Math.abs(distance))
+    ticks += 1
+    show(ticks < 3 ? TURN : WALK[Math.floor(ticks / 2) % WALK.length])
+    place()
+  }
+
+  const walkTo = (position: number) => {
+    target = clamp(position)
+    if (target === x) return
+    clearInterval(wave)
+    face(target - x)
+    if (reducedMotion.matches) {
+      x = target
+      place()
+      return
+    }
+    if (running) return
+    ticks = 0
+    last = performance.now()
+    running = requestAnimationFrame(step)
+  }
+
+  stage.addEventListener('click', (event) => {
+    if ((event.target as Element).closest('[data-rifki]')) return
+    const middle = stage.getBoundingClientRect().left + stage.clientWidth / 2
+    walkTo((event.clientX - middle) / pixel())
+    if (!running) return
+    bubble.hidden = true
+    marker.style.setProperty('--x', String(target))
+    marker.hidden = false
+  })
+
+  rifki.addEventListener('click', () => {
+    target = x
+    stop()
+    const text = LINES[line % LINES.length]
+    line += 1
+    say(text)
+    status.textContent = text
+    if (reducedMotion.matches) return
+    clearInterval(wave)
+    let beat = 0
+    show(WAVE[0])
+    wave = window.setInterval(() => {
+      beat += 1
+      if (beat < 7) {
+        show(WAVE[beat % 2])
+        return
+      }
+      clearInterval(wave)
+      show(IDLE)
+    }, 160)
+  })
+
+  const keys: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 }
+  rifki.addEventListener('keydown', (event) => {
+    const direction = keys[event.key]
+    if (!direction || event.altKey || event.ctrlKey || event.metaKey) return
+    event.preventDefault()
+    bubble.hidden = true
+    // Reduced motion moves him one stride per press instead.
+    walkTo(reducedMotion.matches ? x + direction * 24 : direction * limit())
+  })
+  const halt = () => {
+    if (marker.hidden) target = x
+  }
+  rifki.addEventListener('keyup', (event) => {
+    if (keys[event.key]) halt()
+  })
+  rifki.addEventListener('blur', halt)
+
+  new ResizeObserver(() => {
+    if (running) target = clamp(target)
+    x = clamp(x)
+    place()
+  }).observe(stage)
+
+  const scheduleBlink = () => {
+    blink = window.setTimeout(
+      () => {
+        const idle = () => actor.style.getPropertyValue('--frame') === '0'
+        if (idle()) {
+          show(BLINK)
+          setTimeout(() => {
+            if (actor.style.getPropertyValue('--frame') === '1') show(IDLE)
+          }, 140)
+        }
+        scheduleBlink()
+      },
+      2_500 + Math.random() * 3_000,
+    )
+  }
+  show(IDLE)
+  if (!reducedMotion.matches) scheduleBlink()
+  reducedMotion.addEventListener('change', () => {
+    clearTimeout(blink)
+    if (reducedMotion.matches) stop()
+    else scheduleBlink()
+  })
+
+  say('Pick a spot on the path and I’ll walk there.', 8_000)
+}
