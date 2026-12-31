@@ -1,5 +1,17 @@
 /* Theme gallery. Shared parts live in admin.css. */
 
+@keyframes draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-live path {
+    animation: none !important;
+  }
+}
+
 @layer components {
   .theme-intro {
     margin: -0.75rem 0 2rem;
@@ -12,6 +24,7 @@
     background: var(--live);
     color: var(--surface-1);
     font-weight: 500;
+    animation: rise-in var(--motion-slow) var(--curve-out) backwards;
   }
   .theme-notice,
   .theme-messages:has(p:not(:empty):not([hidden])) {
@@ -35,6 +48,18 @@
     padding: 0;
     list-style: none;
   }
+  .theme {
+    animation: rise-in var(--motion-slow) var(--curve-out) backwards;
+  }
+  .theme:nth-child(2) {
+    animation-delay: 50ms;
+  }
+  .theme:nth-child(3) {
+    animation-delay: 100ms;
+  }
+  .theme:nth-child(n + 4) {
+    animation-delay: 150ms;
+  }
 
   .theme-picture {
     display: block;
@@ -45,6 +70,9 @@
     outline: 1px solid var(--hairline);
     object-fit: cover;
     object-position: top;
+    transition:
+      outline-width var(--motion-base) var(--curve-out),
+      outline-color var(--motion-base) var(--curve-out);
   }
   .theme[data-live] .theme-picture {
     outline: 4px solid var(--live);
@@ -86,6 +114,14 @@
     display: flex;
     align-items: center;
     min-height: 2.75rem;
+  }
+  .theme-state > * {
+    animation: fade-in var(--motion-base) backwards;
+  }
+  /* The check is drawn once its label is there: this design is now live. */
+  .theme-live path {
+    stroke-dasharray: 24;
+    animation: draw var(--motion-slow) 120ms var(--curve-out) backwards;
   }
   .theme-live {
     display: inline-flex;
