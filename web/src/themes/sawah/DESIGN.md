@@ -11,7 +11,8 @@ same field at night. Between the two scenes the page is quiet and quick to scan.
 ## Rules
 
 - **Play at the edges, read in the middle.** The hero, the terraces, and the
-  contact scene are the game. Work, experience, and about use plain layouts with pixel details.
+  contact scene are the game. Work, experience, and about use plain layouts with
+  pixel details.
 - **Sections meet at a terrace.** The page walks down the hillside, so no section
   ends in a straight line. See Seams.
 - **One pixel grid.** `--px` is one art pixel. Frames, shadows, sprites, scenes,
@@ -20,15 +21,16 @@ same field at night. Between the two scenes the page is quiet and quick to scan.
 - **Pixel type is for display.** Headings, labels, and buttons only. Sentences,
   dates, and figures use Figtree.
 - **Rice is progress.** It grows from seedling to harvest in Experience, down the
-  page from one terrace to the next, and by day in the GitHub field. Gold means ripe: the current role, the busiest days.
+  page from one terrace to the next, and by day in the GitHub field. Gold means
+  ripe: the current role, the busiest days.
 - **The character only says true things.** `LINES` in `motion/walker.ts` restate
   facts from the site's data.
 
 ## Color
 
-Tokens live in `styles/theme.css`, each with a day and a night value. The class
-`at-night` uses the night values in both modes: the contact scene, the footer,
-and the 404 page.
+Tokens live in `styles/theme.css`, each with a day and a night value. Every
+page follows the visitor's mode from top to bottom, the footer and the 404 page
+included; nothing is fixed to one of them.
 
 | Token | Day | Night | Use |
 | --- | --- | --- | --- |
@@ -39,7 +41,7 @@ and the 404 page.
 | `--lamp` | `#ffc65c` | `#ffc65c` | Lamps and small lights |
 | `--sky` | `#cef5db` | `#002837` | Above a scene |
 | `--mist` | `#b4e6d4` | `#0f4450` | Haze over a terrace |
-| `--dusk-1` to `--dusk-4` | field to `#4f5a74` | field to `#032c39` | Nightfall above the contact scene |
+| `--glow-1` to `--glow-4` | field to `#e6f0cb` | field to `#032c39` | Sunrise or nightfall above the contact scene |
 
 A visitor's system setting picks day or night until they use the switch, which
 saves the choice under the `theme` key.
@@ -84,8 +86,8 @@ saves the choice under the `theme` key.
   breeze runs through it. It overlaps the padding of the section above, so put
   nothing else there. The character wades along it as the page scrolls
   (`motion/wader.ts`), turning around at every terrace.
-- **Dusk** (in `Contact.astro`): four dithers, one over the other, from the last
-  field down to the night sky.
+- **Horizon** (in `Contact.astro`): four dithers, one over the other, from the last
+  field into the sky: sunrise by day, nightfall by night.
 
 ## Motion
 

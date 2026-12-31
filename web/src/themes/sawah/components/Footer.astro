@@ -1,9 +1,10 @@
 ---
+import Dither from './Dither.astro'
 import { createSitePublishing } from '@/lib/site-publishing'
 import { jobTitle, name, socialLinks } from '@/lib/site'
 
 interface Props {
-  /** The contact scene already draws the night field behind it. */
+  /** The contact scene already draws the field behind it. */
   bare?: boolean
 }
 
@@ -17,7 +18,8 @@ const links = [
 ]
 ---
 
-<footer class:list={[{ 'scene at-night': !bare }]}>
+<footer class:list={{ scene: !bare }}>
+  {!bare && <div class="edge"><Dither color="--paper" rows={20} /></div>}
   <div class="wrap">
     <div class="row frame">
       <p>© {year} {name}, <span>{jobTitle}</span></p>
@@ -43,7 +45,16 @@ const links = [
   }
 
   .scene {
-    padding-top: calc(var(--px) * 64);
+    position: relative;
+    padding-top: calc(var(--px) * 72);
+  }
+
+  /* The page above thins out into the field. */
+  .edge {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
   }
 
   .row {

@@ -8,12 +8,12 @@ import { shortName, socialLinks } from '@/lib/site'
 const address = socialLinks.email.replace('mailto:', '')
 ---
 
-<div class="scene at-night">
-  <div class="dusk" aria-hidden="true">
-    <Dither color="--dusk-4" rows={44} />
-    <Dither color="--dusk-3" rows={32} />
-    <Dither color="--dusk-2" rows={20} />
-    <Dither color="--dusk-1" rows={10} />
+<div class="scene">
+  <div class="horizon" aria-hidden="true">
+    <Dither color="--glow-4" rows={44} />
+    <Dither color="--glow-3" rows={32} />
+    <Dither color="--glow-2" rows={20} />
+    <Dither color="--glow-1" rows={10} />
   </div>
   <div class="glow"><Fireflies count={18} /></div>
   <section id="contact" class="wrap" aria-labelledby="contact-title">
@@ -45,21 +45,21 @@ const address = socialLinks.email.replace('mailto:', '')
   .scene {
     position: relative;
     display: flex;
-    /* Dusk gets its own height above the picture, clear of the moon. */
+    /* The glow gets its own height above the picture, clear of the moon. */
     min-height: calc(max(100svh, 44rem) + var(--px) * 44);
     flex-direction: column;
     justify-content: space-between;
   }
 
-  /* The day ends here: four colors, each thinning out into the next. */
-  .dusk {
+  /* Sunrise by day, nightfall by night: each color thins out into the next. */
+  .horizon {
     position: absolute;
     top: 0;
     right: 0;
     left: 0;
   }
 
-  .dusk > :global(*) {
+  .horizon > :global(*) {
     position: absolute;
     top: 0;
     right: 0;
@@ -118,7 +118,12 @@ const address = socialLinks.email.replace('mailto:', '')
 
   .glow {
     position: absolute;
+    display: none;
     inset: 45% 0 8%;
+  }
+
+  :global(.night) .glow {
+    display: block;
   }
 
   .ground {
