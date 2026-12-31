@@ -1,187 +1,189 @@
 /* Home: the last draft, the live design, and every post. */
 
-.home-top {
-  display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-  gap: 1.5rem;
-}
-.resume,
-.live-theme {
-  overflow: hidden;
-  border-radius: var(--radius-panel);
-  background: var(--surface-1);
-}
-.resume {
-  display: grid;
-  padding: 2rem;
-}
-.resume-content {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-}
-.resume-content h2 {
-  max-width: 24ch;
-  margin-bottom: 0.75rem;
-  font-size: 2rem;
-  overflow-wrap: anywhere;
-}
-.resume-content > p {
-  max-width: 58ch;
-  text-wrap: pretty;
-}
-.resume-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem 1.125rem;
-  margin-top: auto;
-  padding-top: 1.5rem;
-}
-#resume-error p {
-  margin-bottom: 1rem;
-}
-
-.live-theme {
-  display: flex;
-  flex-direction: column;
-}
-.live-theme-picture {
-  display: block;
-  width: 100%;
-  height: 11rem;
-  object-fit: cover;
-  object-position: top;
-}
-.live-theme-details {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 1rem 1.25rem;
-}
-.live-theme-details h2 {
-  font-size: 1.125rem;
-}
-
-.posts {
-  margin-top: 2.25rem;
-}
-.posts-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-  margin-bottom: 0.75rem;
-}
-.post-filters {
-  display: flex;
-  max-width: 100%;
-  gap: 0.25rem;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.post-filter {
-  flex: none;
-  gap: 0.375rem;
-  padding: 0 0.875rem;
-  border-color: transparent;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ink-muted);
-}
-.post-filter[aria-pressed='true'] {
-  background: var(--enamel);
-  color: var(--on-enamel);
-}
-.post-filter:focus-visible {
-  outline-offset: -3px;
-}
-.post-filter[aria-pressed='true']:focus-visible {
-  outline-color: var(--on-enamel);
-  outline-offset: -5px;
-}
-
-.post-rows {
-  margin: 0;
-  padding: 0.375rem;
-  border-radius: var(--radius-panel);
-  background: var(--surface-1);
-  list-style: none;
-}
-.post-row {
-  display: grid;
-  grid-template-columns: 1.25rem minmax(0, 1fr) 6.5rem 16rem;
-  align-items: center;
-  gap: 0.875rem;
-  min-height: 3.5rem;
-  padding: 0.5rem 1rem;
-  border-radius: var(--radius);
-  text-decoration: none;
-  transition: background-color var(--ease);
-}
-.post-row:hover {
-  background: var(--canvas);
-}
-.post-row:focus-visible {
-  outline-offset: -3px;
-}
-.post-row-title {
-  font-size: 1.0625rem;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.posts-empty:not(:empty) {
-  padding: 1.5rem;
-  border-radius: var(--radius-panel);
-  background: var(--surface-1);
-}
-
-@media (width < 64rem) {
+@layer components {
   .home-top {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .live-theme-picture {
-    height: auto;
-    aspect-ratio: 16 / 9;
-  }
-  .post-row {
-    grid-template-columns: 1.25rem auto minmax(0, 1fr);
-    gap: 0.125rem 0.75rem;
-    padding: 0.75rem;
-  }
-  .post-row-title {
-    grid-column: 2 / -1;
-  }
-  .post-row-status {
-    grid-column: 2;
-  }
-  /* The date already says "Goes live" or "Published" here. */
-  .plate:is([data-status='scheduled'], [data-status='published'])
-    ~ .post-row-status {
-    display: none;
-  }
-  .plate:is([data-status='scheduled'], [data-status='published']) ~ time {
-    grid-column: 2 / -1;
-  }
-}
-@media (48rem <= width < 64rem) {
-  .live-theme {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    gap: 1.5rem;
   }
-}
-@media (width < 48rem) {
+  .resume,
+  .live-theme {
+    overflow: hidden;
+    border-radius: var(--radius-panel);
+    background: var(--surface-1);
+  }
   .resume {
-    padding: 1.375rem 1.25rem;
+    display: grid;
+    padding: 2rem;
+  }
+  .resume-content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
   }
   .resume-content h2 {
-    font-size: 1.625rem;
+    max-width: 24ch;
+    margin-bottom: 0.75rem;
+    font-size: 2rem;
+    overflow-wrap: anywhere;
   }
-  .resume-actions,
-  .resume-actions .btn {
+  .resume-content > p {
+    max-width: 58ch;
+    text-wrap: pretty;
+  }
+  .resume-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.125rem;
+    margin-top: auto;
+    padding-top: 1.5rem;
+  }
+  #resume-error p {
+    margin-bottom: 1rem;
+  }
+
+  .live-theme {
+    display: flex;
+    flex-direction: column;
+  }
+  .live-theme-picture {
+    display: block;
     width: 100%;
+    height: 11rem;
+    object-fit: cover;
+    object-position: top;
+  }
+  .live-theme-details {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem;
+  }
+  .live-theme-details h2 {
+    font-size: 1.125rem;
+  }
+
+  .posts {
+    margin-top: 2.25rem;
+  }
+  .posts-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-bottom: 0.75rem;
+  }
+  .post-filters {
+    display: flex;
+    max-width: 100%;
+    gap: 0.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .post-filter {
+    flex: none;
+    gap: 0.375rem;
+    padding: 0 0.875rem;
+    border-color: transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-muted);
+  }
+  .post-filter[aria-pressed='true'] {
+    background: var(--enamel);
+    color: var(--on-enamel);
+  }
+  .post-filter:focus-visible {
+    outline-offset: -3px;
+  }
+  .post-filter[aria-pressed='true']:focus-visible {
+    outline-color: var(--on-enamel);
+    outline-offset: -5px;
+  }
+
+  .post-rows {
+    margin: 0;
+    padding: 0.375rem;
+    border-radius: var(--radius-panel);
+    background: var(--surface-1);
+    list-style: none;
+  }
+  .post-row {
+    display: grid;
+    grid-template-columns: 1.25rem minmax(0, 1fr) 6.5rem 16rem;
+    align-items: center;
+    gap: 0.875rem;
+    min-height: 3.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius);
+    text-decoration: none;
+    transition: background-color var(--ease);
+  }
+  .post-row:hover {
+    background: var(--canvas);
+  }
+  .post-row:focus-visible {
+    outline-offset: -3px;
+  }
+  .post-row-title {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .posts-empty:not(:empty) {
+    padding: 1.5rem;
+    border-radius: var(--radius-panel);
+    background: var(--surface-1);
+  }
+
+  @media (width < 64rem) {
+    .home-top {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .live-theme-picture {
+      height: auto;
+      aspect-ratio: 16 / 9;
+    }
+    .post-row {
+      grid-template-columns: 1.25rem auto minmax(0, 1fr);
+      gap: 0.125rem 0.75rem;
+      padding: 0.75rem;
+    }
+    .post-row-title {
+      grid-column: 2 / -1;
+    }
+    .post-row-status {
+      grid-column: 2;
+    }
+    /* The date already says "Goes live" or "Published" here. */
+    .plate:is([data-status='scheduled'], [data-status='published'])
+      ~ .post-row-status {
+      display: none;
+    }
+    .plate:is([data-status='scheduled'], [data-status='published']) ~ time {
+      grid-column: 2 / -1;
+    }
+  }
+  @media (48rem <= width < 64rem) {
+    .live-theme {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+  }
+  @media (width < 48rem) {
+    .resume {
+      padding: 1.375rem 1.25rem;
+    }
+    .resume-content h2 {
+      font-size: 1.625rem;
+    }
+    .resume-actions,
+    .resume-actions .btn {
+      width: 100%;
+    }
   }
 }

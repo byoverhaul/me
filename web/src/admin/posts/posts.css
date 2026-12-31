@@ -10,481 +10,483 @@
     format('woff2');
 }
 
-/* The bar and the sheet reach the rail; the title field is the visible heading. */
-.admin-main {
-  --bar: 4.75rem;
-  max-width: none;
-  padding: 0;
-}
-.admin-main > :is(p, #session-unavailable, noscript),
-#editor-loading,
-.editor-load-error {
-  margin: 2.5rem 3rem;
-}
-.admin-page-header {
-  position: absolute;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-.editor-load-error p {
-  margin-bottom: 1rem;
-}
-
-.post-editor {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 19rem;
-  align-items: start;
-}
-
-.post-bar {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  min-height: var(--bar);
-  padding: 0.75rem 1.75rem 0.75rem 1rem;
-  border-bottom: 1px solid var(--hairline);
-  background: var(--canvas);
-}
-.post-back {
-  padding: 0 0.75rem;
-}
-.post-save-state {
-  margin-right: auto;
-}
-.post-save-state[data-dirty='true'] {
-  color: var(--ink);
-  font-weight: 600;
-}
-.post-actions,
-.post-status-actions {
-  display: flex;
-  gap: 0.625rem;
-}
-.post-editor[aria-busy='true'] .post-actions button {
-  opacity: 0.6;
-  cursor: wait;
-}
-
-.post-schedule {
-  position: absolute;
-  top: calc(100% - 0.25rem);
-  right: 1.75rem;
-  width: min(21rem, calc(100% - 2rem));
-  padding: 1.25rem;
-  border-radius: var(--radius-panel);
-  background: var(--surface-1);
-  box-shadow: 0 0.75rem 2rem rgb(5 25 18 / 28%);
-}
-.post-schedule-actions {
-  display: flex;
-  gap: 0.5rem;
-  margin-top: 1rem;
-}
-.post-schedule-actions button {
-  flex: 1;
-}
-
-/* Fields */
-.post-editor label:not(.visually-hidden),
-.post-dialog label {
-  display: block;
-  margin-bottom: 0.375rem;
-  font-weight: 600;
-}
-.post-optional {
-  color: var(--ink-muted);
-  font-weight: 400;
-}
-.post-schedule input,
-.post-details textarea,
-.post-slug-input,
-.post-dialog input {
-  width: 100%;
-  min-height: 2.75rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius);
-  background: var(--surface-1);
-  color: var(--ink);
-  font: inherit;
-}
-.post-details textarea {
-  display: block;
-  resize: vertical;
-}
-.post-slug-input {
-  display: flex;
-  align-items: center;
-  padding-block: 0;
-}
-.post-slug-input input {
-  flex: 1;
-  min-width: 0;
-  min-height: 2.625rem;
-  padding: 0;
-  border: 0;
-  outline: none;
-  background: none;
-  color: inherit;
-  font: inherit;
-}
-.post-slug-input:focus-within {
-  outline: 3px solid var(--primary);
-  outline-offset: 2px;
-}
-.post-slug-input:has(input:read-only) {
-  border-color: var(--hairline);
-  background: transparent;
-}
-.post-dialog input[aria-invalid='true'] {
-  border-color: var(--danger);
-}
-.post-hint {
-  margin-top: 0.375rem;
-  color: var(--ink-muted);
-  font-size: 0.875rem;
-  line-height: 1.45;
-}
-.post-error {
-  margin-top: 0.5rem;
-  color: var(--danger);
-  font-weight: 500;
-}
-
-/* The sheet */
-.post-sheet {
-  min-height: calc(100vh - var(--bar) - 3rem);
-  margin: 1.5rem 0 1.5rem 1.75rem;
-  border-radius: var(--radius-panel);
-  background: var(--surface-1);
-}
-.post-toolbar {
-  position: sticky;
-  top: var(--bar);
-  z-index: 1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.125rem 0.5rem;
-  padding: 0.5rem 1rem;
-  border-bottom: 1px solid var(--hairline);
-  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
-  background: var(--surface-1);
-}
-.post-toolbar-group {
-  display: flex;
-  flex: none;
-}
-.post-toolbar-group + .post-toolbar-group {
-  padding-left: 0.5rem;
-  border-left: 1px solid var(--hairline);
-}
-.post-tool {
-  width: 2.5rem;
-  min-height: 2.5rem;
-  padding: 0;
-  border-color: transparent;
-  background: transparent;
-  color: var(--ink-muted);
-}
-.post-tool:hover {
-  color: var(--ink);
-}
-.post-tool[aria-pressed='true'] {
-  background: var(--enamel);
-  color: var(--on-enamel);
-}
-.post-tool[aria-disabled='true'] {
-  background: transparent;
-  color: var(--ink-muted);
-  opacity: 0.45;
-  cursor: default;
-}
-.post-tool:focus-visible {
-  outline-offset: -3px;
-}
-
-.post-writing {
-  max-width: 47rem;
-  margin: auto;
-  padding: 2.25rem 2rem 4rem;
-}
-.post-writing > .notice,
-.post-notice:not(:empty) {
-  margin-bottom: 1.5rem;
-}
-.post-notice {
-  color: var(--live);
-  font-weight: 600;
-}
-.post-title-input {
-  display: block;
-  width: 100%;
-  margin-bottom: 1.5rem;
-  padding: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  font-size: 2.375rem;
-  font-weight: 750;
-  letter-spacing: -0.025em;
-  line-height: 1.15;
-  overflow: hidden;
-  resize: none;
-}
-.post-title-input::placeholder {
-  color: var(--ink-muted);
-}
-
-/* Post content. Each public theme styles articles its own way. */
-.prose-post {
-  font-size: 1.125rem;
-  line-height: 1.7;
-  overflow-wrap: break-word;
-}
-.prose-post > :first-child {
-  margin-top: 0;
-}
-.prose-post :is(p, ul, ol, pre, blockquote) {
-  margin: 0 0 1.125rem;
-}
-.prose-post :is(h2, h3, h4) {
-  margin: 2.25rem 0 0.625rem;
-}
-.prose-post h2 {
-  font-size: 1.5rem;
-}
-.prose-post h3 {
-  font-size: 1.25rem;
-}
-.prose-post h4 {
-  font-size: 1.125rem;
-}
-.prose-post a {
-  color: var(--primary);
-}
-.prose-post :is(ul, ol) {
-  padding-left: 1.5rem;
-}
-.prose-post li > p {
-  margin-bottom: 0.25rem;
-}
-.prose-post blockquote {
-  padding: 1rem 1.25rem;
-  border-radius: var(--radius);
-  background: var(--canvas);
-}
-.prose-post blockquote > :last-child {
-  margin-bottom: 0;
-}
-.prose-post code {
-  padding: 0.125em 0.35em;
-  border-radius: 0.3em;
-  background: var(--surface-2);
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 0.875em;
-}
-.prose-post pre {
-  padding: 1rem 1.25rem;
-  border-radius: var(--radius);
-  background: var(--canvas);
-  font-size: 1rem;
-  line-height: 1.6;
-}
-.prose-post pre code {
-  padding: 0;
-  background: none;
-}
-.prose-post hr {
-  margin: 2.25rem 0;
-  border: 0;
-  border-top: 1px solid var(--hairline-strong);
-}
-
-/* ProseMirror base rules; Tiptap's injected CSS is off for the CSP. */
-.post-prosemirror {
-  min-height: 24rem;
-  outline: none;
-  white-space: pre-wrap;
-  word-wrap: break-word;
-  font-variant-ligatures: none;
-  font-feature-settings: 'liga' 0;
-}
-.post-prosemirror pre {
-  white-space: pre-wrap;
-}
-.post-prosemirror [contenteditable='false'] {
-  white-space: normal;
-}
-.post-prosemirror .ProseMirror-selectednode {
-  outline: 2px solid var(--primary);
-}
-.post-prosemirror hr.ProseMirror-selectednode {
-  outline-offset: 0.5rem;
-}
-.ProseMirror-hideselection *::selection {
-  background: transparent;
-}
-.ProseMirror-hideselection {
-  caret-color: transparent;
-}
-.ProseMirror-gapcursor {
-  position: relative;
-  display: none;
-  pointer-events: none;
-}
-.ProseMirror-gapcursor::after {
-  content: '';
-  position: absolute;
-  top: -2px;
-  display: block;
-  width: 20px;
-  border-top: 1px solid var(--ink);
-}
-.ProseMirror-focused .ProseMirror-gapcursor {
-  display: block;
-}
-
-/* Details */
-.post-details {
-  position: sticky;
-  top: var(--bar);
-  display: grid;
-  gap: 1.5rem;
-  padding: 2rem 1.75rem;
-}
-.post-status {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  margin-bottom: 0.25rem;
-  font-size: 1.125rem;
-}
-.post-delete {
-  justify-self: start;
-  margin-left: -0.75rem;
-  padding: 0 0.75rem;
-}
-.post-delete:hover {
-  color: var(--danger);
-}
-
-/* Dialogs */
-.post-dialog {
-  width: min(28rem, calc(100% - 2rem));
-  padding: 1.5rem;
-  border: 0;
-  border-radius: var(--radius-panel);
-  background: var(--surface-1);
-  color: var(--ink);
-  box-shadow: 0 0.75rem 2rem rgb(5 25 18 / 28%);
-}
-.post-dialog::backdrop {
-  background: rgb(5 25 18 / 55%);
-}
-.post-dialog h2 {
-  margin-bottom: 0.75rem;
-}
-.post-dialog-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 1.25rem;
-}
-
-@media (width < 72rem) {
-  .post-editor {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .post-sheet {
-    margin-right: 1.75rem;
-  }
-  .post-tool {
-    width: 2.25rem;
-  }
-  .post-details {
-    position: static;
-    max-width: 47rem;
-  }
-}
-
-/* On phones the back link replaces the bottom bar, and actions fill a row. */
-@media (width < 48rem) {
+@layer components {
+  /* The bar and the sheet reach the rail; the title field is the visible heading. */
   .admin-main {
-    --bar: 7.25rem;
+    --bar: 4.75rem;
+    max-width: none;
+    padding: 0;
   }
   .admin-main > :is(p, #session-unavailable, noscript),
   #editor-loading,
   .editor-load-error {
-    margin: 1.5rem 1rem;
+    margin: 2.5rem 3rem;
   }
-  .admin-page {
-    padding-bottom: 0;
+  .admin-page-header {
+    position: absolute;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
-  .admin-rail {
-    display: none;
+  .editor-load-error p {
+    margin-bottom: 1rem;
   }
+
+  .post-editor {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 19rem;
+    align-items: start;
+  }
+
   .post-bar {
-    flex-wrap: wrap;
-    gap: 0.25rem 0.5rem;
-    padding: 0.375rem 0.75rem 0.75rem;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: var(--bar);
+    padding: 0.75rem 1.75rem 0.75rem 1rem;
+    border-bottom: 1px solid var(--hairline);
+    background: var(--canvas);
+  }
+  .post-back {
+    padding: 0 0.75rem;
   }
   .post-save-state {
-    margin: 0 0.25rem 0 auto;
+    margin-right: auto;
   }
-  .post-actions {
-    width: 100%;
-    gap: 0.5rem;
+  .post-save-state[data-dirty='true'] {
+    color: var(--ink);
+    font-weight: 600;
   }
-  .post-status-actions {
-    flex: 1 1 auto;
-    gap: 0.5rem;
-  }
-  .post-actions button {
-    flex: 1 1 auto;
-    padding: 0 0.5rem;
-  }
-  .post-schedule {
-    right: 1rem;
-  }
-  .post-sheet {
-    min-height: 0;
-    margin: 0;
-    border-radius: 0;
-  }
-  .post-toolbar {
-    flex-wrap: nowrap;
-    padding: 0.25rem 0.5rem;
-    border-radius: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .post-tool {
-    width: 2.75rem;
-    min-height: 2.75rem;
-  }
-  .post-writing {
-    padding: 1.5rem 1rem 2.5rem;
-  }
-  .post-title-input {
-    font-size: 1.8125rem;
-  }
-  .post-details {
-    padding: 1.75rem 1rem 2.5rem;
-  }
-}
-@media (width < 24rem) {
   .post-actions,
   .post-status-actions {
-    gap: 0.375rem;
+    display: flex;
+    gap: 0.625rem;
   }
-  .post-actions button {
-    padding: 0 0.25rem;
+  .post-editor[aria-busy='true'] .post-actions button {
+    opacity: 0.6;
+    cursor: wait;
+  }
+
+  .post-schedule {
+    position: absolute;
+    top: calc(100% - 0.25rem);
+    right: 1.75rem;
+    width: min(21rem, calc(100% - 2rem));
+    padding: 1.25rem;
+    border-radius: var(--radius-panel);
+    background: var(--surface-1);
+    box-shadow: 0 0.75rem 2rem rgb(5 25 18 / 28%);
+  }
+  .post-schedule-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1rem;
+  }
+  .post-schedule-actions button {
+    flex: 1;
+  }
+
+  /* Fields */
+  .post-editor label:not(.visually-hidden),
+  .post-dialog label {
+    display: block;
+    margin-bottom: 0.375rem;
+    font-weight: 600;
+  }
+  .post-optional {
+    color: var(--ink-muted);
+    font-weight: 400;
+  }
+  .post-schedule input,
+  .post-details textarea,
+  .post-slug-input,
+  .post-dialog input {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius);
+    background: var(--surface-1);
+    color: var(--ink);
+    font: inherit;
+  }
+  .post-details textarea {
+    display: block;
+    resize: vertical;
+  }
+  .post-slug-input {
+    display: flex;
+    align-items: center;
+    padding-block: 0;
+  }
+  .post-slug-input input {
+    flex: 1;
+    min-width: 0;
+    min-height: 2.625rem;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+  }
+  .post-slug-input:focus-within {
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
+  }
+  .post-slug-input:has(input:read-only) {
+    border-color: var(--hairline);
+    background: transparent;
+  }
+  .post-dialog input[aria-invalid='true'] {
+    border-color: var(--danger);
+  }
+  .post-hint {
+    margin-top: 0.375rem;
+    color: var(--ink-muted);
     font-size: 0.875rem;
+    line-height: 1.45;
+  }
+  .post-error {
+    margin-top: 0.5rem;
+    color: var(--danger);
+    font-weight: 500;
+  }
+
+  /* The sheet */
+  .post-sheet {
+    min-height: calc(100vh - var(--bar) - 3rem);
+    margin: 1.5rem 0 1.5rem 1.75rem;
+    border-radius: var(--radius-panel);
+    background: var(--surface-1);
+  }
+  .post-toolbar {
+    position: sticky;
+    top: var(--bar);
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.125rem 0.5rem;
+    padding: 0.5rem 1rem;
+    border-bottom: 1px solid var(--hairline);
+    border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+    background: var(--surface-1);
+  }
+  .post-toolbar-group {
+    display: flex;
+    flex: none;
+  }
+  .post-toolbar-group + .post-toolbar-group {
+    padding-left: 0.5rem;
+    border-left: 1px solid var(--hairline);
+  }
+  .post-tool {
+    width: 2.5rem;
+    min-height: 2.5rem;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    color: var(--ink-muted);
+  }
+  .post-tool:hover {
+    color: var(--ink);
+  }
+  .post-tool[aria-pressed='true'] {
+    background: var(--enamel);
+    color: var(--on-enamel);
+  }
+  .post-tool[aria-disabled='true'] {
+    background: transparent;
+    color: var(--ink-muted);
+    opacity: 0.45;
+    cursor: default;
+  }
+  .post-tool:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .post-writing {
+    max-width: 47rem;
+    margin: auto;
+    padding: 2.25rem 2rem 4rem;
+  }
+  .post-writing > .notice,
+  .post-notice:not(:empty) {
+    margin-bottom: 1.5rem;
+  }
+  .post-notice {
+    color: var(--live);
+    font-weight: 600;
+  }
+  .post-title-input {
+    display: block;
+    width: 100%;
+    margin-bottom: 1.5rem;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 2.375rem;
+    font-weight: 750;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    overflow: hidden;
+    resize: none;
+  }
+  .post-title-input::placeholder {
+    color: var(--ink-muted);
+  }
+
+  /* Post content. Each public theme styles articles its own way. */
+  .prose-post {
+    font-size: 1.125rem;
+    line-height: 1.7;
+    overflow-wrap: break-word;
+  }
+  .prose-post > :first-child {
+    margin-top: 0;
+  }
+  .prose-post :is(p, ul, ol, pre, blockquote) {
+    margin: 0 0 1.125rem;
+  }
+  .prose-post :is(h2, h3, h4) {
+    margin: 2.25rem 0 0.625rem;
+  }
+  .prose-post h2 {
+    font-size: 1.5rem;
+  }
+  .prose-post h3 {
+    font-size: 1.25rem;
+  }
+  .prose-post h4 {
+    font-size: 1.125rem;
+  }
+  .prose-post a {
+    color: var(--primary);
+  }
+  .prose-post :is(ul, ol) {
+    padding-left: 1.5rem;
+  }
+  .prose-post li > p {
+    margin-bottom: 0.25rem;
+  }
+  .prose-post blockquote {
+    padding: 1rem 1.25rem;
+    border-radius: var(--radius);
+    background: var(--canvas);
+  }
+  .prose-post blockquote > :last-child {
+    margin-bottom: 0;
+  }
+  .prose-post code {
+    padding: 0.125em 0.35em;
+    border-radius: 0.3em;
+    background: var(--surface-2);
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.875em;
+  }
+  .prose-post pre {
+    padding: 1rem 1.25rem;
+    border-radius: var(--radius);
+    background: var(--canvas);
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+  .prose-post pre code {
+    padding: 0;
+    background: none;
+  }
+  .prose-post hr {
+    margin: 2.25rem 0;
+    border: 0;
+    border-top: 1px solid var(--hairline-strong);
+  }
+
+  /* ProseMirror base rules; Tiptap's injected CSS is off for the CSP. */
+  .post-prosemirror {
+    min-height: 24rem;
+    outline: none;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-variant-ligatures: none;
+    font-feature-settings: 'liga' 0;
+  }
+  .post-prosemirror pre {
+    white-space: pre-wrap;
+  }
+  .post-prosemirror [contenteditable='false'] {
+    white-space: normal;
+  }
+  .post-prosemirror .ProseMirror-selectednode {
+    outline: 2px solid var(--primary);
+  }
+  .post-prosemirror hr.ProseMirror-selectednode {
+    outline-offset: 0.5rem;
+  }
+  .ProseMirror-hideselection *::selection {
+    background: transparent;
+  }
+  .ProseMirror-hideselection {
+    caret-color: transparent;
+  }
+  .ProseMirror-gapcursor {
+    position: relative;
+    display: none;
+    pointer-events: none;
+  }
+  .ProseMirror-gapcursor::after {
+    content: '';
+    position: absolute;
+    top: -2px;
+    display: block;
+    width: 20px;
+    border-top: 1px solid var(--ink);
+  }
+  .ProseMirror-focused .ProseMirror-gapcursor {
+    display: block;
+  }
+
+  /* Details */
+  .post-details {
+    position: sticky;
+    top: var(--bar);
+    display: grid;
+    gap: 1.5rem;
+    padding: 2rem 1.75rem;
+  }
+  .post-status {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    margin-bottom: 0.25rem;
+    font-size: 1.125rem;
+  }
+  .post-delete {
+    justify-self: start;
+    margin-left: -0.75rem;
+    padding: 0 0.75rem;
+  }
+  .post-delete:hover {
+    color: var(--danger);
+  }
+
+  /* Dialogs */
+  .post-dialog {
+    width: min(28rem, calc(100% - 2rem));
+    padding: 1.5rem;
+    border: 0;
+    border-radius: var(--radius-panel);
+    background: var(--surface-1);
+    color: var(--ink);
+    box-shadow: 0 0.75rem 2rem rgb(5 25 18 / 28%);
+  }
+  .post-dialog::backdrop {
+    background: rgb(5 25 18 / 55%);
+  }
+  .post-dialog h2 {
+    margin-bottom: 0.75rem;
+  }
+  .post-dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1.25rem;
+  }
+
+  @media (width < 72rem) {
+    .post-editor {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .post-sheet {
+      margin-right: 1.75rem;
+    }
+    .post-tool {
+      width: 2.25rem;
+    }
+    .post-details {
+      position: static;
+      max-width: 47rem;
+    }
+  }
+
+  /* On phones the back link replaces the bottom bar, and actions fill a row. */
+  @media (width < 48rem) {
+    .admin-main {
+      --bar: 7.25rem;
+    }
+    .admin-main > :is(p, #session-unavailable, noscript),
+    #editor-loading,
+    .editor-load-error {
+      margin: 1.5rem 1rem;
+    }
+    .admin-page {
+      padding-bottom: 0;
+    }
+    .admin-rail {
+      display: none;
+    }
+    .post-bar {
+      flex-wrap: wrap;
+      gap: 0.25rem 0.5rem;
+      padding: 0.375rem 0.75rem 0.75rem;
+    }
+    .post-save-state {
+      margin: 0 0.25rem 0 auto;
+    }
+    .post-actions {
+      width: 100%;
+      gap: 0.5rem;
+    }
+    .post-status-actions {
+      flex: 1 1 auto;
+      gap: 0.5rem;
+    }
+    .post-actions button {
+      flex: 1 1 auto;
+      padding: 0 0.5rem;
+    }
+    .post-schedule {
+      right: 1rem;
+    }
+    .post-sheet {
+      min-height: 0;
+      margin: 0;
+      border-radius: 0;
+    }
+    .post-toolbar {
+      flex-wrap: nowrap;
+      padding: 0.25rem 0.5rem;
+      border-radius: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .post-tool {
+      width: 2.75rem;
+      min-height: 2.75rem;
+    }
+    .post-writing {
+      padding: 1.5rem 1rem 2.5rem;
+    }
+    .post-title-input {
+      font-size: 1.8125rem;
+    }
+    .post-details {
+      padding: 1.75rem 1rem 2.5rem;
+    }
+  }
+  @media (width < 24rem) {
+    .post-actions,
+    .post-status-actions {
+      gap: 0.375rem;
+    }
+    .post-actions button {
+      padding: 0 0.25rem;
+      font-size: 0.875rem;
+    }
   }
 }

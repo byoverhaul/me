@@ -2,6 +2,7 @@ import { defineConfig } from 'astro/config'
 import tailwindcss from '@tailwindcss/vite'
 import sitemap from '@astrojs/sitemap'
 import node from '@astrojs/node'
+import react from '@astrojs/react'
 import { createSitePublishing } from './src/lib/site-publishing'
 import { themePath } from './src/lib/site-theme'
 import { DEFAULT_SITE_THEME, SITE_THEMES } from './src/themes'
@@ -105,7 +106,9 @@ export default defineConfig({
   integrations: [
     sitemap(publishing.sitemap),
     siteThemes,
-    ...(publishing.hasBlog ? [cms] : []),
+    // Renders the admin's shadcn inputs to static HTML. The admin CSP blocks
+    // hydration scripts, so do not use `client:` directives there.
+    ...(publishing.hasBlog ? [react(), cms] : []),
   ],
   vite: {
     plugins: [tailwindcss()],

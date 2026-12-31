@@ -3,6 +3,10 @@
  * enamelware. See DESIGN.md in this folder. The admin CSP allows only
  * same-origin files, so assets need `no-inline`.
  */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source('./');
+
 :root {
   color-scheme: light dark;
 
@@ -48,6 +52,26 @@
   }
 }
 
+/* The names shadcn components use, mapped to the tokens above. */
+@theme inline {
+  --color-background: var(--surface-1);
+  --color-foreground: var(--ink);
+  --color-card: var(--surface-1);
+  --color-popover: var(--surface-1);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--surface-2);
+  --color-secondary-foreground: var(--ink);
+  --color-muted-foreground: var(--ink-muted);
+  --color-accent: var(--surface-2);
+  --color-accent-foreground: var(--ink);
+  --color-destructive: var(--danger);
+  --color-border: var(--hairline);
+  --color-input: var(--hairline-strong);
+  --color-ring: var(--primary);
+  --radius-md: var(--radius);
+}
+
 @font-face {
   font-family: 'Figtree';
   font-style: normal;
@@ -57,425 +81,446 @@
     format('woff2');
 }
 
-* {
-  box-sizing: border-box;
-}
-[hidden] {
-  display: none !important;
-}
-html {
-  scrollbar-color: var(--hairline-strong) transparent;
-}
-body {
-  margin: 0;
-  min-height: 100vh;
-  background: var(--canvas);
-  color: var(--ink);
-  font:
-    1rem/1.5 'Figtree',
-    system-ui,
-    sans-serif;
-}
-::selection {
-  background: var(--primary);
-  color: var(--primary-foreground);
-}
-h1,
-h2,
-h3 {
-  margin: 0;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.018em;
-  text-wrap: balance;
-}
-h1 {
-  font-size: 1.875rem;
-}
-h1:focus {
-  outline: none;
-}
-h2 {
-  font-size: 1.3125rem;
-}
-p {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-a {
-  color: inherit;
-  text-underline-offset: 0.2em;
-}
-time {
-  font-variant-numeric: tabular-nums;
-}
-svg {
-  flex: none;
-}
-:focus-visible {
-  outline: 3px solid var(--primary);
-  outline-offset: 2px;
+/*
+ * Tailwind's preflight is left out, because it would reset the post content.
+ * shadcn components only need their form controls without browser styles.
+ */
+@layer base {
+  :where([data-slot], [data-slot] *):where(button, input, textarea) {
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+  }
+  :where([data-slot], [data-slot] *):where(button) {
+    cursor: pointer;
+  }
 }
 
-/* ---------- Buttons, fields, notices ---------- */
-
-button,
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  padding: 0 1.125rem;
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius);
-  background: var(--surface-1);
-  color: var(--ink);
-  font: inherit;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background-color var(--ease),
-    border-color var(--ease);
-}
-button:hover,
-.btn:hover {
-  background: var(--surface-2);
-}
-button:active,
-.btn:active {
-  background: var(--hairline);
-}
-.btn-primary {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: var(--primary-foreground);
-}
-.btn-primary:hover,
-.btn-primary:active {
-  border-color: var(--primary-hover);
-  background: var(--primary-hover);
-}
-.btn-quiet {
-  border-color: transparent;
-  background: transparent;
-}
-.btn-danger {
-  border-color: var(--danger);
-  color: var(--danger);
-}
-button:disabled,
-button[aria-disabled='true'] {
-  opacity: 0.6;
-  cursor: wait;
-}
-
-.notice {
-  padding: 0.75rem 1rem;
-  border-radius: var(--radius);
-  background: var(--surface-2);
-}
-.notice-error {
-  background: color-mix(in srgb, var(--danger) 12%, var(--surface-1));
-  color: var(--danger);
-  font-weight: 500;
-}
-.muted {
-  color: var(--ink-muted);
-}
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-.skip-link {
-  position: fixed;
-  inset: 0.5rem auto auto 0.5rem;
-  z-index: 10;
-}
-.skip-link:not(:focus) {
-  transform: translateY(-200%);
-}
-
-/* ---------- Sign-in ---------- */
-
-.sign-in-page {
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-  background: var(--enamel) url('./speckle.svg?no-inline');
-}
-.sign-in-panel {
-  display: grid;
-  gap: 1rem;
-  width: min(100%, 26rem);
-  padding: clamp(1.5rem, 6vw, 2.5rem);
-  border-radius: var(--radius-panel);
-  background: var(--surface-1);
-}
-.sign-in-panel img {
-  border-radius: var(--radius);
-}
-.sign-in-panel .btn {
-  margin-top: 0.5rem;
-}
-
-/* ---------- Shell ---------- */
-
-.admin-page {
-  display: grid;
-  grid-template-columns: var(--rail-width) minmax(0, 1fr);
-}
-.admin-rail {
-  background: var(--enamel) url('./speckle.svg?no-inline');
-  color: var(--on-enamel);
-}
-.admin-rail-content {
-  position: sticky;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  height: 100vh;
-  height: 100dvh;
-  padding: 1.25rem 0.875rem 1rem;
-}
-.admin-rail :focus-visible {
-  outline-color: var(--on-enamel);
-}
-.admin-brand {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0 0.5rem;
-  font-weight: 700;
-}
-.admin-brand img {
-  border-radius: 0.5rem;
-}
-.admin-new-post {
-  border-color: var(--on-enamel);
-  background: var(--on-enamel);
-  color: var(--enamel);
-}
-.admin-new-post:hover {
-  background: #dff0e6;
-}
-.admin-nav {
-  display: grid;
-  gap: 0.25rem;
-}
-/* Solid behind the label, so the speckle never touches text. */
-.admin-rail-item {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-height: 2.875rem;
-  padding: 0 0.875rem;
-  border-radius: var(--radius);
-  background: var(--enamel);
-  font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color var(--ease);
-}
-.admin-rail-item:hover {
-  background: var(--enamel-hover);
-}
-.admin-rail-item[aria-current='page'] {
-  background: var(--on-enamel);
-  color: var(--enamel);
-}
-
-.admin-profile {
-  position: relative;
-  margin-top: auto;
-}
-.admin-profile summary {
-  gap: 0.625rem;
-  padding: 0 0.625rem;
-  list-style: none;
-}
-.admin-profile summary::-webkit-details-marker {
-  display: none;
-}
-.admin-profile summary svg {
-  margin-left: auto;
-}
-.admin-profile[open] summary svg {
-  transform: rotate(180deg);
-}
-.admin-avatar {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 50%;
-  background: var(--on-enamel);
-  color: var(--enamel);
-  font-size: 0.8125rem;
-  font-weight: 700;
-}
-.admin-owner {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.admin-profile-menu {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 0.5rem);
-  z-index: 5;
-  display: grid;
-  width: 100%;
-  min-width: 12.5rem;
-  padding: 0.375rem;
-  border-radius: var(--radius-panel);
-  background: var(--surface-1);
-  color: var(--ink);
-  box-shadow: 0 0.75rem 2rem rgb(5 25 18 / 28%);
-}
-.admin-profile-menu :is(.btn, button) {
-  width: 100%;
-  justify-content: flex-start;
-}
-.admin-profile-menu :focus-visible {
-  outline-color: var(--primary);
-  outline-offset: -2px;
-}
-.admin-profile-menu p {
-  padding: 0.5rem 1rem;
-  color: var(--danger);
-}
-.admin-menu-view-site {
-  display: none;
-}
-
-.admin-main {
-  width: 100%;
-  max-width: 78rem;
-  padding: 2.5rem clamp(1.25rem, 3.5vw, 3rem) 3.5rem;
-}
-.admin-page-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1rem;
-  margin-bottom: 1.5rem;
-}
-#session-unavailable p {
-  margin-bottom: 1rem;
-}
-
-@media (width < 48rem) {
-  .admin-page {
-    display: block;
-    padding-bottom: calc(var(--bar-height) + env(safe-area-inset-bottom));
+@layer components {
+  * {
+    box-sizing: border-box;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  html {
+    scrollbar-color: var(--hairline-strong) transparent;
+  }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--canvas);
+    color: var(--ink);
+    font:
+      1rem/1.5 'Figtree',
+      system-ui,
+      sans-serif;
+  }
+  ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  h1,
+  h2,
+  h3 {
+    margin: 0;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.018em;
+    text-wrap: balance;
   }
   h1 {
-    font-size: 1.625rem;
+    font-size: 1.875rem;
   }
-  .admin-main {
-    padding: 1.5rem 1rem 2rem;
+  h1:focus {
+    outline: none;
   }
-  .admin-rail {
-    position: fixed;
-    inset: auto 0 0;
-    z-index: 4;
-    min-height: calc(var(--bar-height) + env(safe-area-inset-bottom));
+  h2 {
+    font-size: 1.3125rem;
   }
-  .admin-rail-content {
-    position: static;
-    flex-direction: row;
-    align-items: center;
-    gap: 0.25rem;
-    height: var(--bar-height);
-    padding: 0 0.5rem;
+  p {
+    margin: 0;
+    overflow-wrap: anywhere;
   }
-  .admin-nav {
-    display: flex;
-    min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
+  a {
+    color: inherit;
+    text-underline-offset: 0.2em;
   }
-  .admin-nav :focus-visible {
-    outline-offset: -4px;
+  time {
+    font-variant-numeric: tabular-nums;
   }
-  .admin-new-post,
-  .admin-profile {
+  svg {
     flex: none;
   }
-  .admin-nav .admin-rail-item {
-    padding: 0 0.75rem;
+  :focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
   }
-  .admin-brand,
-  .admin-nav svg,
-  .admin-view-site,
-  .admin-owner,
-  .admin-profile summary svg {
-    display: none;
+
+  /* ---------- Buttons, fields, notices ---------- */
+
+  button:where(:not([data-slot], [data-slot] *)),
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 1.125rem;
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius);
+    background: var(--surface-1);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color var(--ease),
+      border-color var(--ease);
+  }
+  button:where(:not([data-slot], [data-slot] *)):hover,
+  .btn:hover {
+    background: var(--surface-2);
+  }
+  button:where(:not([data-slot], [data-slot] *)):active,
+  .btn:active {
+    background: var(--hairline);
+  }
+  .btn-primary {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  .btn-primary:hover,
+  .btn-primary:active {
+    border-color: var(--primary-hover);
+    background: var(--primary-hover);
+  }
+  .btn-quiet {
+    border-color: transparent;
+    background: transparent;
+  }
+  .btn-danger {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+  button:disabled,
+  button[aria-disabled='true'] {
+    opacity: 0.6;
+    cursor: wait;
+  }
+
+  .notice {
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius);
+    background: var(--surface-2);
+  }
+  .notice-error {
+    background: color-mix(in srgb, var(--danger) 12%, var(--surface-1));
+    color: var(--danger);
+    font-weight: 500;
+  }
+  .muted {
+    color: var(--ink-muted);
+  }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .skip-link {
+    position: fixed;
+    inset: 0.5rem auto auto 0.5rem;
+    z-index: 10;
+  }
+  .skip-link:not(:focus) {
+    transform: translateY(-200%);
+  }
+
+  /* ---------- Sign-in ---------- */
+
+  .sign-in-page {
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    background: var(--enamel) url('./speckle.svg?no-inline');
+  }
+  .sign-in-panel {
+    display: grid;
+    gap: 1rem;
+    width: min(100%, 26rem);
+    padding: clamp(1.5rem, 6vw, 2.5rem);
+    border-radius: var(--radius-panel);
+    background: var(--surface-1);
+  }
+  .sign-in-panel img {
+    border-radius: var(--radius);
+  }
+  .sign-in-panel .btn {
+    margin-top: 0.5rem;
+  }
+
+  /* ---------- Shell ---------- */
+
+  .admin-page {
+    display: grid;
+    grid-template-columns: var(--rail-width) minmax(0, 1fr);
+  }
+  .admin-rail {
+    background: var(--enamel) url('./speckle.svg?no-inline');
+    color: var(--on-enamel);
+  }
+  .admin-rail-content {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    height: 100vh;
+    height: 100dvh;
+    padding: 1.25rem 0.875rem 1rem;
+  }
+  .admin-rail :focus-visible {
+    outline-color: var(--on-enamel);
+  }
+  .admin-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0 0.5rem;
+    font-weight: 700;
+  }
+  .admin-brand img {
+    border-radius: 0.5rem;
   }
   .admin-new-post {
-    order: 1;
-    margin-left: auto;
-    padding: 0 0.875rem;
+    border-color: var(--on-enamel);
+    background: var(--on-enamel);
+    color: var(--enamel);
   }
+  .admin-new-post:hover {
+    background: #dff0e6;
+  }
+  .admin-nav {
+    display: grid;
+    gap: 0.25rem;
+  }
+  /* Solid behind the label, so the speckle never touches text. */
+  .admin-rail-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.875rem;
+    padding: 0 0.875rem;
+    border-radius: var(--radius);
+    background: var(--enamel);
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color var(--ease);
+  }
+  .admin-rail-item:hover {
+    background: var(--enamel-hover);
+  }
+  .admin-rail-item[aria-current='page'] {
+    background: var(--on-enamel);
+    color: var(--enamel);
+  }
+
   .admin-profile {
-    order: 2;
-    margin: 0;
+    position: relative;
+    margin-top: auto;
   }
   .admin-profile summary {
-    padding: 0 0.4375rem;
+    gap: 0.625rem;
+    padding: 0 0.625rem;
+    list-style: none;
+  }
+  .admin-profile summary::-webkit-details-marker {
+    display: none;
+  }
+  .admin-profile summary svg {
+    margin-left: auto;
+  }
+  .admin-profile[open] summary svg {
+    transform: rotate(180deg);
+  }
+  .admin-avatar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--on-enamel);
+    color: var(--enamel);
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+  .admin-owner {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .admin-profile-menu {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 0.5rem);
+    z-index: 5;
+    display: grid;
+    width: 100%;
+    min-width: 12.5rem;
+    padding: 0.375rem;
+    border-radius: var(--radius-panel);
+    background: var(--surface-1);
+    color: var(--ink);
+    box-shadow: 0 0.75rem 2rem rgb(5 25 18 / 28%);
+  }
+  .admin-profile-menu :is(.btn, button) {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .admin-profile-menu :focus-visible {
+    outline-color: var(--primary);
+    outline-offset: -2px;
+  }
+  .admin-profile-menu p {
+    padding: 0.5rem 1rem;
+    color: var(--danger);
   }
   .admin-menu-view-site {
+    display: none;
+  }
+
+  .admin-main {
+    width: 100%;
+    max-width: 78rem;
+    padding: 2.5rem clamp(1.25rem, 3.5vw, 3rem) 3.5rem;
+  }
+  .admin-page-header {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    margin-bottom: 1.5rem;
   }
-}
-@media (width < 24rem) {
-  .admin-new-post span {
-    position: absolute;
-    clip-path: inset(50%);
+  #session-unavailable p {
+    margin-bottom: 1rem;
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  * {
-    transition: none !important;
+  @media (width < 48rem) {
+    .admin-page {
+      display: block;
+      padding-bottom: calc(var(--bar-height) + env(safe-area-inset-bottom));
+    }
+    h1 {
+      font-size: 1.625rem;
+    }
+    .admin-main {
+      padding: 1.5rem 1rem 2rem;
+    }
+    .admin-rail {
+      position: fixed;
+      inset: auto 0 0;
+      z-index: 4;
+      min-height: calc(var(--bar-height) + env(safe-area-inset-bottom));
+    }
+    .admin-rail-content {
+      position: static;
+      flex-direction: row;
+      align-items: center;
+      gap: 0.25rem;
+      height: var(--bar-height);
+      padding: 0 0.5rem;
+    }
+    .admin-nav {
+      display: flex;
+      min-width: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .admin-nav :focus-visible {
+      outline-offset: -4px;
+    }
+    .admin-new-post,
+    .admin-profile {
+      flex: none;
+    }
+    .admin-nav .admin-rail-item {
+      padding: 0 0.75rem;
+    }
+    .admin-brand,
+    .admin-nav svg,
+    .admin-view-site,
+    .admin-owner,
+    .admin-profile summary svg {
+      display: none;
+    }
+    .admin-new-post {
+      order: 1;
+      margin-left: auto;
+      padding: 0 0.875rem;
+    }
+    .admin-profile {
+      order: 2;
+      margin: 0;
+    }
+    .admin-profile summary {
+      padding: 0 0.4375rem;
+    }
+    .admin-menu-view-site {
+      display: flex;
+    }
   }
-}
+  @media (width < 24rem) {
+    .admin-new-post span {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+  }
 
-/* ---------- Post status plates ---------- */
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition: none !important;
+    }
+  }
 
-/*
- * A small enamel plate per status. Each differs by shape, not only colour,
- * and always sits next to the status name.
- */
-.plate {
-  flex: none;
-  width: 1.25rem;
-  height: 1.25rem;
-  border: 3px solid var(--live);
-  border-radius: 50%;
-}
-.plate[data-status='draft'] {
-  border-style: dashed;
-  border-width: 2.5px;
-}
-.plate[data-status='scheduled'] {
-  border-color: var(--primary);
-  background: linear-gradient(90deg, var(--primary) 50%, transparent 50%);
-}
-.plate[data-status='published'] {
-  background: var(--live);
-  box-shadow: inset 0 0 0 2.5px var(--surface-1);
-}
-.plate[data-status='archived'] {
-  border-color: var(--hairline-strong);
+  /* ---------- Post status plates ---------- */
+
+  /*
+   * A small enamel plate per status. Each differs by shape, not only colour,
+   * and always sits next to the status name.
+   */
+  .plate {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 3px solid var(--live);
+    border-radius: 50%;
+  }
+  .plate[data-status='draft'] {
+    border-style: dashed;
+    border-width: 2.5px;
+  }
+  .plate[data-status='scheduled'] {
+    border-color: var(--primary);
+    background: linear-gradient(90deg, var(--primary) 50%, transparent 50%);
+  }
+  .plate[data-status='published'] {
+    background: var(--live);
+    box-shadow: inset 0 0 0 2.5px var(--surface-1);
+  }
+  .plate[data-status='archived'] {
+    border-color: var(--hairline-strong);
+  }
 }
