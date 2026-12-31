@@ -1,0 +1,338 @@
+@import '@fontsource-variable/pixelify-sans/wght.css';
+@import '@fontsource-variable/figtree/wght.css';
+
+/*
+ * Sawah: East Java paddy fields in pixel art. Day is the light mode and night
+ * is the dark one. See DESIGN.md.
+ *
+ * --px is the size of one art pixel. Scenes, sprites, frames, and shadows are
+ * all multiples of it, so the page keeps one pixel grid. Pixelify Sans is drawn
+ * on a grid of 0.09em, so the --type sizes put its pixels on that grid too.
+ */
+:root {
+  color-scheme: light;
+  --px: 2px;
+
+  --paper: #f4f3e1;
+  --field: #e4ead2;
+  --ink: #12302e;
+  --ink-muted: #3f5a55;
+  --edge: #12302e;
+  --rule: #bfcbad;
+  --link: #1f6b4a;
+  --action: #1f6b4a;
+  --action-lit: #27805a;
+  --action-low: #124330;
+  --on-action: #f4f3e1;
+  --lamp: #ffc65c;
+  --roof: #a83e26;
+  --sky: #cdf5de;
+  --night: #06262e;
+
+  --font: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-pixel: 'Pixelify Sans Variable', ui-monospace, monospace;
+  --font-code: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --text-sm: 0.9375rem;
+  --text-base: 1.0625rem;
+  --text-lg: 1.25rem;
+  --type-label: 1.125rem;
+  --type-sm: 1.3889rem;
+  --type-md: 1.3889rem;
+  --type-lg: 2.7778rem;
+  --type-xl: 2.7778rem;
+
+  --gutter: clamp(1rem, 4.5vw, 4rem);
+  --section: clamp(4.5rem, 3rem + 6vw, 8rem);
+  /* The bar and the gap above it. */
+  --header: 4.75rem;
+
+  /* Games move in frames, so motion here is stepped. */
+  --quick: 120ms steps(2, jump-none);
+  --slow: 420ms steps(6, jump-none);
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --px: 3px;
+    --type-md: 2.0833rem;
+    --type-lg: 4.1667rem;
+    --type-xl: 6.25rem;
+    --header: 5.5rem;
+  }
+}
+
+/* A scene is 640 pixels wide, so wider windows need bigger pixels. */
+@media (min-width: 1921px) {
+  :root {
+    --px: 4px;
+  }
+}
+
+@media (min-width: 2561px) {
+  :root {
+    --px: 6px;
+  }
+}
+
+:root.night {
+  color-scheme: dark;
+  --paper: #06262e;
+  --field: #0c343d;
+  --ink: #f2efd8;
+  --ink-muted: #a9c4be;
+  --edge: #7fb0a6;
+  --rule: #24505a;
+  --link: #ffc65c;
+  --action: #ffc65c;
+  --action-lit: #ffd88b;
+  --action-low: #b47a22;
+  --on-action: #12302e;
+  --roof: #ff9a7a;
+  --sky: #02222f;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+}
+
+html {
+  background: var(--paper);
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--header) + 1rem);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100svh;
+  overflow-x: clip;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--text-base);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus, var(--ink));
+  outline-offset: calc(var(--px) + 3px);
+}
+
+::selection {
+  background: var(--lamp);
+  color: #12302e;
+}
+
+.wrap {
+  width: 100%;
+  max-width: 82rem;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.section {
+  padding-block: var(--section);
+}
+
+.pixel-type {
+  font-family: var(--font-pixel);
+  font-weight: 500;
+}
+
+.section-title {
+  margin-bottom: clamp(2rem, 1.25rem + 2.5vw, 3.5rem);
+  font-family: var(--font-pixel);
+  font-size: var(--type-lg);
+  font-weight: 600;
+  line-height: 1;
+}
+
+/*
+ * The frame: four shadows leave the corner pixel out. Unlike a clipped box, it
+ * lets focus rings show.
+ */
+.frame {
+  margin: var(--px);
+  background: var(--fill, var(--paper));
+  box-shadow:
+    0 calc(var(--px) * -1) var(--edge),
+    0 var(--px) var(--edge),
+    calc(var(--px) * -1) 0 var(--edge),
+    var(--px) 0 var(--edge);
+}
+
+.button {
+  --low: var(--action-low);
+
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  margin: var(--px);
+  padding: 0.5rem 1.25rem calc(0.5rem + var(--px));
+  background: var(--action);
+  box-shadow:
+    inset 0 calc(var(--px) * -1) var(--low),
+    0 calc(var(--px) * -1) var(--edge),
+    0 var(--px) var(--edge),
+    calc(var(--px) * -1) 0 var(--edge),
+    var(--px) 0 var(--edge);
+  color: var(--on-action);
+  font-family: var(--font-pixel);
+  font-size: var(--type-sm);
+  font-weight: 500;
+  line-height: 1.1;
+  text-decoration: none;
+  transition: background-color var(--quick);
+}
+
+.button:hover {
+  background: var(--action-lit);
+}
+
+/* Pressed: the lower edge moves to the top, as if the key went down. */
+.button:active {
+  padding-block: calc(0.5rem + var(--px)) 0.5rem;
+  box-shadow:
+    inset 0 var(--px) var(--low),
+    0 calc(var(--px) * -1) var(--edge),
+    0 var(--px) var(--edge),
+    calc(var(--px) * -1) 0 var(--edge),
+    var(--px) 0 var(--edge);
+}
+
+.button.quiet {
+  --low: var(--rule);
+
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.button.quiet:hover {
+  background: var(--field);
+}
+
+.text-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--link);
+  font-weight: 700;
+}
+
+.text-link svg {
+  transition: translate var(--quick);
+}
+
+.text-link:hover svg {
+  translate: var(--px) calc(var(--px) * -1);
+}
+
+/* Pixel art: the image's own pixels times --px, never smoothed. */
+.art {
+  image-rendering: pixelated;
+}
+
+.visually-hidden {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Entrances. motion/reveal.ts sets the two states below the first window. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-reveal][data-wait] {
+    opacity: 0;
+  }
+
+  [data-reveal][data-in] {
+    animation: arrive 360ms calc(var(--i, 0) * 80ms) steps(4, jump-none)
+      backwards;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 calc(var(--px) * 6);
+  }
+}
+
+/* Night falls in a few steps, like a palette fade on a console. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 500ms;
+  animation-timing-function: steps(6, jump-none);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after,
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
