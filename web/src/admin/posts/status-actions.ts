@@ -1,10 +1,12 @@
 import { adminFetch, byId } from '../admin-shell'
+import type { MountedDateTimePicker } from './date-time-picker'
 import {
   errorMessage,
   formatDateTime,
   type AdminPost,
   type PostStatus,
 } from './post-types'
+import { nextHour } from './schedule-time'
 
 export interface StatusActionHost {
   /** The saved post, or undefined before the first save. */
@@ -50,18 +52,12 @@ function actionFor(from: PostStatus, to: PostStatus): Action {
   }
 }
 
-/** `datetime-local` value for a date, in the browser's time zone. */
-function localInputValue(date: Date) {
-  const offset = date.getTimezoneOffset() * 60_000
-  return new Date(date.getTime() - offset).toISOString().slice(0, 16)
-}
-
 export function mountStatusActions(host: StatusActionHost) {
   const container = byId('post-status-actions')
   const save = byId<HTMLButtonElement>('post-save')
   const notice = byId('post-action-notice')
   const scheduleForm = byId('schedule-form')
-  const scheduleAt = byId<HTMLInputElement>('schedule-at')
+  const schedulePicker = byId('schedule-picker')
   const scheduleZone = byId('schedule-zone')
   const scheduleError = byId('schedule-error')
   const scheduleConfirm = byId<HTMLButtonElement>('schedule-confirm')
@@ -72,6 +68,7 @@ export function mountStatusActions(host: StatusActionHost) {
   const deleteConfirm = byId<HTMLButtonElement>('delete-confirm')
   const deleteCancel = byId<HTMLButtonElement>('delete-cancel')
   let scheduleTrigger: HTMLButtonElement | undefined
+  let picker: MountedDateTimePicker | undefined
 
   scheduleZone.textContent = `Your time zone: ${Intl.DateTimeFormat().resolvedOptions().timeZone}.`
 
@@ -114,23 +111,45 @@ export function mountStatusActions(host: StatusActionHost) {
     scheduleTrigger?.setAttribute('aria-expanded', 'false')
   }
 
-  function openSchedule(trigger: HTMLButtonElement) {
+  /** React and the calendar load only for someone who is about to schedule. */
+  const loadPicker = () => import('./date-time-picker')
+
+  function showScheduleError(message: string) {
+    scheduleError.textContent = message
+    scheduleError.hidden = false
+  }
+
+  async function openSchedule(trigger: HTMLButtonElement) {
     scheduleTrigger = trigger
-    const soon = new Date(Date.now() + 60 * 60_000)
-    soon.setMinutes(0, 0, 0)
-    scheduleAt.min = localInputValue(new Date())
-    scheduleAt.value ||= localInputValue(soon)
     scheduleForm.hidden = false
     trigger.setAttribute('aria-expanded', 'true')
-    scheduleAt.focus()
+    if (picker) picker.refresh()
+    else {
+      scheduleConfirm.disabled = true
+      try {
+        const { mountDateTimePicker } = await loadPicker()
+        picker ??= mountDateTimePicker(schedulePicker, {
+          initial: nextHour(),
+          describedBy: 'schedule-zone schedule-error',
+          onEdit: () => (scheduleError.hidden = true),
+        })
+      } catch {
+        showScheduleError('Could not load the calendar. Reload the page and try again.')
+        return
+      } finally {
+        scheduleConfirm.disabled = !picker
+      }
+    }
+    // It may have been closed while the calendar loaded.
+    if (!scheduleForm.hidden) picker.focusDay()
   }
 
   scheduleConfirm.addEventListener('click', () => {
-    const when = scheduleAt.value ? new Date(scheduleAt.value) : undefined
-    if (!when || Number.isNaN(when.getTime()) || when.getTime() <= Date.now()) {
-      scheduleError.textContent = 'Choose a publish time in the future.'
-      scheduleError.hidden = false
-      scheduleAt.focus()
+    if (!picker) return
+    const when = picker.value()
+    if (!when || when.getTime() <= Date.now()) {
+      showScheduleError('Choose a publish time in the future.')
+      picker.showInvalid()
       return
     }
     scheduleError.hidden = true
@@ -144,7 +163,7 @@ export function mountStatusActions(host: StatusActionHost) {
   scheduleForm.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') cancelSchedule()
     // Enter would otherwise submit the post form and save instead.
-    if (event.key === 'Enter' && event.target === scheduleAt) {
+    if (event.key === 'Enter' && event.target instanceof HTMLInputElement) {
       event.preventDefault()
       scheduleConfirm.click()
     }
@@ -205,8 +224,17 @@ export function mountStatusActions(host: StatusActionHost) {
         const { label } = actionFor(status, to)
         if (to === 'scheduled') {
           const trigger = button(label, () =>
-            scheduleForm.hidden ? openSchedule(trigger) : cancelSchedule(),
+            scheduleForm.hidden ? void openSchedule(trigger) : cancelSchedule(),
           )
+          // Start loading on intent, so the calendar is there on click. A
+          // failure is reported when the panel opens.
+          for (const intent of ['pointerenter', 'focus']) {
+            trigger.addEventListener(
+              intent,
+              () => void loadPicker().catch(() => undefined),
+              { once: true },
+            )
+          }
           trigger.setAttribute('aria-expanded', 'false')
           trigger.setAttribute('aria-controls', scheduleForm.id)
           return trigger

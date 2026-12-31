@@ -95,12 +95,8 @@ const toolbarGroups = [
       </div>
 
       <div id="schedule-form" class="post-schedule" role="group" aria-labelledby="schedule-label" hidden>
-        <label id="schedule-label" for="schedule-at">Publish at</label>
-        <input
-          id="schedule-at"
-          type="datetime-local"
-          aria-describedby="schedule-zone schedule-error"
-        />
+        <p id="schedule-label" class="visually-hidden">Publish at</p>
+        <div id="schedule-picker" class="post-schedule-picker"></div>
         <p id="schedule-zone" class="post-hint"></p>
         <p id="schedule-error" class="post-error" role="alert" hidden></p>
         <div class="post-schedule-actions">
