@@ -1,0 +1,256 @@
+---
+import Fireflies from '../Fireflies.astro'
+import Icon from '../Icon.astro'
+import { createSitePublishing } from '@/lib/site-publishing'
+import { jobTitle, shortName } from '@/lib/site'
+
+const { assets } = createSitePublishing()
+---
+
+<section class="hero scene" aria-labelledby="hero-title">
+  <div class="sky" aria-hidden="true">
+    <div class="flock"><i></i><i></i><i></i></div>
+  </div>
+  <div class="glow"><Fireflies /></div>
+
+  <div class="wrap copy">
+    <h1 id="hero-title" class="pixel-type">Hi, I’m {shortName}.</h1>
+    <p class="intro">
+      {jobTitle}. I build web products and keep them running in production.
+    </p>
+    <p class="actions">
+      <a class="button" href="#work">
+        See my work <Icon name="arrow-down" />
+      </a>
+      <a
+        class="button quiet"
+        href={assets.resume}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Read my resume
+        <span class="visually-hidden"> (PDF, opens in a new tab)</span>
+      </a>
+    </p>
+  </div>
+
+  <div class="path" data-walker>
+    <span class="marker" data-marker aria-hidden="true" hidden>
+      <Icon name="arrow-down" />
+    </span>
+    <div class="actor" data-actor>
+      <p class="bubble frame" data-bubble aria-hidden="true">Hi there!</p>
+      <button
+        class="rifki"
+        type="button"
+        data-rifki
+        aria-label={`Say hi to ${shortName}. The left and right arrow keys walk along the path.`}
+      >
+        <span class="sprite"></span>
+      </button>
+    </div>
+    <p class="visually-hidden" role="status" data-status></p>
+  </div>
+</section>
+
+<style>
+  .hero {
+    --path: calc(var(--px) * 24);
+
+    position: relative;
+    display: flex;
+    min-height: max(100svh, 41rem);
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .copy {
+    position: relative;
+    z-index: 1;
+    padding-top: calc(var(--header) + clamp(1.5rem, 8svh, 5.5rem));
+    text-align: center;
+  }
+
+  h1 {
+    font-size: var(--type-xl);
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  .intro {
+    max-width: 30rem;
+    margin: 1.25rem auto 1.75rem;
+    font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem 0.75rem;
+  }
+
+  /* The clickable strip: the path, and the grass in front of it. */
+  .path {
+    position: relative;
+    height: calc(var(--px) * 104);
+    flex: none;
+    overflow-x: clip;
+    cursor: pointer;
+  }
+
+  .actor,
+  .marker {
+    position: absolute;
+    bottom: var(--path);
+    left: 50%;
+    translate: calc(-50% + var(--x, 0) * var(--px));
+  }
+
+  .actor {
+    display: grid;
+    width: calc(56 * var(--px));
+    justify-items: center;
+  }
+
+  .rifki {
+    position: relative;
+    display: block;
+  }
+
+  /* The frame is wider than the character, so the ring sits further in. */
+  .rifki:focus-visible {
+    outline-offset: calc(var(--px) * -5);
+  }
+
+  .rifki .sprite {
+    position: relative;
+    display: block;
+    scale: var(--face, 1) 1;
+  }
+
+  /* The shadow, two rows of pixels. */
+  .rifki::before {
+    position: absolute;
+    bottom: calc(var(--px) * 3);
+    left: calc(var(--px) * 13);
+    width: calc(var(--px) * 30);
+    height: calc(var(--px) * 2);
+    background: rgb(18 32 38 / 40%);
+    box-shadow: 0 var(--px) 0 calc(var(--px) * -1) rgb(18 32 38 / 40%);
+    content: '';
+  }
+
+  .bubble {
+    position: absolute;
+    bottom: calc(100% + var(--px) * 3);
+    width: max-content;
+    max-width: min(17rem, 80vw);
+    padding: 0.5rem 0.875rem;
+    font-family: var(--font-pixel);
+    font-size: var(--type-label);
+    font-weight: 500;
+    line-height: 1.25;
+    text-align: center;
+    text-wrap: balance;
+    translate: var(--shift, 0);
+  }
+
+  .bubble::after {
+    position: absolute;
+    top: 100%;
+    left: calc(50% - var(--shift, 0px) - var(--px));
+    width: calc(var(--px) * 3);
+    height: calc(var(--px) * 2);
+    background: var(--edge);
+    content: '';
+  }
+
+  .marker {
+    bottom: calc(var(--path) + var(--px) * 8);
+    color: var(--ink);
+    animation: hop 500ms steps(2, jump-none) infinite alternate;
+  }
+
+  @keyframes hop {
+    to {
+      margin-bottom: calc(var(--px) * 3);
+    }
+  }
+
+  .glow {
+    position: absolute;
+    display: none;
+    inset: 45% 0 8%;
+  }
+
+  :global(.night) .glow {
+    display: block;
+  }
+
+  .sky {
+    position: absolute;
+    overflow: hidden;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  :global(.night) .sky {
+    display: none;
+  }
+
+  .flock {
+    position: absolute;
+    top: 38%;
+    left: calc(var(--px) * -60);
+    animation: cross 46s 3s steps(460) infinite;
+  }
+
+  .flock i {
+    position: absolute;
+    width: calc(var(--px) * 16);
+    height: calc(var(--px) * 10);
+    background: var(--egret) 0 0 / auto 100% no-repeat;
+    animation: flap 700ms steps(2) infinite;
+  }
+
+  .flock i:nth-child(2) {
+    top: calc(var(--px) * 9);
+    left: calc(var(--px) * -20);
+    animation-delay: -250ms;
+  }
+
+  .flock i:nth-child(3) {
+    top: calc(var(--px) * -6);
+    left: calc(var(--px) * -27);
+    animation-delay: -480ms;
+  }
+
+  @keyframes cross {
+    60%,
+    to {
+      translate: calc(100vw + var(--px) * 120) calc(var(--px) * -26);
+    }
+  }
+
+  @keyframes flap {
+    to {
+      background-position-x: calc(var(--px) * -32);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sky {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  import { mountWalker } from '../../motion/walker'
+
+  const stage = document.querySelector<HTMLElement>('[data-walker]')
+  if (stage) mountWalker(stage)
+</script>

@@ -1,0 +1,103 @@
+# Design System: Sawah
+
+This document describes the `sawah` site theme. [DESIGN.md](../../../../DESIGN.md)
+covers the `terminal` theme and the admin.
+
+**Idea:** a _sawah_ is a flooded rice paddy. The portfolio opens and closes in
+the fields of East Java, drawn like a 16-bit game with a small blocky Rifki who
+walks where you point. Light mode is the field in the morning; dark mode is the
+same field at night. Between the two scenes the page is quiet and quick to scan.
+
+## Rules
+
+- **Play at the edges, read in the middle.** The hero and the contact scene are
+  the game. Work, experience, and skills use plain layouts with pixel details.
+- **One pixel grid.** `--px` is one art pixel. Frames, shadows, sprites, scenes,
+  and offsets inside the art are whole multiples of it. Never scale art to any
+  other size.
+- **Pixel type is for display.** Headings, labels, and buttons only. Sentences,
+  dates, and figures use Figtree.
+- **Rice is progress.** It grows from seedling to harvest in Experience, and by
+  day in the GitHub field. Gold means ripe: the current role, the busiest days.
+- **The character only says true things.** `LINES` in `motion/walker.ts` restate
+  facts from the site's data.
+
+## Color
+
+Tokens live in `styles/theme.css`, each with a day and a night value. The class
+`at-night` uses the night values in both modes: the contact scene, the footer,
+and the 404 page.
+
+| Token | Day | Night | Use |
+| --- | --- | --- | --- |
+| `--paper`, `--field` | `#f4f3e1`, `#e4ead2` | `#06262e`, `#0c343d` | Page, alternate sections and tags |
+| `--ink`, `--ink-muted` | `#12302e`, `#3f5a55` | `#f2efd8`, `#a9c4be` | Text |
+| `--edge`, `--rule` | `#12302e`, `#bfcbad` | `#7fb0a6`, `#24505a` | Frames, dividers |
+| `--action`, `--link` | `#1f6b4a` | `#ffc65c` | Buttons, links; text on it is `--on-action` |
+| `--lamp` | `#ffc65c` | `#ffc65c` | Lamps and small lights |
+| `--sky` | `#cef5db` | `#002837` | Above a scene |
+
+A visitor's system setting picks day or night until they use the switch, which
+saves the choice under the `theme` key.
+
+## Type
+
+- **Pixelify Sans** is drawn on a grid of 0.09em. The `--type-*` sizes put its
+  pixels on the page's grid, so pick one of them rather than a new size.
+- **Sawah Pixel** holds two glyphs. In Pixelify Sans the B and the 5 read as an
+  8, so `art/type.py` redraws them, and `--font-pixel` puts them first. Both
+  fonts use the SIL Open Font License 1.1.
+- **Figtree** sets everything people read.
+
+## Components
+
+- **Frame** (`.frame`): four shadows that leave the corner pixel out. It does not
+  clip, so focus rings stay visible. Set `--fill` for another background.
+- **Button** (`.button`, `.quiet`): the lower edge is a darker row of pixels, and
+  it moves to the top while pressed.
+- **Scene** (`.scene`): a 640 by 360 picture standing on its lower edge. The flat
+  `--sky` fills the space above it.
+- **Sprite** (`.sprite`): one 56 by 64 frame, picked with `--frame`.
+- **Computer** (`components/Computer.astro`): an 80s desktop machine with the
+  project's screenshot on its monitor. The large ones add a keyboard and the
+  site's address. The monitor and the case stretch in the middle only, so their
+  pixels stay square. Screenshots stay sharp; they are the evidence. A project
+  without one shows its name at a prompt.
+
+## Motion
+
+Motion is stepped, like frames in a game (`--quick`, `reveal.ts`). The character
+walks on click or with the arrow keys. Egrets cross the day sky and fireflies
+drift at night. Reduced motion stops the animations and takes the character to
+the chosen place at once. Without JavaScript the page is complete and the
+character stands still.
+
+## Add a project
+
+Add it to `web/src/data/projects.ts`. `data/projects.ts` in this theme picks the
+three large ones; every other project appears in "More work" on its own.
+
+## Art
+
+Everything in `assets/` can be made again from `art/`. Each script says what it
+needs in its first lines.
+
+- **Scenes:** two FLUX.2 pictures at 1536 by 864, snapped to 640 by 360 pixels by
+  `scenes.py`.
+  - Day, seed 21: "16-bit pixel art video game background, wide landscape of the
+    East Java countryside in the morning: terraced green rice paddies filled with
+    water reflecting the sky on both sides, one twin-peaked blue-green volcano in
+    the far centre distance, coconut palms, banana trees, a small bamboo hut,
+    red-tiled roof farmhouses, pale mint and cream morning sky with soft low mist
+    and chunky clouds, very large empty sky in the upper half, flat wide grass
+    path across the foreground, crisp square pixels, limited palette, no text, no
+    people".
+  - Night, an edit of the day picture, seed 42: "Repaint this exact same pixel art
+    scene at night: deep blue-teal starry sky with a small moon in the upper left,
+    warm yellow lamp light glowing in the windows of the farmhouses, moonlight on
+    the paddy water. The bare dirt path across the foreground stays a dry dirt
+    path with grass on both sides, lit softly by moonlight. Keep every shape,
+    position and the framing identical. Crisp square pixels, no text, no people".
+- **Character:** `character.py` builds it from voxels in Blender and renders each
+  frame, then `pack.py` cleans the frames and packs a sheet per mode.
+- **Egrets, rice, and computers:** `props.py` draws them pixel by pixel.

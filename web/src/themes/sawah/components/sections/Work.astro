@@ -1,0 +1,161 @@
+---
+import Computer from '../Computer.astro'
+import Icon from '../Icon.astro'
+import ProjectLinks from '../ProjectLinks.astro'
+import Tags from '../Tags.astro'
+import { largeProjects, otherProjects } from '../../data/projects'
+---
+
+<section id="work" class="section wrap" aria-labelledby="work-title">
+  <h2 id="work-title" class="section-title">Work I’m proud of</h2>
+
+  <ul class="large">
+    {
+      largeProjects.map((project) => (
+        <li data-reveal>
+          <Computer project={project} large />
+          <div class="text">
+            <h3 class="pixel-type">{project.name}</h3>
+            <p>{project.description}</p>
+            <Tags tags={project.tags} />
+            <ProjectLinks project={project} />
+          </div>
+        </li>
+      ))
+    }
+  </ul>
+
+  <h3 id="more-title" class="pixel-type more-title">More work</h3>
+  <ul class="more" aria-labelledby="more-title">
+    {
+      otherProjects.map((project, index) => (
+        <li data-reveal style={`--i: ${index % 4}`}>
+          <Computer project={project} />
+          <h4 class="pixel-type">{project.name}</h4>
+          <p class="stack">{project.tags?.join(', ')}</p>
+          <ProjectLinks project={project} />
+          <details>
+            <summary>
+              About <span class="visually-hidden">{project.name}</span>
+              <Icon name="plus" size={12} />
+            </summary>
+            <p>{project.description}</p>
+          </details>
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<style>
+  .large {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(3rem, 6vw, 5rem) clamp(1.5rem, 4vw, 3.5rem);
+  }
+
+  .large > li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 1.5rem;
+  }
+
+  .text {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: 1rem;
+  }
+
+  .text > p {
+    max-width: 62ch;
+  }
+
+  .large h3 {
+    font-size: var(--type-md);
+    font-weight: 600;
+  }
+
+  .more-title {
+    margin-block: clamp(4rem, 7vw, 6rem) 1.25rem;
+    font-size: var(--type-md);
+    font-weight: 600;
+  }
+
+  .more {
+    display: grid;
+    gap: clamp(2.5rem, 4vw, 3.5rem) clamp(1.25rem, 2.5vw, 2rem);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  h4 {
+    margin-top: 1.25rem;
+    font-size: var(--type-sm);
+    font-weight: 600;
+  }
+
+  .stack {
+    margin-block: 0.25rem;
+    color: var(--ink-muted);
+    font-size: var(--text-sm);
+  }
+
+  summary {
+    display: flex;
+    width: fit-content;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    font-weight: 700;
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary :global(svg) {
+    transition: rotate var(--quick);
+  }
+
+  [open] summary :global(svg) {
+    rotate: 45deg;
+  }
+
+  details p {
+    padding-bottom: 0.5rem;
+    font-size: var(--text-sm);
+  }
+
+  @media (min-width: 40rem) {
+    .more {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 72rem) {
+    .more {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 56rem) {
+    .large {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* The first one takes the full row, window and text side by side. */
+    .large > li:first-child {
+      align-items: center;
+      gap: clamp(2rem, 4vw, 3.5rem);
+      grid-column: 1 / -1;
+      grid-template-columns: 7fr 5fr;
+    }
+
+    .large > li:first-child h3 {
+      font-size: var(--type-lg);
+    }
+  }
+</style>

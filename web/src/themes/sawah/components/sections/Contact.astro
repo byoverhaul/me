@@ -1,0 +1,135 @@
+---
+import Fireflies from '../Fireflies.astro'
+import Footer from '../Footer.astro'
+import Icon from '../Icon.astro'
+import { shortName, socialLinks } from '@/lib/site'
+
+const address = socialLinks.email.replace('mailto:', '')
+---
+
+<div class="scene at-night">
+  <div class="glow"><Fireflies count={18} /></div>
+  <section id="contact" class="wrap" aria-labelledby="contact-title">
+    <h2 id="contact-title" class="pixel-type">Say hi.</h2>
+    <p>
+      I’m open to new roles and collaborations. If you have a position, a
+      project, or a question, send me an email.
+    </p>
+    <div class="actions">
+      <a class="button" href={socialLinks.email}>Email {shortName}</a>
+      <button class="button quiet" type="button" data-copy={address} hidden>
+        <span class="idle"><Icon name="copy" /></span>
+        <span class="done"><Icon name="check" /></span>
+        <span data-copy-label>Copy the address</span>
+      </button>
+    </div>
+    <p class="visually-hidden" role="status" data-copy-status></p>
+  </section>
+  <div class="ground">
+    <span class="sprite" aria-hidden="true"></span>
+    <Footer bare />
+  </div>
+</div>
+
+<style>
+  .scene {
+    position: relative;
+    display: flex;
+    min-height: max(100svh, 44rem);
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  section {
+    position: relative;
+    padding-top: clamp(5rem, 14svh, 9rem);
+    text-align: center;
+  }
+
+  h2 {
+    font-size: var(--type-xl);
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  h2 + p {
+    max-width: 32rem;
+    margin: 1.25rem auto 1.75rem;
+    font-size: var(--text-lg);
+    font-weight: 600;
+    line-height: 1.45;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem 0.75rem;
+  }
+
+  .done,
+  [data-copied] .idle {
+    display: none;
+  }
+
+  [data-copied] .done {
+    display: block;
+  }
+
+  .glow {
+    position: absolute;
+    inset: 45% 0 8%;
+  }
+
+  .ground {
+    position: relative;
+    margin-top: 2rem;
+  }
+
+  /* Standing on the footer, waving at whoever made it this far. */
+  .sprite {
+    --frame: 11;
+
+    display: block;
+    margin: 0 auto calc(var(--px) * -4);
+    animation: wave 700ms steps(1) infinite;
+  }
+
+  @keyframes wave {
+    50% {
+      --frame: 12;
+    }
+  }
+</style>
+
+<script>
+  const button = document.querySelector<HTMLButtonElement>('[data-copy]')
+  const label = button?.querySelector<HTMLElement>('[data-copy-label]')
+  const status = document.querySelector<HTMLElement>('[data-copy-status]')
+
+  // The clipboard needs a secure page; without it the email link remains.
+  if (button && label && status && navigator.clipboard) {
+    const idle = label.textContent ?? ''
+    const address = button.dataset.copy ?? ''
+    let timer = 0
+    button.hidden = false
+    button.addEventListener('click', async () => {
+      let result = 'Address copied'
+      try {
+        await navigator.clipboard.writeText(address)
+        button.dataset.copied = ''
+      } catch {
+        // Show the address, so it can still be selected or typed.
+        result = address
+      }
+      label.textContent = result
+      status.textContent = result
+      clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        label.textContent = idle
+        status.textContent = ''
+        delete button.dataset.copied
+      }, 4_000)
+    })
+  }
+</script>

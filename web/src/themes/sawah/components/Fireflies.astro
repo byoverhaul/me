@@ -1,0 +1,77 @@
+---
+interface Props {
+  count?: number
+}
+
+const { count = 14 } = Astro.props
+// The golden ratio spreads them evenly without looking like a grid.
+const flies = Array.from({ length: count }, (_, index) => ({
+  left: (index * 61.8 + 7) % 100,
+  top: (index * 38.2 + 12) % 100,
+  time: 5 + ((index * 7) % 5),
+  delay: -((index * 13) % 9),
+}))
+---
+
+<div class="fireflies" aria-hidden="true">
+  {
+    flies.map(({ left, top, time, delay }) => (
+      <i
+        style={`left: ${left.toFixed(1)}%; top: ${top.toFixed(1)}%; --time: ${time}s; --delay: ${delay}s`}
+      />
+    ))
+  }
+</div>
+
+<style>
+  .fireflies {
+    position: absolute;
+    overflow: hidden;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  i {
+    --glow: rgb(255 214 120 / 35%);
+
+    position: absolute;
+    width: var(--px);
+    height: var(--px);
+    background: #ffe9a8;
+    box-shadow:
+      0 var(--px) var(--glow),
+      0 calc(var(--px) * -1) var(--glow),
+      var(--px) 0 var(--glow),
+      calc(var(--px) * -1) 0 var(--glow);
+    animation:
+      drift calc(var(--time) * 2) var(--delay) steps(16) infinite alternate,
+      blink var(--time) var(--delay) steps(4) infinite;
+  }
+
+  @keyframes drift {
+    33% {
+      translate: calc(var(--px) * 12) calc(var(--px) * -8);
+    }
+
+    66% {
+      translate: calc(var(--px) * -6) calc(var(--px) * -14);
+    }
+
+    to {
+      translate: calc(var(--px) * 9) calc(var(--px) * 5);
+    }
+  }
+
+  @keyframes blink {
+    0%,
+    45%,
+    to {
+      opacity: 1;
+    }
+
+    65%,
+    80% {
+      opacity: 0.1;
+    }
+  }
+</style>

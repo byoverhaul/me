@@ -1,0 +1,57 @@
+const SKY = { day: '#cef5db', night: '#002837' }
+/** Longest wait for the other scene before switching anyway. */
+const PATIENCE = 1_200
+
+/** Fetches the other mode's art first, so night never falls on an empty field. */
+function ready(mode: keyof typeof SKY) {
+  const style = getComputedStyle(document.body)
+  const loaded = ['scene', 'rifki'].map((art) => {
+    const url = style
+      .getPropertyValue(`--${art}-${mode}`)
+      .match(/url\(["']?(.+?)["']?\)/)?.[1]
+    if (!url) return undefined
+    const image = new Image()
+    image.src = url
+    return image.decode().catch(() => undefined)
+  })
+  return Promise.race([
+    Promise.all(loaded),
+    new Promise((resolve) => setTimeout(resolve, PATIENCE)),
+  ])
+}
+
+/** The switch between the day (light) and night (dark) fields. */
+export function mountModeSwitch(button: HTMLButtonElement) {
+  const root = document.documentElement
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+  const color = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+
+  const sync = () => {
+    const night = root.classList.contains('night')
+    button.setAttribute('aria-checked', String(night))
+    if (color) color.content = night ? SKY.night : SKY.day
+  }
+
+  let switching = false
+  button.addEventListener('click', async () => {
+    if (switching) return
+    switching = true
+    const night = !root.classList.contains('night')
+    await ready(night ? 'night' : 'day')
+    const apply = () => {
+      root.classList.toggle('night', night)
+      sync()
+    }
+    if (reducedMotion.matches || !document.startViewTransition) apply()
+    else document.startViewTransition(apply)
+    try {
+      localStorage.setItem('theme', night ? 'dark' : 'light')
+    } catch {
+      // Storage can be blocked; the choice then lasts for this page.
+    }
+    switching = false
+  })
+
+  sync()
+  button.hidden = false
+}
