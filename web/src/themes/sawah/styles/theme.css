@@ -376,11 +376,14 @@ button {
   animation-play-state: paused !important;
 }
 
-/* Night falls in a few steps, like a palette fade on a console. */
+/*
+ * Night falls in a few steps, like a palette fade on a console. The page takes
+ * no clicks until it is over, so it stays short.
+ */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 500ms;
-  animation-timing-function: steps(6, jump-none);
+  animation-duration: 400ms;
+  animation-timing-function: steps(5, jump-start);
 }
 
 @media (prefers-reduced-motion: reduce) {
