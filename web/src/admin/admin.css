@@ -47,7 +47,15 @@
   --curve-in: cubic-bezier(0.4, 0, 1, 1);
   /* A spring with one small overshoot, for a state that just landed. */
   --curve-spring: linear(
-    0, 0.23 8%, 0.62 18%, 0.93 29%, 1.07 40%, 1.09 47%, 1.04 60%, 0.99 75%, 1
+    0,
+    0.23 8%,
+    0.62 18%,
+    0.93 29%,
+    1.07 40%,
+    1.09 47%,
+    1.04 60%,
+    0.99 75%,
+    1
   );
   --ease: 160ms var(--curve-out);
   /* How far things travel. Reduced motion sets these to rest, leaving fades. */

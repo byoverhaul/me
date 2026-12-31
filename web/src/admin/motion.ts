@@ -18,7 +18,10 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
  */
 export function animateList(list: HTMLElement, update: () => void) {
   const before = new Map(
-    [...list.children].map((child) => [child, child.getBoundingClientRect().top]),
+    [...list.children].map((child) => [
+      child,
+      child.getBoundingClientRect().top,
+    ]),
   )
   for (const child of before.keys()) {
     for (const animation of child.getAnimations()) animation.cancel()
@@ -39,7 +42,10 @@ export function animateList(list: HTMLElement, update: () => void) {
 
     if (from === undefined) {
       child.animate(
-        { opacity: [0, 1], translate: [reducedMotion.matches ? '0' : '0 0.75rem', '0'] },
+        {
+          opacity: [0, 1],
+          translate: [reducedMotion.matches ? '0' : '0 0.75rem', '0'],
+        },
         {
           duration: ENTER,
           delay: Math.min(entered++, MAX_STAGGERED) * STAGGER,

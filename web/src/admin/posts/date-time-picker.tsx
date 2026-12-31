@@ -24,7 +24,14 @@ interface Props extends State {
   onChange: (change: Partial<State>) => void
 }
 
-function DateTimePicker({ day, time, min, invalid, describedBy, onChange }: Props) {
+function DateTimePicker({
+  day,
+  time,
+  min,
+  invalid,
+  describedBy,
+  onChange,
+}: Props) {
   return (
     <>
       <Calendar
@@ -101,7 +108,9 @@ export function mountDateTimePicker(
     refresh: () => update({ min: new Date(), invalid: false }),
     focusDay() {
       container
-        .querySelector<HTMLElement>('[data-selected] button, [data-today] button')
+        .querySelector<HTMLElement>(
+          '[data-selected] button, [data-today] button',
+        )
         ?.focus()
     },
     showInvalid() {
