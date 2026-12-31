@@ -20,7 +20,7 @@ const links = [
 <footer class:list={[{ 'scene at-night': !bare }]}>
   <div class="wrap">
     <div class="row frame">
-      <p>© {year} {name}, {jobTitle}</p>
+      <p>© {year} {name}, <span>{jobTitle}</span></p>
       <ul>
         {
           links.map(({ href, label }) => (
@@ -54,6 +54,10 @@ const links = [
     gap: 0 2rem;
     padding: 0.5rem 1rem;
     font-size: var(--text-sm);
+  }
+
+  p span {
+    white-space: nowrap;
   }
 
   ul {
