@@ -33,7 +33,7 @@ const { assets } = publishing
     <link rel="icon" type="image/png" sizes="16x16" href={assets.favicon16} />
     <link rel="apple-touch-icon" sizes="180x180" href={assets.appleTouchIcon} />
     <link rel="manifest" href={assets.manifest} />
-    <meta name="theme-color" content="#cdf5de" />
+    <meta name="theme-color" content="#cef5db" />
     <meta name="generator" content={Astro.generator} />
     <title>{metadata.title}</title>
     <meta name="description" content={metadata.description} />
@@ -69,7 +69,7 @@ const { assets } = publishing
           : matchMedia('(prefers-color-scheme: dark)').matches
         if (!night) return
         document.documentElement.classList.add('night')
-        document.querySelector('meta[name="theme-color"]').content = '#02222f'
+        document.querySelector('meta[name="theme-color"]').content = '#002837'
       })()
     </script>
     <slot name="head" />
