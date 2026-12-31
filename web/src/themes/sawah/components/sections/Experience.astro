@@ -1,0 +1,111 @@
+---
+import roles from '@/data/experience'
+
+/** The sheet in art/props.py grows from seedling (0) to harvest (5). */
+const lastStage = 5
+/** The newest role is ripe; each older one is a stage younger. */
+const stage = (index: number) => Math.max(0, lastStage - index)
+---
+
+<section id="experience" class="section" aria-labelledby="experience-title">
+  <div class="wrap">
+    <h2 id="experience-title" class="section-title">Where I’ve worked</h2>
+    <ol>
+      {
+        roles.map((role, index) => (
+          <li data-reveal>
+            <span class="rice" style={`--stage: ${stage(index)}`} aria-hidden="true" />
+            <p class="dates pixel-type">
+              <span>{role.startDate}</span>{' '}
+              <span>to {role.endDate === 'Present' ? 'now' : role.endDate}</span>
+            </p>
+            <div class="text">
+              <h3 class="pixel-type">{role.company}</h3>
+              <p class="role">
+                {role.role}, {role.country}
+              </p>
+              <p class="what">{role.description}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>
+
+<style>
+  section {
+    background: var(--field);
+  }
+
+  ol {
+    display: grid;
+    gap: clamp(2.5rem, 4.5vw, 3.75rem);
+  }
+
+  li {
+    display: grid;
+    align-items: end;
+    gap: 1rem;
+    grid-template-columns: auto 1fr;
+  }
+
+  .rice {
+    width: calc(24 * var(--px));
+    height: calc(24 * var(--px));
+    background: var(--rice) calc(var(--stage) * -24 * var(--px)) 0 / auto 100%
+      no-repeat;
+    image-rendering: pixelated;
+  }
+
+  .dates {
+    font-size: var(--type-sm);
+    line-height: 1.25;
+  }
+
+  .dates span {
+    display: inline-block;
+  }
+
+  .text {
+    grid-column: 1 / -1;
+  }
+
+  h3 {
+    font-size: var(--type-md);
+    font-weight: 600;
+  }
+
+  .role {
+    margin-top: 0.5rem;
+    font-weight: 700;
+  }
+
+  .what {
+    max-width: 65ch;
+    margin-top: 0.75rem;
+    color: var(--ink-muted);
+  }
+
+  @media (min-width: 56rem) {
+    li {
+      align-items: start;
+      gap: 0 clamp(1.5rem, 3vw, 3rem);
+      grid-template-columns: auto 13rem 1fr;
+    }
+
+    /* Both columns of type start on the height of the plant's leaves. */
+    .dates,
+    .text {
+      padding-top: 0.25rem;
+    }
+
+    .dates span {
+      display: block;
+    }
+
+    .text {
+      grid-column: auto;
+    }
+  }
+</style>
