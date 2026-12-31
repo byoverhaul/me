@@ -1,93 +1,112 @@
 ---
-import { ShieldCheck } from 'lucide-react'
-import AdminIcon from './AdminIcon.astro'
+import { DEFAULT_SITE_THEME, SITE_THEMES } from '@/themes'
 import AdminWorkspace from './AdminWorkspace.astro'
-import { POST_STATUSES, STATUS_LABELS } from './posts/post-types'
+import { themePreview } from './appearance/previews'
+import stylesheet from './home.css?url'
+import { POST_STATUSES } from './posts/post-types'
+
+const filterLabels = {
+  draft: 'Drafts',
+  scheduled: 'Scheduled',
+  published: 'Published',
+  archived: 'Archived',
+}
+const filters = [
+  { value: '', label: 'All' },
+  ...POST_STATUSES.map((value) => ({ value, label: filterLabels[value] })),
+]
 ---
 
-<AdminWorkspace title="Dashboard" documentTitle="Portfolio admin">
+<AdminWorkspace
+  title="Your posts"
+  documentTitle="Portfolio admin"
+  stylesheet={stylesheet}
+>
   <Fragment slot="head">
     <script>
-      import './dashboard'
+      import './home'
     </script>
   </Fragment>
 
-  <section class="dashboard-posts" aria-labelledby="dashboard-posts-title">
-    <header class="dashboard-posts-header">
-      <h2 id="dashboard-posts-title" tabindex="-1">
-        Posts
-      </h2>
-      <a href="/admin/posts/">
-        All posts <span id="dashboard-post-total" hidden></span>
-      </a>
-    </header>
-
-    <p id="dashboard-posts-loading" role="status">
-      Loading posts…
-    </p>
-    <div id="dashboard-posts-error" hidden>
-      <p role="alert">Could not load posts.</p>
-      <button id="dashboard-posts-retry" type="button">
-        Try again
-      </button>
-    </div>
-
-    <div id="dashboard-posts-results" hidden>
-      <ul
-        class="dashboard-post-counts"
-        aria-label="Post counts by status"
-        role="list"
-      >
-        {POST_STATUSES.map((status) => (
-          <li>
-            <a href={`/admin/posts/?status=${status}`}>
-              {STATUS_LABELS[status]}
-              <span data-dashboard-post-count={status}></span>
-            </a>
-          </li>
-        ))}
-      </ul>
-
-      <div id="dashboard-posts-empty" hidden>
-        <p>No posts yet. Start with your first draft.</p>
-        <a href="/admin/posts/edit/">Write a post</a>
+  <div class="home-top">
+    <section id="resume" class="resume" aria-labelledby="resume-title">
+      <p id="resume-loading" class="muted" role="status">Loading your posts…</p>
+      <div id="resume-content" class="resume-content" hidden>
+        <h2 id="resume-title"></h2>
+        <p id="resume-excerpt" class="muted"></p>
+        <div class="resume-actions">
+          <a id="resume-link" class="btn btn-primary"></a>
+          <span id="resume-detail" class="muted"></span>
+        </div>
       </div>
+      <div id="resume-error" hidden>
+        <p role="alert">Could not load your posts.</p>
+        <button id="posts-retry" type="button">Try again</button>
+      </div>
+    </section>
 
-      <section
-        id="dashboard-recent-posts"
-        aria-labelledby="dashboard-recent-title"
-        hidden
-      >
-        <h3 id="dashboard-recent-title">Recently updated</h3>
-        <ul
-          id="dashboard-post-rows"
-          class="dashboard-post-rows"
-          role="list"
-        ></ul>
-      </section>
+    <section
+      id="live-theme"
+      class="live-theme"
+      aria-labelledby="live-theme-title"
+      data-default-theme={DEFAULT_SITE_THEME}
+    >
+      {
+        SITE_THEMES.map(({ id, name }) => (
+          <img
+            class="live-theme-picture"
+            data-live-theme={id}
+            data-name={name}
+            src={themePreview(id)}
+            alt=""
+            loading="lazy"
+            hidden
+          />
+        ))
+      }
+      <div class="live-theme-details">
+        <div>
+          <h2 id="live-theme-title">Site design</h2>
+          <p id="live-theme-detail" class="muted">Checking what is live…</p>
+        </div>
+        <a class="btn" href="/admin/appearance/">
+          Change<span class="visually-hidden"> the live design</span>
+        </a>
+      </div>
+    </section>
+  </div>
+
+  <section id="posts" class="posts" aria-labelledby="posts-title" hidden>
+    <div class="posts-header">
+      <h2 id="posts-title">All posts</h2>
+      <div class="post-filters" role="group" aria-label="Filter posts by status">
+        {
+          filters.map(({ value, label }) => (
+            <button
+              type="button"
+              class="post-filter"
+              data-filter={value}
+              aria-pressed={value === '' ? 'true' : 'false'}
+            >
+              {label} <span data-count={value || 'all'}>0</span>
+            </button>
+          ))
+        }
+      </div>
     </div>
 
-    <template id="dashboard-post-template">
+    <ul id="post-rows" class="post-rows" role="list"></ul>
+    <p id="posts-empty" class="posts-empty muted" role="status"></p>
+
+    <template id="post-row">
       <li>
-        <a class="dashboard-post-link"></a>
-        <span class="post-status"></span>
-        <time></time>
+        <a class="post-row">
+          <span class="plate" aria-hidden="true"></span>
+          <span class="post-row-title"></span>
+          <span class="post-row-status muted"></span>
+          <time class="muted"></time>
+        </a>
       </li>
     </template>
-  </section>
-
-  <section
-    id="owner-panel"
-    class="admin-session"
-    aria-labelledby="session-title"
-  >
-    <span class="admin-session-icon">
-      <AdminIcon icon={ShieldCheck} size={22} />
-    </span>
-    <div>
-      <h2 id="session-title">GitHub session</h2>
-      <p>Signed in to the portfolio admin.</p>
-    </div>
-    <span class="admin-session-state">Active</span>
   </section>
 </AdminWorkspace>

@@ -451,212 +451,31 @@ button[aria-disabled='true'] {
   }
 }
 
-/* ---------- Dashboard ---------- */
+/* ---------- Post status plates ---------- */
 
-.dashboard-posts {
-  container-type: inline-size;
-  margin-top: 1.5rem;
-}
-
-.dashboard-posts-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-  margin-bottom: 1rem;
-}
-
-.dashboard-posts h2,
-.dashboard-posts h3 {
-  margin: 0;
-  font-size: 1rem;
-  line-height: 1.4;
-}
-
-.dashboard-posts-header a {
-  gap: 0.5rem;
-  font-size: 0.875rem;
-}
-
-.dashboard-post-counts,
-.dashboard-post-rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border: 1px solid var(--hairline);
-  background: var(--surface-1);
-}
-
-.dashboard-post-counts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1px;
-  background: var(--hairline);
-}
-
-.dashboard-post-counts a {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding-inline: 0.75rem;
-  border-color: transparent;
-  background: var(--surface-1);
-  color: var(--ink-muted);
-  font-size: 0.8125rem;
-  overflow-wrap: anywhere;
-}
-
-.dashboard-post-counts a:hover {
-  background: var(--surface-2);
-  color: var(--ink);
-}
-
-.dashboard-post-counts a:focus-visible {
-  outline-offset: -2px;
-}
-
-.dashboard-post-counts span {
-  color: var(--ink);
-  font-weight: 700;
-}
-
-.dashboard-posts h3 {
-  margin: 1.5rem 0 0.625rem;
-  font-size: 0.875rem;
-}
-
-.dashboard-post-rows li {
-  display: grid;
-  grid-template-columns: 6.25rem minmax(0, 1fr);
-  align-items: center;
-  gap: 0.25rem 1rem;
-  padding: 0.25rem 1rem 0.625rem;
-}
-
-.dashboard-post-rows li + li {
-  border-top: 1px solid var(--hairline);
-}
-
-.dashboard-post-link {
-  grid-column: 1 / -1;
-  justify-self: start;
-  padding: 0.375rem 0;
-  border: 0;
-  font-size: 0.875rem;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-  text-decoration: underline;
-  text-decoration-color: var(--hairline-strong);
-  text-underline-offset: 0.2em;
-}
-
-.dashboard-post-link:hover {
-  text-decoration-color: currentColor;
-}
-
-.dashboard-post-rows time {
-  color: var(--ink-subtle);
-  font-size: 0.75rem;
-}
-
-@container (min-width: 34rem) {
-  .dashboard-post-counts {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  .dashboard-post-rows li {
-    grid-template-columns: minmax(0, 1fr) 6.25rem auto;
-    padding-block: 0.25rem;
-  }
-
-  .dashboard-post-link {
-    grid-column: auto;
-  }
-}
-
-/* Shared blog post status indicators. */
-.post-status {
-  --status-color: var(--ink-subtle);
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--status-color);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.post-status::before {
-  content: '';
-  width: 0.4375rem;
-  height: 0.4375rem;
+/*
+ * A small enamel plate per status. Each differs by shape, not only colour,
+ * and always sits next to the status name.
+ */
+.plate {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 3px solid var(--live);
   border-radius: 50%;
-  background: var(--status-color);
 }
-
-[data-status='scheduled'] {
-  --status-color: var(--warning);
+.plate[data-status='draft'] {
+  border-style: dashed;
+  border-width: 2.5px;
 }
-[data-status='published'] {
-  --status-color: var(--primary);
+.plate[data-status='scheduled'] {
+  border-color: var(--primary);
+  background: linear-gradient(90deg, var(--primary) 50%, transparent 50%);
 }
-[data-status='archived'] {
-  --status-color: var(--ink-tertiary);
+.plate[data-status='published'] {
+  background: var(--live);
+  box-shadow: inset 0 0 0 2.5px var(--surface-1);
 }
-.dashboard-posts .post-status[data-status='archived'] {
-  color: var(--ink-subtle);
+.plate[data-status='archived'] {
+  border-color: var(--hairline-strong);
 }
-
-.admin-session {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.875rem;
-  margin-top: 1.5rem;
-  padding: 1.25rem;
-  border: 1px solid var(--hairline);
-  background: var(--surface-1);
-}
-
-.admin-session-icon {
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border: 1px solid var(--hairline);
-  background: var(--surface-2);
-  color: var(--ink-muted);
-}
-
-.admin-session h2 {
-  margin: 0;
-  font-size: 1rem;
-  line-height: 1.4;
-}
-
-.admin-session p {
-  margin: 0.25rem 0 0;
-  font-size: 0.8125rem;
-  line-height: 1.5;
-}
-
-.admin-session-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--primary);
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.admin-session-state::before {
-  content: '';
-  width: 0.4375rem;
-  height: 0.4375rem;
-  border-radius: 50%;
-  background: currentColor;
-}
-

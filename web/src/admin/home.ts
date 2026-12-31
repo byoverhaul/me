@@ -1,0 +1,168 @@
+import { adminFetch, byId, mountAdminShell } from './admin-shell'
+import {
+  isPostStatus,
+  postActivity,
+  STATUS_LABELS,
+  type AdminPostSummary,
+  type PostList,
+  type PostStatus,
+} from './posts/post-types'
+
+const heading = byId('page-title')
+const resumeLoading = byId('resume-loading')
+const resumeContent = byId('resume-content')
+const resumeError = byId('resume-error')
+const resumeTitle = byId('resume-title')
+const resumeExcerpt = byId('resume-excerpt')
+const resumeLink = byId<HTMLAnchorElement>('resume-link')
+const resumeDetail = byId('resume-detail')
+const retry = byId<HTMLButtonElement>('posts-retry')
+const posts = byId('posts')
+const rows = byId('post-rows')
+const rowTemplate = byId<HTMLTemplateElement>('post-row')
+const empty = byId('posts-empty')
+const filters = [
+  ...document.querySelectorAll<HTMLButtonElement>('[data-filter]'),
+]
+const liveTheme = byId('live-theme')
+const liveThemeTitle = byId('live-theme-title')
+const liveThemeDetail = byId('live-theme-detail')
+const themePictures = [
+  ...liveTheme.querySelectorAll<HTMLImageElement>('[data-live-theme]'),
+]
+
+let list: PostList | undefined
+let filter: PostStatus | undefined = readFilter()
+
+function readFilter() {
+  const value = new URLSearchParams(location.search).get('status')
+  return isPostStatus(value) ? value : undefined
+}
+
+function editUrl(post: AdminPostSummary) {
+  return `/admin/posts/edit/?id=${post.id}`
+}
+
+function showResume(panel: HTMLElement) {
+  for (const element of [resumeLoading, resumeContent, resumeError]) {
+    element.hidden = element !== panel
+  }
+}
+
+/** Offers the draft edited last, or a new post when nothing is in progress. */
+function renderResume(all: AdminPostSummary[]) {
+  const draft = all
+    .filter(({ status }) => status === 'draft')
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+    .at(0)
+
+  if (draft) {
+    heading.textContent = 'Pick up where you left off'
+    resumeTitle.textContent = draft.title
+    resumeExcerpt.textContent = draft.excerpt
+    resumeLink.textContent = 'Continue writing'
+    resumeLink.href = editUrl(draft)
+    const words = draft.wordCount === 1 ? '1 word' : `${draft.wordCount} words`
+    const { label } = postActivity(draft)
+    resumeDetail.textContent = `${words}, ${label[0].toLowerCase()}${label.slice(1)}`
+  } else {
+    heading.textContent = 'Your posts'
+    resumeTitle.textContent = all.length
+      ? 'No drafts in progress'
+      : 'Write your first post'
+    resumeExcerpt.textContent =
+      'A new post stays a draft that only you can see until you publish it.'
+    resumeLink.textContent = 'Start a post'
+    resumeLink.href = '/admin/posts/edit/'
+    resumeDetail.textContent = ''
+  }
+  resumeExcerpt.hidden = !resumeExcerpt.textContent
+}
+
+function postRow(post: AdminPostSummary) {
+  const row = rowTemplate.content.cloneNode(true) as DocumentFragment
+  const activity = postActivity(post)
+  const time = row.querySelector('time')!
+
+  row.querySelector('a')!.href = editUrl(post)
+  row.querySelector<HTMLElement>('.plate')!.dataset.status = post.status
+  row.querySelector('.post-row-title')!.textContent = post.title
+  row.querySelector('.post-row-status')!.textContent = STATUS_LABELS[post.status]
+  time.dateTime = activity.iso
+  time.textContent = activity.label
+  return row
+}
+
+function renderPosts({ posts: all, counts }: PostList) {
+  for (const button of filters) {
+    const value = button.dataset.filter || undefined
+    button.setAttribute('aria-pressed', String(value === filter))
+    button.querySelector('span')!.textContent = String(
+      isPostStatus(value) ? counts[value] : all.length,
+    )
+  }
+  const visible = filter ? all.filter(({ status }) => status === filter) : all
+  rows.replaceChildren(...visible.map(postRow))
+  rows.hidden = visible.length === 0
+  empty.textContent =
+    filter && visible.length === 0
+      ? `No ${STATUS_LABELS[filter].toLowerCase()} posts.`
+      : ''
+  posts.hidden = all.length === 0
+}
+
+async function loadPosts() {
+  const restoreFocus = document.activeElement === retry
+  showResume(resumeLoading)
+  posts.hidden = true
+  try {
+    const response = await adminFetch('/admin/api/posts')
+    if (!response.ok) throw new Error('Post list failed')
+    list = (await response.json()) as PostList
+    renderResume(list.posts)
+    renderPosts(list)
+    showResume(resumeContent)
+    if (restoreFocus) resumeLink.focus()
+  } catch {
+    showResume(resumeError)
+    if (restoreFocus) retry.focus()
+  }
+}
+
+/** Shows what visitors see: the default theme when the saved one is unknown. */
+async function loadLiveTheme() {
+  try {
+    const response = await adminFetch('/admin/api/site-theme')
+    if (!response.ok) throw new Error('Theme lookup failed')
+    const { theme } = (await response.json()) as { theme: string | null }
+    const find = (id?: string | null) =>
+      themePictures.find((picture) => picture.dataset.liveTheme === id)
+    const live = find(theme) ?? find(liveTheme.dataset.defaultTheme)!
+    for (const picture of themePictures) {
+      picture.hidden = picture !== live || !picture.getAttribute('src')
+    }
+    liveThemeTitle.textContent = `${live.dataset.name} is live`
+    liveThemeDetail.textContent = 'What visitors see now'
+  } catch {
+    liveThemeDetail.textContent = 'Could not check which design is live.'
+  }
+}
+
+for (const button of filters) {
+  button.addEventListener('click', () => {
+    const value = button.dataset.filter
+    filter = isPostStatus(value) ? value : undefined
+    const url = new URL(location.href)
+    if (filter) url.searchParams.set('status', filter)
+    else url.searchParams.delete('status')
+    history.replaceState(null, '', url)
+    if (list) renderPosts(list)
+  })
+}
+retry.addEventListener('click', loadPosts)
+
+mountAdminShell({
+  onReady: async () => {
+    await Promise.all([loadPosts(), loadLiveTheme()])
+  },
+})

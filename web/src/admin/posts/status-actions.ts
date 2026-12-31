@@ -138,7 +138,7 @@ export function mountStatusActions(host: StatusActionHost) {
           return
         }
         host.discard()
-        location.replace('/admin/posts/')
+        location.replace('/admin/')
       } catch {
         host.showError('Could not reach the CMS. Check your connection and try again.')
       }

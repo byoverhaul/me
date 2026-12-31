@@ -120,9 +120,8 @@ async function verifyAdmin(outDir: string, profile: PublishingProfileName) {
 
   const scripts = new Set<string>()
   for (const [file, title, scriptMarker] of [
-    ['admin/index.html', 'Portfolio admin', '/admin/session'],
+    ['admin/index.html', 'Portfolio admin', '/admin/api/posts'],
     ['admin/login/index.html', 'Admin sign-in', 'sign-in-error'],
-    ['admin/posts/index.html', 'Posts · Portfolio admin', '/admin/api/posts'],
     ['admin/posts/edit/index.html', 'Post editor · Portfolio admin', 'ProseMirror'],
     ['admin/appearance/index.html', 'Appearance · Portfolio admin', '/admin/api/site-theme'],
   ]) {

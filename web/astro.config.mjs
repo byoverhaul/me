@@ -11,7 +11,6 @@ const publishing = createSitePublishing()
 const adminRoutes = [
   { pattern: '/admin', entrypoint: './src/admin/Admin.astro' },
   { pattern: '/admin/login', entrypoint: './src/admin/Login.astro' },
-  { pattern: '/admin/posts', entrypoint: './src/admin/posts/Posts.astro' },
   {
     pattern: '/admin/posts/edit',
     entrypoint: './src/admin/posts/Editor.astro',

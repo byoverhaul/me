@@ -70,7 +70,7 @@ Check `/healthz` for readiness. Run `bun run --cwd api test` to build and test t
 
 ### Blog
 
-Write posts at `/admin/posts/`. The editor is [Tiptap](https://tiptap.dev)
+Write posts from `/admin/`. The editor is [Tiptap](https://tiptap.dev)
 with the StarterKit extensions (headings 2–4, lists, quotes, code, links, and
 inline marks). A post is a draft, scheduled, published, or archived:
 

@@ -3,7 +3,6 @@ import {
   ChevronDown,
   FileText,
   Globe,
-  LayoutDashboard,
   LogOut,
   Palette,
   Plus,
@@ -11,14 +10,15 @@ import {
 import AdminIcon from './AdminIcon.astro'
 
 const links = [
-  { href: '/admin/', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/admin/posts/', label: 'Posts', icon: FileText },
+  { href: '/admin/', label: 'Posts', icon: FileText },
   { href: '/admin/appearance/', label: 'Appearance', icon: Palette },
 ]
 const pathname = Astro.url.pathname.replace(/\/?$/, '/')
-// Section links stay current on their sub-pages, e.g. Posts on the editor.
+// Posts covers the home page and the editor.
 const isCurrent = (href: string) =>
-  href === '/admin/' ? pathname === href : pathname.startsWith(href)
+  href === '/admin/'
+    ? pathname === href || pathname.startsWith('/admin/posts/')
+    : pathname.startsWith(href)
 ---
 
 {/* A side rail on wide screens and a bottom bar on phones. */}

@@ -52,6 +52,30 @@ export function formatDateTime(iso: string) {
   return dateTime.format(new Date(iso))
 }
 
+/** "today, 08:40", or a date with the year only when it is not this year. */
+function relativeDateTime(iso: string, now: Date) {
+  const date = new Date(iso)
+  const time = date.toLocaleTimeString(undefined, { timeStyle: 'short' })
+  if (date.toDateString() === now.toDateString()) return `today, ${time}`
+  const day = date.toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    ...(date.getFullYear() !== now.getFullYear() && { year: 'numeric' }),
+  })
+  return `${day}, ${time}`
+}
+
+/** The one date that matters for a post in its current status. */
+export function postActivity(post: AdminPostSummary, now = new Date()) {
+  const [verb, iso] =
+    post.status === 'scheduled' && post.publishedAt
+      ? ['Goes live', post.publishedAt]
+      : post.status === 'published' && post.publishedAt
+        ? ['Published', post.publishedAt]
+        : [post.status === 'archived' ? 'Updated' : 'Edited', post.updatedAt]
+  return { iso, label: `${verb} ${relativeDateTime(iso, now)}` }
+}
+
 /** Reads the `message` from a Nest error response, if there is one. */
 export async function errorMessage(response: Response, fallback: string) {
   try {
