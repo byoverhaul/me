@@ -1,0 +1,64 @@
+---
+import { hostname, screenshotUrl, type Project } from '../data/projects'
+
+interface Props {
+  project: Project
+}
+
+const { project } = Astro.props
+---
+
+<div class="window frame">
+  <p class="title" aria-hidden="true">
+    <span>{hostname(project)}</span>
+    <i></i><i></i><i></i>
+  </p>
+  <img
+    src={screenshotUrl(project.previewImage)}
+    alt={`Screenshot of ${project.name}`}
+    width="1440"
+    height="900"
+    loading="lazy"
+    decoding="async"
+  />
+</div>
+
+<style>
+  .title {
+    display: flex;
+    min-height: 2.5rem;
+    align-items: center;
+    gap: calc(var(--px) * 2);
+    padding-inline: 0.875rem;
+    background: var(--bar, #12302e);
+    color: #f4f3e1;
+    font-family: var(--font-pixel);
+    font-size: var(--type-label);
+  }
+
+  span {
+    overflow: hidden;
+    margin-right: auto;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  i {
+    width: calc(var(--px) * 3);
+    height: calc(var(--px) * 3);
+    flex: none;
+    background: #5d8a72;
+  }
+
+  i:last-child {
+    background: var(--lamp);
+  }
+
+  img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    object-position: top;
+  }
+</style>
