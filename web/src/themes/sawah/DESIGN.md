@@ -58,6 +58,8 @@ saves the choice under the `theme` key.
 - **Scene** (`.scene`): a 640 by 360 picture standing on its lower edge. The flat
   `--sky` fills the space above it.
 - **Sprite** (`.sprite`): one 56 by 64 frame, picked with `--frame`.
+- **Card** (About): what is true today, beside the story. "Right now" reads the
+  current role from `data/experience.ts`; the tools come from `data/skills.ts`.
 - **Computer** (`components/Computer.astro`): an 80s desktop machine with the
   project's screenshot on its monitor. The large ones add a keyboard and the
   site's address. The monitor and the case stretch in the middle only, so their
