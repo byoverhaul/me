@@ -4,14 +4,22 @@ import {
   FileText,
   Globe,
   LogOut,
+  Monitor,
+  Moon,
   Palette,
   Plus,
+  Sun,
 } from 'lucide-react'
 import AdminIcon from './AdminIcon.astro'
 
 const links = [
   { href: '/admin/', label: 'Posts', icon: FileText },
   { href: '/admin/appearance/', label: 'Appearance', icon: Palette },
+]
+const colorModes = [
+  { mode: 'system', label: 'Match system', icon: Monitor },
+  { mode: 'light', label: 'Light', icon: Sun },
+  { mode: 'dark', label: 'Dark', icon: Moon },
 ]
 const pathname = Astro.url.pathname.replace(/\/?$/, '/')
 // Posts covers the home page and the editor.
@@ -58,6 +66,18 @@ const isCurrent = (href: string) =>
         <AdminIcon icon={ChevronDown} size={16} />
       </summary>
       <div class="admin-profile-menu">
+        <div class="color-modes" role="group" aria-label="Color mode">
+          {colorModes.map(({ mode, label, icon }) => (
+            <button
+              type="button"
+              data-set-color-mode={mode}
+              aria-label={label}
+              title={label}
+            >
+              <AdminIcon icon={icon} />
+            </button>
+          ))}
+        </div>
         <a class="btn btn-quiet admin-menu-view-site" href="/">
           <AdminIcon icon={Globe} />
           View site

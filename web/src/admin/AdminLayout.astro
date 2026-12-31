@@ -1,5 +1,6 @@
 ---
 import stylesheet from './admin.css?url'
+import colorMode from './color-mode.js?url&no-inline'
 
 interface Props {
   title: string
@@ -15,7 +16,9 @@ const workspace = Astro.slots.has('workspace')
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
+    <meta name="color-scheme" content="light dark" />
     <title>{title}</title>
+    <script is:inline src={colorMode}></script>
     <link rel="stylesheet" href={stylesheet} />
     <slot name="head" />
   </head>

@@ -19,8 +19,13 @@ sheets, and cobalt for the one main action on a page.
 
 ## Color
 
-Tokens live in [`admin.css`](admin.css) and follow the system's light or dark
-setting. The rail keeps its colour in both.
+Tokens live in [`admin.css`](admin.css) as `light-dark()` pairs, so each colour
+has one definition. The rail keeps its colour in both modes.
+
+The admin follows the system until the owner picks light or dark in the profile
+menu. The choice stays in the browser, and [`color-mode.js`](color-mode.js)
+applies it before the first paint. Use the tokens or Tailwind's `dark:`, not
+`prefers-color-scheme`, which ignores the choice.
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |

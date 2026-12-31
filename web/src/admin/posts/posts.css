@@ -131,7 +131,7 @@
     overflow-y: auto;
     border-radius: var(--radius-panel);
     background: var(--surface-1);
-    box-shadow: 0 0.75rem 2rem rgb(5 25 18 / 28%);
+    box-shadow: var(--shadow-panel);
   }
   .post-schedule[hidden] {
     opacity: 0;
@@ -402,7 +402,7 @@
     border-radius: var(--radius-panel);
     background: var(--surface-1);
     color: var(--ink);
-    box-shadow: 0 0.75rem 2rem rgb(5 25 18 / 28%);
+    box-shadow: var(--shadow-panel);
     opacity: 0;
     scale: var(--shrink);
     transition:

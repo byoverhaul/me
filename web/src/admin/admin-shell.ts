@@ -3,6 +3,8 @@
  * session check, and sign-out. A page marks its own content with
  * `data-admin-content`; the shell reveals it once the owner is verified.
  */
+import { mountColorModeSwitch } from './color-mode-switch'
+
 const signInUrl = '/admin/login/'
 const ownerKey = 'admin-owner'
 
@@ -80,6 +82,7 @@ export interface AdminShellOptions {
 
 export function mountAdminShell({ onReady }: AdminShellOptions = {}) {
   const navigation = mountNavigation()
+  mountColorModeSwitch()
   const checking = byId('checking-session')
   const unavailable = byId('session-unavailable')
   const retry = byId<HTMLButtonElement>('retry-session')
