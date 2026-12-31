@@ -18,17 +18,20 @@ const address = socialLinks.email.replace('mailto:', '')
   <div class="glow"><Fireflies count={18} /></div>
   <section id="contact" class="wrap" aria-labelledby="contact-title">
     <h2 id="contact-title" class="pixel-type">Say hi.</h2>
-    <p>
-      I’m open to full-stack roles and selected collaborations. If you’re
-      hiring, have a project in mind, or want to compare notes, email me.
-    </p>
-    <div class="actions">
-      <a class="button" href={socialLinks.email}>Email {shortName}</a>
-      <button class="button quiet" type="button" data-copy={address} hidden>
-        <span class="idle"><Icon name="copy" /></span>
-        <span class="done"><Icon name="check" /></span>
-        <span data-copy-label>Copy the address</span>
-      </button>
+    <div class="card frame">
+      <p>
+        I’m open to full-stack roles and selected collaborations. If you’re
+        hiring, have a project in mind, or want to compare notes, email me.
+      </p>
+      <div class="actions">
+        <a class="button" href={socialLinks.email}>Email {shortName}</a>
+        <button class="button quiet" type="button" data-copy={address} hidden>
+          <span class="idle"><Icon name="copy" /></span>
+          <span class="done"><Icon name="check" /></span>
+          <span data-copy-label>Copy the address</span>
+        </button>
+      </div>
+      <p class="address"><a href={socialLinks.email}>{address}</a></p>
     </div>
     <p class="visually-hidden" role="status" data-copy-status></p>
   </section>
@@ -75,9 +78,14 @@ const address = socialLinks.email.replace('mailto:', '')
     line-height: 1;
   }
 
-  h2 + p {
-    max-width: 32rem;
-    margin: 1.25rem auto 1.75rem;
+  .card {
+    max-width: 36rem;
+    margin: 1.75rem auto 0;
+    padding: clamp(1.25rem, 3vw, 2rem) clamp(1rem, 3vw, 2rem) 1rem;
+  }
+
+  .card > p:first-child {
+    margin-bottom: 1.5rem;
     font-size: var(--text-lg);
     font-weight: 600;
     line-height: 1.45;
@@ -88,6 +96,15 @@ const address = socialLinks.email.replace('mailto:', '')
     flex-wrap: wrap;
     justify-content: center;
     gap: 0.5rem 0.75rem;
+  }
+
+  .address a {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    margin-top: 0.5rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
   }
 
   .done,
