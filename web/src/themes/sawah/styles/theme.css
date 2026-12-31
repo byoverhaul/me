@@ -270,6 +270,14 @@ button {
   background: var(--field);
 }
 
+/* High contrast modes drop shadows, so the frames need a real border there. */
+@media (forced-colors: active) {
+  .frame,
+  .button {
+    border: 1px solid;
+  }
+}
+
 .text-link {
   display: inline-flex;
   min-height: 2.75rem;
