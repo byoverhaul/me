@@ -1,6 +1,7 @@
 ---
 import Dither from '../Dither.astro'
 import Fireflies from '../Fireflies.astro'
+import Atmosphere from '../Atmosphere.astro'
 import Footer from '../Footer.astro'
 import Icon from '../Icon.astro'
 import { shortName, socialLinks } from '@/lib/site'
@@ -9,6 +10,7 @@ const address = socialLinks.email.replace('mailto:', '')
 ---
 
 <div class="scene">
+  <Atmosphere variant="contact" />
   <div class="horizon" aria-hidden="true">
     <Dither color="--glow-4" rows={44} />
     <Dither color="--glow-3" rows={32} />
@@ -49,7 +51,10 @@ const address = socialLinks.email.replace('mailto:', '')
     min-height: calc(max(100svh, 44rem) + var(--px) * 44);
     flex-direction: column;
     justify-content: space-between;
+    isolation: isolate;
   }
+
+  .scene > :global(.atmosphere) { z-index: 0; }
 
   /* Sunrise by day, nightfall by night: each color thins out into the next. */
   .horizon {

@@ -1,6 +1,7 @@
 ---
 import Icon from '../Icon.astro'
 import Street from '../Street.astro'
+import Atmosphere from '../Atmosphere.astro'
 import { jobTitle, name } from '@/lib/site'
 import { createSitePublishing } from '@/lib/site-publishing'
 import { artVariables } from '../../data/art'
@@ -13,6 +14,7 @@ const scene = [
 ---
 
 <section class="hero" aria-labelledby="hero-title" style={scene}>
+  <Atmosphere variant="hero" />
   <div class="wrap copy">
     <p class="who"><span>{name},</span> <span>{jobTitle}</span></p>
     <h1 id="hero-title" class="sign-type">
@@ -43,7 +45,12 @@ const scene = [
     min-height: max(100svh, 40rem);
     flex-direction: column;
     background: var(--sky) var(--scene) center bottom 3rem / cover no-repeat;
+    isolation: isolate;
   }
+
+  .hero > :global(.atmosphere) { z-index: 0; }
+  .hero > .copy,
+  .hero > :global(.street) { position: relative; z-index: 1; }
 
   :global(:root.night) .hero {
     --scene: var(--small-night);

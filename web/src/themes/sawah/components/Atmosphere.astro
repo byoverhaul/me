@@ -1,0 +1,98 @@
+---
+interface Props {
+  variant?: 'hero' | 'contact'
+}
+
+const { variant = 'hero' } = Astro.props
+---
+
+<div class={`atmosphere atmosphere-${variant}`} aria-hidden="true">
+  <svg viewBox="0 0 640 260" preserveAspectRatio="none" shape-rendering="crispEdges">
+    <g class="cloud cloud-a">
+      <path d="M-30 54h38V38h18V26h28v12h18v16h36v22H-30z" />
+    </g>
+    <g class="cloud cloud-b">
+      <path d="M400 92h26V74h16V58h28v12h18v22h42v22H400z" />
+    </g>
+    <g class="mist mist-a"><path d="M-20 166h130v-8h96v16h114v-8h102v26H-20z" /></g>
+    <g class="mist mist-b"><path d="M-20 204h86v-10h120v14h136v-8h138v28H-20z" /></g>
+    <g class="stars">
+      <rect class="star star-a" x="105" y="49" width="3" height="3" />
+      <rect class="star star-b" x="246" y="84" width="2" height="2" />
+      <rect class="star star-c" x="356" y="36" width="3" height="3" />
+      <rect class="star star-d" x="536" y="66" width="2" height="2" />
+    </g>
+  </svg>
+</div>
+
+<style>
+  .atmosphere {
+    position: absolute;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+    inset: 0;
+  }
+
+  svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .cloud,
+  .mist,
+  .stars {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .cloud {
+    fill: var(--paper);
+    opacity: 0.18;
+  }
+
+  .cloud-a { animation: cloud-pixel-drift 28s steps(14) infinite alternate; }
+  .cloud-b { animation: cloud-pixel-drift 34s -11s steps(17) infinite alternate-reverse; opacity: 0.12; }
+
+  .mist {
+    fill: var(--mist);
+    opacity: 0.18;
+  }
+
+  .mist-a { animation: mist-pixel-drift 22s steps(11) infinite alternate; }
+  .mist-b { animation: mist-pixel-drift 29s -7s steps(14) infinite alternate-reverse; opacity: 0.12; }
+
+  .stars { opacity: 0; }
+  :global(.night) .stars { opacity: 0.85; }
+
+  .star {
+    fill: var(--lamp);
+    animation: star-pixel-fall 8s linear infinite;
+  }
+
+  .star-b { animation-delay: -2s; }
+  .star-c { animation-delay: -4.5s; }
+  .star-d { animation-delay: -6s; }
+
+  @keyframes cloud-pixel-drift {
+    from { translate: -3% 0; }
+    to { translate: 5% 1%; }
+  }
+
+  @keyframes mist-pixel-drift {
+    from { translate: -5% 0; }
+    to { translate: 5% -2%; }
+  }
+
+  @keyframes star-pixel-fall {
+    0%, 70% { translate: 0 -8px; opacity: 0; }
+    78% { opacity: 1; }
+    100% { translate: 8px 72px; opacity: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cloud,
+    .mist,
+    .star { animation: none; }
+  }
+</style>

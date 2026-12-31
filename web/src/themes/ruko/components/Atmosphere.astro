@@ -1,0 +1,134 @@
+---
+interface Props {
+  variant?: 'hero' | 'contact'
+}
+
+const { variant = 'hero' } = Astro.props
+---
+
+<div class={`atmosphere atmosphere-${variant}`} aria-hidden="true">
+  <svg class="sky-art" viewBox="0 0 1200 520" preserveAspectRatio="none">
+    <g class="cloud cloud-back">
+      <path d="M-40 126c58-44 101-40 145-9 31-64 123-68 163 1 60-35 133-3 137 53H-40Z" />
+    </g>
+    <g class="cloud cloud-front">
+      <path d="M785 182c41-39 98-38 134-4 23-57 103-65 143-5 48-21 106 11 108 67H752c-7-20 7-43 33-58Z" />
+    </g>
+    <g class="mist mist-low">
+      <path d="M-40 355c125-35 225 35 357 0s252-35 382 0 257 34 541-7v62H-40Z" />
+    </g>
+    <g class="mist mist-high">
+      <path d="M-40 290c121-24 224 25 344 0s223-25 357 0 269 26 579-3v34H-40Z" />
+    </g>
+    <g class="night-sky">
+      <circle class="star star-a" cx="180" cy="110" r="2.5" />
+      <circle class="star star-b" cx="398" cy="74" r="2" />
+      <circle class="star star-c" cx="690" cy="140" r="2.5" />
+      <circle class="star star-d" cx="1012" cy="86" r="2" />
+      <circle class="star star-e" cx="1128" cy="225" r="1.5" />
+    </g>
+  </svg>
+</div>
+
+<style>
+  .atmosphere {
+    position: absolute;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+    inset: 0;
+  }
+
+  .sky-art {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .cloud,
+  .mist,
+  .night-sky {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .cloud {
+    fill: color-mix(in srgb, var(--sky-low) 42%, white);
+    opacity: 0.2;
+  }
+
+  .cloud-back {
+    animation: cloud-drift 38s linear infinite alternate;
+    opacity: 0.16;
+  }
+
+  .cloud-front {
+    animation: cloud-drift 31s -12s linear infinite alternate-reverse;
+    opacity: 0.2;
+  }
+
+  .mist {
+    fill: color-mix(in srgb, var(--sky-low) 58%, white);
+    opacity: 0.08;
+  }
+
+  .mist-low {
+    animation: mist-drift 24s ease-in-out infinite alternate;
+  }
+
+  .mist-high {
+    animation: mist-drift 32s -8s ease-in-out infinite alternate-reverse;
+    opacity: 0.05;
+  }
+
+  .night-sky {
+    opacity: 0;
+  }
+
+  :global(:root.night) .night-sky {
+    animation: night-fade 700ms var(--ease-out) both;
+    fill: var(--lamp-lit);
+    opacity: 0.72;
+  }
+
+  .star {
+    animation: star-fall 9s linear infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .star-b { animation-delay: -2.5s; }
+  .star-c { animation-delay: -5s; }
+  .star-d { animation-delay: -7s; }
+  .star-e { animation-delay: -1s; }
+
+  @keyframes cloud-drift {
+    from { translate: -2% 0; }
+    to { translate: 5% 1.5%; }
+  }
+
+  @keyframes mist-drift {
+    from { translate: -4% 0; scale: 1 1; }
+    to { translate: 4% -2%; scale: 1.08 1; }
+  }
+
+  @keyframes star-fall {
+    0%, 72% { translate: 0 -18px; opacity: 0; }
+    78% { opacity: 0.9; }
+    100% { translate: 12px 110px; opacity: 0; }
+  }
+
+  @keyframes night-fade {
+    from { opacity: 0; }
+    to { opacity: 0.72; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cloud,
+    .mist,
+    .star,
+    .night-sky {
+      animation: none;
+    }
+  }
+</style>
