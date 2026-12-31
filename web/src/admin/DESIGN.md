@@ -57,10 +57,53 @@ nothing smaller except the avatar initials.
   WebP of a theme's home page, captured in a browser at 1280 × 800. A theme
   without one shows its name.
 
+- **Inputs** ([`ui`](ui)): shadcn components, themed through the token names in
+  `admin.css`. Use them for every field, and add more with
+  `bunx --bun shadcn@latest add <name>` from `web/`. Controls are 2.75rem tall
+  with 1rem text.
+- **Date time picker**
+  ([`date-time-picker.tsx`](posts/date-time-picker.tsx)): a shadcn Calendar and
+  time Input in the schedule panel. It loads when scheduling starts.
+- **Color mode switch**: system, light, and dark in the profile menu.
+
+## Motion
+
+Motion shows where something came from or that an action worked. It never
+delays input, and nothing loops.
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--motion-fast` | 120ms | Leaving, pressing |
+| `--motion-base` | 200ms | Panels, dialogs, notices |
+| `--motion-slow` | 320ms | Sections arriving |
+| `--curve-out` | `cubic-bezier(0.22, 1, 0.36, 1)` | Entering and moving |
+| `--curve-in` | `cubic-bezier(0.4, 0, 1, 1)` | Leaving |
+| `--curve-spring` | `linear(…)`, 9% overshoot | A post status landing |
+
+- **Between pages**: native cross-document view transitions. The old page fades
+  off in 140ms, the rail stays, and its white marker slides for 280ms. On phones
+  the bottom bar drops away for the editor.
+- **Sections**: rise 0.75rem in reading order, at most 150ms apart, once their
+  data is there. Loading messages wait 400ms, so a quick response shows none.
+- **Lists**: [`motion.ts`](motion.ts) moves rows that stay and brings in new
+  ones. Use it only when motion depends on measurements.
+- **Status changes**: the plate lands like a stamp, and the live theme's check is
+  drawn. These are the only flourishes.
+- Animate `opacity`, `translate`, and `scale`. Fill `backwards`, not `forwards`,
+  so a finished animation leaves no stacking context behind.
+- **Reduced motion** sets `--shift`, `--shrink`, and `--press` to rest, which
+  leaves short fades. Build travel from those tokens and it follows by itself.
+
 ## Constraints
 
 - The admin CSP allows only same-origin files. Do not use inline styles or
   scripts, and import small assets with `no-inline`.
 - Page names in `web/src/admin/` must differ from the theme page names, because
   the build finds admin scripts by file name.
-- Motion is limited to short hover changes and stops with reduced motion.
+- The CSP also blocks Astro's hydration scripts, so do not use `client:`
+  directives. Astro renders shadcn components to static HTML, and a component
+  that needs React mounts from the page's own script.
+- For the same reason, avoid components that inject a `<style>` element, such as
+  Radix Select and ScrollArea.
+- `admin.css` declares the cascade layers. Keep page styles in
+  `@layer components`, or they override every Tailwind utility.
