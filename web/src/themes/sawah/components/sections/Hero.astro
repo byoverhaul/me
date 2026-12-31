@@ -174,6 +174,23 @@ const { assets } = createSitePublishing()
     text-align: center;
     text-wrap: balance;
     translate: var(--shift, 0);
+    transition:
+      opacity var(--quick),
+      transform var(--quick),
+      display var(--quick) allow-discrete;
+  }
+
+  /* It pops up from him, and leaves the same way when he walks off. */
+  .bubble[hidden] {
+    opacity: 0;
+    transform: translateY(calc(var(--px) * 2));
+  }
+
+  @starting-style {
+    .bubble {
+      opacity: 0;
+      transform: translateY(calc(var(--px) * 2));
+    }
   }
 
   .bubble::after {
@@ -201,7 +218,7 @@ const { assets } = createSitePublishing()
 
   @keyframes hop {
     to {
-      margin-bottom: calc(var(--px) * 3);
+      transform: translateY(calc(var(--px) * -3));
     }
   }
 

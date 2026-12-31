@@ -38,6 +38,7 @@ export function mountWalker(stage: HTMLElement) {
   let x = 0
   let target = 0
   let moved = false
+  let facing = -1
   let line = 0
   let running = 0
   let last = 0
@@ -48,11 +49,17 @@ export function mountWalker(stage: HTMLElement) {
 
   const show = (frame: number) =>
     actor.style.setProperty('--frame', String(frame))
-  const face = (direction: number) =>
-    actor.style.setProperty('--face', direction < 0 ? '-1' : '1')
+  /** Turns him, by way of the turning frame when he is already walking. */
+  const face = (direction: number) => {
+    if (Math.sign(direction) !== facing) ticks = 0
+    facing = Math.sign(direction)
+    actor.style.setProperty('--face', String(facing))
+  }
 
   /** Keeps the bubble inside the window near an edge. */
   const placeBubble = () => {
+    // Measuring it on every step of a walk would lay the page out each time.
+    if (bubble.hidden) return
     const middle = stage.clientWidth / 2 + x * pixel()
     const half = bubble.offsetWidth / 2 + pixel() * 4
     const shift =

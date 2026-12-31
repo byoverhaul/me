@@ -1,10 +1,12 @@
-import { IDLE, TICK, WALK } from './sprite'
+import { IDLE, TICK, TURN, WALK } from './sprite'
 
 /** Art pixels per tick: a stroll, and a run when a fast scroll leaves him behind. */
 const STROLL = 2
 const RUN = 8
 /** Shorter moves would only make him twitch. */
 const NUDGE = 3
+/** Ticks spent on the turning frame. */
+const PIVOT = 2
 /** How close he gets to the sides, as a share of the width. */
 const SIDE = 0.12
 
@@ -25,6 +27,8 @@ export function mountWader(wader: HTMLElement) {
   let running = 0
   let last = 0
   let ticks = 0
+  let turning = 0
+  let facing = toLeft ? -1 : 1
   let pixel = 2
 
   const aim = () => {
@@ -56,11 +60,21 @@ export function mountWader(wader: HTMLElement) {
       stop()
       return
     }
+    const direction = Math.sign(distance)
+    if (direction !== facing) {
+      facing = direction
+      turning = PIVOT
+      wader.style.setProperty('--face', String(facing))
+    }
+    if (turning > 0) {
+      turning -= 1
+      show(TURN)
+      return
+    }
     const away = Math.abs(distance)
     const stride = Math.min(RUN, Math.max(STROLL, Math.ceil(away / 12)))
-    x += Math.sign(distance) * Math.min(stride, away)
+    x += direction * Math.min(stride, away)
     ticks += 1
-    wader.style.setProperty('--face', distance < 0 ? '-1' : '1')
     show(WALK[Math.floor(ticks / 2) % WALK.length])
     place()
   }
