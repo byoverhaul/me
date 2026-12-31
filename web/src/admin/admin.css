@@ -145,15 +145,16 @@
   animation-duration: 180ms;
   animation-timing-function: linear;
 }
-/* No cross-fade here: two full pages at half strength are only noise. */
+/*
+ * No cross-fade here: two full pages at half strength are only noise. Setting
+ * `animation` also drops the browser's additive blend, which would flash white.
+ */
 ::view-transition-old(root) {
   z-index: 1;
-  animation-duration: 140ms;
-  mix-blend-mode: normal;
+  animation: fade-out 140ms linear both;
 }
 ::view-transition-new(root) {
   animation: none;
-  mix-blend-mode: normal;
 }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*) {
@@ -177,6 +178,11 @@
 }
 @keyframes fade-in {
   from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
     opacity: 0;
   }
 }
