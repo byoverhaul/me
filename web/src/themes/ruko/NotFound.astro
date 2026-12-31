@@ -1,0 +1,104 @@
+---
+import Layout from './layouts/Layout.astro'
+import Header from './components/Header.astro'
+import Footer from './components/Footer.astro'
+import Picture from './components/Picture.astro'
+import { createSitePublishing } from '@/lib/site-publishing'
+---
+
+<Layout
+  title="Page Not Found | Rifki"
+  description="The page you are looking for does not exist."
+  noindex
+>
+  <Header />
+  <main id="main">
+    <div class="wrap scene">
+      <div class="copy">
+        <h1 class="sign-type">Nobody’s home at this address</h1>
+        <p>
+          This page doesn’t exist. The address may be mistyped, or the page may
+          have moved.
+        </p>
+        <a class="action" href={createSitePublishing().publicPath()}>
+          Go to the home page
+        </a>
+      </div>
+      <div class="shop">
+        <Picture
+          name="shops/closed"
+          alt="A shophouse with its shutter down and a cat asleep on the step"
+        />
+        <span class="sign-type sign" aria-hidden="true">404</span>
+      </div>
+    </div>
+  </main>
+  <Footer />
+</Layout>
+
+<style>
+  main {
+    display: grid;
+    min-height: calc(100svh - var(--header) - 5rem);
+    border-bottom: 0.75rem solid var(--kerb);
+    background: linear-gradient(var(--sky), var(--sky-low));
+  }
+
+  .scene {
+    display: grid;
+    align-items: end;
+    gap: 2.5rem;
+    padding-top: 3rem;
+  }
+
+  .copy {
+    display: grid;
+    max-width: 34rem;
+    align-self: center;
+    justify-items: start;
+    gap: 1.5rem;
+  }
+
+  h1 {
+    font-size: var(--text-2xl);
+    line-height: 1;
+  }
+
+  p {
+    font-size: var(--text-lg);
+    font-weight: 500;
+  }
+
+  .shop {
+    position: relative;
+    width: min(100%, 24rem, (100svh - var(--header) - 9rem) * 0.79);
+    justify-self: center;
+  }
+
+  .shop img {
+    width: 100%;
+    height: auto;
+  }
+
+  /* The building has no signboard of its own, so one hangs on the shutter. */
+  .sign {
+    position: absolute;
+    top: 72%;
+    left: 50%;
+    padding: 0.5rem 1.25rem;
+    border: var(--stroke) solid var(--on-sign);
+    border-radius: var(--radius);
+    background: var(--sign);
+    color: var(--on-sign);
+    font-size: 2rem;
+    line-height: 1.1;
+    rotate: -3deg;
+    translate: -50%;
+  }
+
+  @media (min-width: 56rem) {
+    .scene {
+      grid-template-columns: 7fr 5fr;
+    }
+  }
+</style>

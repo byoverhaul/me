@@ -1,0 +1,174 @@
+---
+import PAST_ROLES from '@/data/experience'
+
+const when = (date: string) => (date === 'Present' ? 'now' : date)
+---
+
+<section id="experience" class="section" aria-labelledby="experience-title">
+  <div class="wrap">
+    <h2 id="experience-title" class="section-title">The road so far</h2>
+    <div class="route">
+      <div class="lane" aria-hidden="true"><span class="lamp"></span></div>
+      <ol>
+        {
+          PAST_ROLES.map((role) => (
+            <li class:list={{ now: role.endDate === 'Present' }}>
+              <p class="plate" data-reveal>
+                <span>{role.startDate}</span> <span>to {when(role.endDate)}</span>
+              </p>
+              <div data-reveal>
+                <h3>{role.company}</h3>
+                <p class="role">{role.role}, {role.country}</p>
+                <p class="what">{role.description}</p>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </div>
+</section>
+
+<style>
+  section {
+    --focus: var(--lamp);
+
+    overflow: clip;
+    border-block: 0.75rem solid var(--kerb);
+    background: var(--road);
+    color: var(--on-road);
+  }
+
+  .route {
+    --lane-width: 1.75rem;
+    --lane-gap: 1.25rem;
+
+    position: relative;
+  }
+
+  .lane {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: var(--lane-width);
+    background: repeating-linear-gradient(
+        var(--road-line) 0 2.25rem,
+        transparent 0 4rem
+      )
+      center / 5px 100% no-repeat;
+  }
+
+  /* A headlamp seen from above. It keeps to the middle of the window. */
+  .lamp {
+    position: sticky;
+    top: 45svh;
+    display: block;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-inline: auto;
+    border: 3px solid var(--road);
+    border-radius: 50%;
+    background: var(--lamp);
+  }
+
+  .lamp::after {
+    position: absolute;
+    top: 0.5rem;
+    left: 50%;
+    width: 9rem;
+    height: 13rem;
+    background: radial-gradient(
+      ellipse 55% 100% at 50% 0,
+      rgb(255 205 90 / 45%),
+      transparent 75%
+    );
+    clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+    content: '';
+    translate: -50%;
+  }
+
+  ol {
+    position: relative;
+    display: grid;
+    gap: clamp(2.75rem, 5vw, 4.5rem);
+    padding-left: calc(var(--lane-width) + var(--lane-gap));
+  }
+
+  li {
+    display: grid;
+    align-items: start;
+    justify-items: start;
+    gap: 1rem 3rem;
+  }
+
+  /* A road sign: enamel plate with a painted border. */
+  .plate {
+    padding: 0.4rem 0.875rem;
+    border: var(--stroke) solid var(--road);
+    border-radius: var(--radius);
+    background: var(--road-line);
+    box-shadow: 0 0 0 var(--stroke) var(--road-line);
+    color: #15143f;
+    font-size: var(--text-sm);
+    font-weight: 750;
+    line-height: 1.35;
+  }
+
+  .now .plate {
+    background: var(--lamp);
+    box-shadow: 0 0 0 var(--stroke) var(--lamp);
+    color: var(--on-lamp);
+  }
+
+  .plate span {
+    white-space: nowrap;
+  }
+
+  h3 {
+    font-size: clamp(1.5rem, 1.3rem + 1vw, 2.25rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+
+  .role {
+    margin-top: 0.375rem;
+    font-size: var(--text-lg);
+    font-weight: 650;
+  }
+
+  .what {
+    max-width: 62ch;
+    margin-top: 0.875rem;
+    color: var(--on-road-muted);
+  }
+
+  @media (min-width: 58rem) {
+    .route {
+      --side: 11rem;
+      --lane-gap: clamp(2rem, 4vw, 4rem);
+    }
+
+    .lane {
+      left: calc(var(--side) + var(--lane-gap));
+    }
+
+    ol {
+      padding-left: 0;
+    }
+
+    li {
+      grid-template-columns: var(--side) 1fr;
+      gap: calc(var(--lane-width) + var(--lane-gap) * 2);
+    }
+
+    .plate {
+      justify-self: end;
+      text-align: right;
+    }
+
+    .plate span {
+      display: block;
+    }
+  }
+</style>

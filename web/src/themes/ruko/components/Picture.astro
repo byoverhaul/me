@@ -1,0 +1,29 @@
+---
+import { art } from '../data/art'
+
+interface Props {
+  name: string
+  alt?: string
+}
+
+const { name, alt = '' } = Astro.props
+const { day, night } = art(name)
+---
+
+{
+  [
+    { image: day, when: 'at-day' },
+    { image: night, when: 'at-night' },
+  ].map(({ image, when }) => (
+    <img
+      class={when}
+      src={image.src}
+      width={image.width}
+      height={image.height}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      draggable="false"
+    />
+  ))
+}

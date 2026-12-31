@@ -1,0 +1,65 @@
+---
+import Picture from '../Picture.astro'
+---
+
+<section id="about" class="section wrap" aria-labelledby="about-title">
+  <div class="workshop" data-reveal>
+    <Picture
+      name="scenes/workshop"
+      alt="An open shophouse workshop with a laptop on the desk, a small server rack, and a yellow scooter parked inside"
+    />
+  </div>
+  <div class="copy" data-reveal style="--i: 1">
+    <h2 id="about-title" class="section-title">Behind the counter</h2>
+    <p class="lead">
+      Full-stack engineer based in Indonesia, building web applications and
+      backend systems since 2018. I work across architecture, data modeling,
+      APIs, front-end delivery, performance, and production operations.
+    </p>
+    <p>
+      My work spans e-commerce, retail and POS, fintech, cultural, automotive,
+      and developer-tool products. I focus on maintainable systems, responsive
+      interfaces, and close collaboration with product and engineering teams.
+    </p>
+  </div>
+</section>
+
+<style>
+  section {
+    display: grid;
+    align-items: center;
+    gap: 2.5rem clamp(2.5rem, 6vw, 6rem);
+  }
+
+  .workshop {
+    overflow: hidden;
+    border: var(--stroke) solid var(--edge);
+    border-radius: var(--radius);
+  }
+
+  .workshop :global(img) {
+    width: 100%;
+    height: auto;
+  }
+
+  .section-title {
+    margin-bottom: 1.5rem;
+  }
+
+  .lead {
+    margin-bottom: 1.25rem;
+    font-size: var(--text-lg);
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  .copy {
+    max-width: 40rem;
+  }
+
+  @media (min-width: 62rem) {
+    section {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>

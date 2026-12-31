@@ -1,0 +1,131 @@
+---
+import Icon from '../Icon.astro'
+import Street from '../Street.astro'
+import { jobTitle, name } from '@/lib/site'
+import { createSitePublishing } from '@/lib/site-publishing'
+import { artVariables } from '../../data/art'
+
+const { assets } = createSitePublishing()
+const scene = [
+  artVariables('scenes/volcano', 'wide'),
+  artVariables('scenes/volcano-small', 'small'),
+].join('; ')
+---
+
+<section class="hero" aria-labelledby="hero-title" style={scene}>
+  <div class="wrap copy">
+    <p class="who"><span>{name},</span> <span>{jobTitle}</span></p>
+    <h1 id="hero-title" class="sign-type">
+      I build the shopfront and everything behind the counter
+    </h1>
+    <div class="aside">
+      <p class="intro">
+        Online stores, tools, and the systems that keep them open. Based in
+        Indonesia, building for the web since 2018.
+      </p>
+      <p class="actions">
+        <a class="action" href="#work">See the work <Icon name="arrow-down" size={18} /></a>
+        <a class="action quiet" href={assets.resume} target="_blank" rel="noopener noreferrer">
+          Read the resume
+          <span class="visually-hidden"> (PDF, opens in a new tab)</span>
+        </a>
+      </p>
+    </div>
+  </div>
+  <Street />
+</section>
+
+<style>
+  .hero {
+    --scene: var(--small-day);
+
+    display: flex;
+    min-height: max(100svh, 40rem);
+    flex-direction: column;
+    background: var(--sky) var(--scene) center bottom 3rem / cover no-repeat;
+  }
+
+  :global(:root.night) .hero {
+    --scene: var(--small-night);
+  }
+
+  @media (min-width: 48rem) {
+    .hero {
+      --scene: var(--wide-day);
+    }
+
+    :global(:root.night) .hero {
+      --scene: var(--wide-night);
+    }
+  }
+
+  .copy {
+    padding-top: calc(var(--header) + clamp(1rem, 3.5svh, 4rem));
+    padding-bottom: 1rem;
+  }
+
+  .who span {
+    white-space: nowrap;
+  }
+
+  .who {
+    margin-bottom: 0.75rem;
+    font-size: var(--text-lg);
+    font-weight: 750;
+  }
+
+  h1 {
+    max-width: 19ch;
+    font-size: clamp(2rem, min(1rem + 3.6vw, 8.4svh), 4.75rem);
+    line-height: 0.98;
+    text-wrap: wrap;
+  }
+
+  .aside {
+    margin-top: 1.25rem;
+  }
+
+  .intro {
+    max-width: 32rem;
+    font-size: var(--text-lg);
+    font-weight: 550;
+    line-height: 1.45;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+  }
+
+  @media (max-width: 30rem) {
+    .actions .action {
+      flex: 1 1 auto;
+      padding-inline: 0.75rem;
+    }
+  }
+
+  /* Side by side, so that the whole street fits the first window. */
+  @media (min-width: 68rem) {
+    .copy {
+      display: grid;
+      align-items: end;
+      gap: 0 2rem;
+      grid-template-columns: minmax(0, 1fr) 24rem;
+    }
+
+    .who {
+      grid-column: 1 / -1;
+    }
+
+    h1 {
+      max-width: none;
+      text-wrap: balance;
+    }
+
+    .aside {
+      margin: 0;
+    }
+  }
+</style>

@@ -24,6 +24,12 @@ export const SITE_THEMES: readonly SiteTheme[] = [
     description:
       'Dark and cinematic. Products open into their layers, from interface to data.',
   },
+  {
+    id: 'ruko',
+    name: 'Ruko',
+    description:
+      'An illustrated street of Indonesian shophouses, one per project. Dark mode is the same street at night.',
+  },
 ]
 
 /** Served until the owner chooses a theme, or when the chosen one is not in this build. */

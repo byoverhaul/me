@@ -1,0 +1,327 @@
+---
+import Icon from './Icon.astro'
+import Picture from './Picture.astro'
+import { art } from '../data/art'
+import { STREET } from '../data/shops'
+
+// Bungee capitals are about 0.72em wide, so a sign's longest line sets its size.
+const fit = (lines: string[]) => {
+  const longest = Math.max(...lines.map(({ length }) => length))
+  return `min(${(90 / (longest * 0.72)).toFixed(1)}cqw, ${(82 / lines.length).toFixed(1)}cqh)`
+}
+const shops = STREET.map((shop) => {
+  const { width, height } = art(`shops/${shop.id}`).day
+  return { ...shop, ratio: width / height }
+})
+// Fills the plots after these shops; decoration only.
+const props: Record<string, string> = {
+  'outdoor-warehouse': 'tree',
+  'museum-macan': 'cart',
+  'hey-halfway': 'tree',
+}
+---
+
+<nav class="street" aria-label="Projects on the street" data-street>
+  <div class="scroller" data-scroller>
+    <div class="track" data-track>
+      <ul>
+        {
+          shops.map((shop) => (
+            <li
+              data-shop
+              data-name={shop.name}
+              data-trade={shop.trade}
+              style={`--ratio: ${shop.ratio.toFixed(4)}; --tall: ${shop.height}`}
+            >
+              <a href={`#${shop.anchor}`} draggable="false">
+                <Picture name={`shops/${shop.id}`} />
+                <span
+                  class="sign sign-type"
+                  aria-hidden="true"
+                  style={`left: ${shop.board[0]}%; top: ${shop.board[1]}%; width: ${shop.board[2]}%; height: ${shop.board[3]}%`}
+                >
+                  <span style={`font-size: ${fit(shop.sign)}`}>
+                    {shop.sign.map((line) => (
+                      <span>{line}</span>
+                    ))}
+                  </span>
+                </span>
+                <span class="visually-hidden">
+                  {shop.name}: {shop.trade}
+                </span>
+              </a>
+              {props[shop.id] && (
+                <span class:list={['prop', props[shop.id]]} aria-hidden="true">
+                  <Picture name={`props/${props[shop.id]}`} />
+                </span>
+              )}
+            </li>
+          ))
+        }
+      </ul>
+      <div class="rider" data-rider aria-hidden="true">
+        <div class="bike"><Picture name="props/rider" /></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="road">
+    <div class="wrap console" data-console hidden>
+      <p class="parked">
+        <span class="sign-type" data-parked-name>{shops[0].name}</span>
+        <span data-parked-trade>{shops[0].trade}</span>
+      </p>
+      <div class="ride">
+        <button type="button" data-ride="-1" aria-label="Ride to the previous shop">
+          <Icon name="arrow-left" size={24} />
+        </button>
+        <button type="button" data-ride="1" aria-label="Ride to the next shop">
+          <Icon name="arrow-right" size={24} />
+        </button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<style>
+  .street {
+    --tallest: clamp(11.5rem, min(35svh, 54vw), 26rem);
+    --lane: clamp(2.75rem, 6.5svh, 4rem);
+    --bike: clamp(4.75rem, min(12svh, 22vw), 8rem);
+
+    margin-top: auto;
+  }
+
+  /* Pavement and near lane sit behind the shops' feet and the rider. */
+  .scroller {
+    overflow: auto hidden;
+    background: linear-gradient(
+        var(--kerb) 0 0.625rem,
+        var(--edge) 0.625rem calc(0.625rem + 2px),
+        var(--road) 0
+      )
+      bottom / 100% var(--lane) no-repeat;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .scroller::-webkit-scrollbar {
+    display: none;
+  }
+
+  .track {
+    position: relative;
+    width: max-content;
+    min-width: 100%;
+    padding: 1.25rem max(var(--gutter), (100vw - 90rem) / 2 + var(--gutter)) var(--lane);
+  }
+
+  ul {
+    display: flex;
+    align-items: flex-end;
+    gap: clamp(0.25rem, 0.6vw, 0.75rem);
+  }
+
+  li {
+    display: flex;
+    flex: none;
+    align-items: flex-end;
+    gap: 0.5rem;
+  }
+
+  li > a {
+    --focus: var(--lamp);
+
+    position: relative;
+    display: block;
+    height: calc(var(--tallest) * var(--tall));
+    aspect-ratio: var(--ratio);
+    transform-origin: bottom;
+    transition: scale 450ms var(--ease-out);
+  }
+
+  li > a :global(img) {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* The shop the rider is parked at stands a little taller. */
+  [data-parked] > a {
+    scale: 1.035;
+  }
+
+  .sign {
+    position: absolute;
+    display: grid;
+    container-type: size;
+    color: var(--on-sign);
+    place-items: center;
+  }
+
+  .sign > span {
+    display: grid;
+    line-height: 0.98;
+    text-align: center;
+  }
+
+  .prop {
+    flex: none;
+  }
+
+  .prop :global(img) {
+    width: auto;
+    height: 100%;
+  }
+
+  .tree {
+    height: calc(var(--tallest) * 0.68);
+  }
+
+  .cart {
+    height: calc(var(--tallest) * 0.38);
+  }
+
+  .rider {
+    position: absolute;
+    bottom: 0.25rem;
+    left: 0;
+    height: var(--bike);
+    aspect-ratio: 505 / 480;
+    pointer-events: none;
+    will-change: transform;
+  }
+
+  .bike {
+    height: 100%;
+    scale: var(--facing, 1) 1;
+  }
+
+  .bike :global(img) {
+    width: 100%;
+    height: 100%;
+  }
+
+  .rider[data-riding] :global(img) {
+    animation: engine 160ms linear infinite alternate;
+  }
+
+  @keyframes engine {
+    to {
+      translate: 0 -1.5px;
+    }
+  }
+
+  /* The headlamp, once it is dark. */
+  .bike::after {
+    position: absolute;
+    top: 22%;
+    left: 88%;
+    width: 150%;
+    height: 70%;
+    background: radial-gradient(
+      ellipse 100% 60% at 0 30%,
+      rgb(255 214 110 / 60%),
+      transparent 70%
+    );
+    clip-path: polygon(0 25%, 100% 0, 100% 100%, 0 38%);
+    content: '';
+    opacity: 0;
+  }
+
+  :global(:root.night) .bike::after {
+    opacity: 1;
+  }
+
+  .road {
+    --focus: var(--lamp);
+
+    min-height: 4.75rem;
+    background: repeating-linear-gradient(
+        90deg,
+        var(--road-line) 0 2.75rem,
+        transparent 0 5.5rem
+      )
+      0 0 / 100% 4px no-repeat var(--road);
+    color: var(--on-road);
+  }
+
+  .console {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 0.875rem;
+  }
+
+  .console[hidden] {
+    display: none;
+  }
+
+  .parked {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 1rem;
+  }
+
+  .parked .sign-type {
+    font-size: var(--text-lg);
+    line-height: 1.3;
+  }
+
+  .parked span:last-child {
+    color: var(--on-road-muted);
+  }
+
+  .ride {
+    display: flex;
+    flex: none;
+    gap: 0.5rem;
+  }
+
+  .ride button {
+    display: grid;
+    width: 3rem;
+    height: 3rem;
+    border: var(--stroke) solid var(--on-road);
+    border-radius: var(--radius);
+    place-items: center;
+    transition:
+      background-color var(--quick) var(--ease-out),
+      color var(--quick) var(--ease-out);
+  }
+
+  .ride button:hover {
+    border-color: var(--lamp);
+    background: var(--lamp);
+    color: var(--on-lamp);
+  }
+
+  .ride button[aria-disabled='true'] {
+    opacity: 0.45;
+  }
+
+  @media (max-width: 40rem) {
+    .parked {
+      display: grid;
+    }
+
+    .parked span:last-child {
+      font-size: var(--text-sm);
+      line-height: 1.35;
+    }
+
+    .road {
+      min-height: 6.25rem;
+    }
+  }
+</style>
+
+<script>
+  import { mountStreet } from '../motion/street'
+
+  const street = document.querySelector<HTMLElement>('[data-street]')
+  if (street) mountStreet(street)
+</script>
