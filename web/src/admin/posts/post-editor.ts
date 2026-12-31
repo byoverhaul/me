@@ -21,20 +21,20 @@ const loadError = byId('editor-load-error')
 const loadMessage = byId('editor-load-message')
 const retry = byId<HTMLButtonElement>('editor-retry')
 const form = byId<HTMLFormElement>('post-form')
-const title = byId<HTMLInputElement>('post-title')
+const title = byId<HTMLTextAreaElement>('post-title')
 const slug = byId<HTMLInputElement>('post-slug')
 const slugHint = byId('post-slug-hint')
 const excerpt = byId<HTMLTextAreaElement>('post-excerpt')
 const toolbar = byId('post-toolbar')
 const content = byId('post-content')
-const statusBadge = byId('post-status-badge')
+const statusPlate = byId('post-status-plate')
+const statusLabel = byId('post-status-label')
 const statusDetail = byId('post-status-detail')
 const saveButton = byId<HTMLButtonElement>('post-save')
 const formError = byId('post-form-error')
-const statuslineMode = byId('statusline-mode')
-const statuslinePath = byId('statusline-path')
-const statuslineCount = byId('statusline-count')
-const statuslineSave = byId('statusline-save')
+const actionNotice = byId('post-action-notice')
+const count = byId('post-count')
+const saveState = byId('post-save-state')
 
 let editor: Editor | undefined
 let post: AdminPost | undefined
@@ -73,20 +73,19 @@ function wordCount() {
   return text.split(/\s+/u).filter(Boolean).length
 }
 
-function updateStatusline() {
+function updateProgress() {
   const words = wordCount()
   const minutes = Math.max(1, Math.ceil(words / WORDS_PER_MINUTE))
-  statuslinePath.textContent = `~/blog/${slug.value}`
-  statuslineCount.textContent = `${words} ${words === 1 ? 'word' : 'words'} · ${minutes} min read`
+  count.textContent = `${words} ${words === 1 ? 'word' : 'words'}, ${minutes} min read`
   if (busy) return
-  statuslineSave.textContent = isDirty()
+  saveState.textContent = isDirty()
     ? 'Unsaved changes'
     : savedAt
       ? `Saved at ${savedTime.format(savedAt)}`
       : post
         ? 'No changes'
         : 'Not saved yet'
-  statuslineSave.dataset.dirty = String(isDirty())
+  saveState.dataset.dirty = String(isDirty())
 }
 
 function statusDescription(current: AdminPost | undefined) {
@@ -102,15 +101,19 @@ function statusDescription(current: AdminPost | undefined) {
   }
 }
 
+/** Grows the title with its text, so a long one wraps instead of scrolling. */
+function fitTitle() {
+  title.style.height = 'auto'
+  title.style.height = `${title.scrollHeight}px`
+}
+
 /** Reflects the saved post in the form chrome. */
 function showPost(current: AdminPost) {
   post = current
   const status = current.status
   heading.textContent = 'Edit post'
-  statusBadge.dataset.status = status
-  statusBadge.textContent = STATUS_LABELS[status]
-  statuslineMode.dataset.status = status
-  statuslineMode.textContent = STATUS_LABELS[status]
+  statusPlate.dataset.status = status
+  statusLabel.textContent = STATUS_LABELS[status]
   statusDetail.textContent = statusDescription(current)
   saveButton.textContent = status === 'draft' ? 'Save draft' : 'Save changes'
   slug.readOnly = current.slugLocked
@@ -118,20 +121,21 @@ function showPost(current: AdminPost) {
     ? 'Locked after publishing so existing links keep working.'
     : 'Lowercase letters, numbers, and hyphens.'
   statusActions.render()
-  updateStatusline()
+  updateProgress()
 }
 
 function showFormError(message: string) {
   formError.textContent = message
   formError.hidden = !message
+  if (message) actionNotice.textContent = ''
 }
 
 function setBusy(label: string | false) {
   busy = Boolean(label)
   saveButton.disabled = busy
   form.setAttribute('aria-busy', String(busy))
-  if (label) statuslineSave.textContent = label
-  else updateStatusline()
+  if (label) saveState.textContent = label
+  else updateProgress()
 }
 
 function validate() {
@@ -231,7 +235,7 @@ function createEditor(document: AdminPost['content'] | undefined) {
         return false
       },
     },
-    onUpdate: updateStatusline,
+    onUpdate: updateProgress,
   })
   mountToolbar(toolbar, editor, { openLink: linkDialog.open })
 }
@@ -268,22 +272,35 @@ async function load() {
   slugEdited = Boolean(existing)
   savedSnapshot = snapshot()
   if (existing) showPost(existing)
-  else updateStatusline()
+  else updateProgress()
 
   loading.hidden = true
   form.hidden = false
+  fitTitle()
   if (!existing) title.focus()
 }
 
 title.addEventListener('input', () => {
+  // A title is one line; pasted line breaks become spaces.
+  if (/[\r\n]/.test(title.value)) {
+    title.value = title.value.replace(/\s*[\r\n]+\s*/g, ' ')
+  }
+  fitTitle()
   if (!slugEdited && !slug.readOnly) slug.value = slugify(title.value)
-  updateStatusline()
+  updateProgress()
 })
+title.addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter' || event.isComposing) return
+  event.preventDefault()
+  editor?.commands.focus('start')
+})
+new ResizeObserver(fitTitle).observe(title.parentElement!)
+void document.fonts.ready.then(fitTitle)
 slug.addEventListener('input', () => {
   slugEdited = slug.value !== ''
-  updateStatusline()
+  updateProgress()
 })
-excerpt.addEventListener('input', updateStatusline)
+excerpt.addEventListener('input', updateProgress)
 form.addEventListener('submit', (event) => {
   event.preventDefault()
   void save()

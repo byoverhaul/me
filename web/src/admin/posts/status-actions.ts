@@ -58,12 +58,15 @@ function localInputValue(date: Date) {
 
 export function mountStatusActions(host: StatusActionHost) {
   const container = byId('post-status-actions')
+  const save = byId<HTMLButtonElement>('post-save')
   const notice = byId('post-action-notice')
   const scheduleForm = byId('schedule-form')
   const scheduleAt = byId<HTMLInputElement>('schedule-at')
   const scheduleZone = byId('schedule-zone')
+  const scheduleError = byId('schedule-error')
   const scheduleConfirm = byId<HTMLButtonElement>('schedule-confirm')
   const scheduleCancel = byId<HTMLButtonElement>('schedule-cancel')
+  const deleteButton = byId<HTMLButtonElement>('post-delete')
   const deleteDialog = byId<HTMLDialogElement>('delete-dialog')
   const deleteTitle = byId('delete-post-title')
   const deleteConfirm = byId<HTMLButtonElement>('delete-confirm')
@@ -78,6 +81,7 @@ export function mountStatusActions(host: StatusActionHost) {
     const saved = await host.saveIfNeeded()
     if (!saved) return
     const action = actionFor(saved.status, to)
+    let changed = false
     await host.exclusive(action.progress, async () => {
       try {
         const response = await adminFetch(`/admin/api/posts/${saved.id}/status`, {
@@ -89,13 +93,25 @@ export function mountStatusActions(host: StatusActionHost) {
           return
         }
         const updated = (await response.json()) as AdminPost
-        scheduleForm.hidden = true
+        closeSchedule()
         host.apply(updated)
         notice.textContent = action.done(updated)
+        changed = true
       } catch {
         host.showError('Could not reach the CMS. Check your connection and try again.')
       }
     })
+    // The control that was used is gone, so keep the keyboard in the bar.
+    const focused = document.activeElement
+    if (changed && (focused === document.body || scheduleForm.contains(focused))) {
+      save.focus()
+    }
+  }
+
+  function closeSchedule() {
+    scheduleForm.hidden = true
+    scheduleError.hidden = true
+    scheduleTrigger?.setAttribute('aria-expanded', 'false')
   }
 
   function openSchedule(trigger: HTMLButtonElement) {
@@ -105,21 +121,38 @@ export function mountStatusActions(host: StatusActionHost) {
     scheduleAt.min = localInputValue(new Date())
     scheduleAt.value ||= localInputValue(soon)
     scheduleForm.hidden = false
+    trigger.setAttribute('aria-expanded', 'true')
     scheduleAt.focus()
   }
 
   scheduleConfirm.addEventListener('click', () => {
     const when = scheduleAt.value ? new Date(scheduleAt.value) : undefined
     if (!when || Number.isNaN(when.getTime()) || when.getTime() <= Date.now()) {
-      host.showError('Choose a publish time in the future.')
+      scheduleError.textContent = 'Choose a publish time in the future.'
+      scheduleError.hidden = false
       scheduleAt.focus()
       return
     }
+    scheduleError.hidden = true
     void changeStatus('scheduled', when.toISOString())
   })
-  scheduleCancel.addEventListener('click', () => {
-    scheduleForm.hidden = true
+  function cancelSchedule() {
+    closeSchedule()
     scheduleTrigger?.focus()
+  }
+  scheduleCancel.addEventListener('click', cancelSchedule)
+  scheduleForm.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') cancelSchedule()
+    // Enter would otherwise submit the post form and save instead.
+    if (event.key === 'Enter' && event.target === scheduleAt) {
+      event.preventDefault()
+      scheduleConfirm.click()
+    }
+  })
+
+  deleteButton.addEventListener('click', () => {
+    deleteTitle.textContent = host.current()?.title ?? ''
+    deleteDialog.showModal()
   })
 
   deleteCancel.addEventListener('click', () => deleteDialog.close())
@@ -145,40 +178,51 @@ export function mountStatusActions(host: StatusActionHost) {
     })
   })
 
-  function button(label: string, onClick: (button: HTMLButtonElement) => void, className = '') {
+  function button(label: string, onClick: () => void, className = '') {
     const element = document.createElement('button')
     element.type = 'button'
     element.textContent = label
     if (className) element.className = className
-    element.addEventListener('click', () => onClick(element))
+    element.addEventListener('click', onClick)
     return element
   }
 
-  /** Shows the actions the post's current status allows. */
+  /**
+   * Shows the actions the post's current status allows. Publishing leads for a
+   * draft; for any other post, saving its changes does. The main action is
+   * always last.
+   */
   function render() {
     const post = host.current()
     // A new post can be published or scheduled; it saves first.
     const status = post?.status ?? 'draft'
-    const next: readonly PostStatus[] = post?.nextStatuses ?? ['published', 'scheduled']
-    const buttons = next.map((to) =>
-      button(actionFor(status, to).label, (trigger) =>
-        to === 'scheduled' ? openSchedule(trigger) : void changeStatus(to),
-      ),
+    const isDraft = status === 'draft'
+    const next = (post?.nextStatuses ?? ['published', 'scheduled']).toSorted(
+      (a, b) => Number(a === 'published') - Number(b === 'published'),
     )
-    if (post?.deletable) {
-      buttons.push(
-        button(
-          'Delete post',
-          () => {
-            deleteTitle.textContent = post.title
-            deleteDialog.showModal()
-          },
-          'post-danger-quiet',
-        ),
-      )
-    }
-    container.replaceChildren(...buttons)
-    if (!next.includes('scheduled')) scheduleForm.hidden = true
+    container.replaceChildren(
+      ...next.map((to) => {
+        const { label } = actionFor(status, to)
+        if (to === 'scheduled') {
+          const trigger = button(label, () =>
+            scheduleForm.hidden ? openSchedule(trigger) : cancelSchedule(),
+          )
+          trigger.setAttribute('aria-expanded', 'false')
+          trigger.setAttribute('aria-controls', scheduleForm.id)
+          return trigger
+        }
+        return button(
+          label,
+          () => void changeStatus(to),
+          isDraft ? 'btn-primary' : '',
+        )
+      }),
+    )
+    if (isDraft) save.after(container)
+    else save.before(container)
+    save.classList.toggle('btn-primary', !isDraft)
+    deleteButton.hidden = !post?.deletable
+    closeSchedule()
   }
 
   render()

@@ -15,6 +15,7 @@ import {
   Redo2,
   SquareCode,
   Strikethrough,
+  Trash2,
   Underline,
   Undo2,
 } from 'lucide-react'
@@ -62,34 +63,108 @@ const toolbarGroups = [
       import './post-editor'
     </script>
   </Fragment>
-  <a slot="actions" class="admin-secondary-action" href="/admin/">
-    <AdminIcon icon={ArrowLeft} size={16} />
-    All posts
-  </a>
 
   <p id="editor-loading" role="status">Loading post…</p>
-  <div id="editor-load-error" hidden>
+  <div id="editor-load-error" class="editor-load-error" hidden>
     <p id="editor-load-message" role="alert">Could not load this post.</p>
     <button id="editor-retry" type="button">Try again</button>
+    <a class="btn" href="/admin/">Back to posts</a>
   </div>
 
   <form id="post-form" class="post-editor" novalidate hidden>
-    <div class="post-editor-main">
-      <label class="visually-hidden" for="post-title">Title</label>
-      <input
-        id="post-title"
-        class="post-title-input"
-        name="title"
-        maxlength="200"
-        placeholder="Post title"
-        autocomplete="off"
-        required
-      />
+    <div class="post-bar">
+      <a class="btn btn-quiet post-back" href="/admin/">
+        <AdminIcon icon={ArrowLeft} />
+        Posts
+      </a>
+      <span id="post-save-state" class="post-save-state muted" role="status">
+        Not saved yet
+      </span>
+      <div class="post-actions">
+        <button id="post-save" type="submit">Save draft</button>
+        <div id="post-status-actions" class="post-status-actions"></div>
+      </div>
 
-      <div class="post-field">
-        <label for="post-slug">Slug</label>
+      <div id="schedule-form" class="post-schedule" role="group" aria-labelledby="schedule-label" hidden>
+        <label id="schedule-label" for="schedule-at">Publish at</label>
+        <input
+          id="schedule-at"
+          type="datetime-local"
+          aria-describedby="schedule-zone schedule-error"
+        />
+        <p id="schedule-zone" class="post-hint"></p>
+        <p id="schedule-error" class="post-error" role="alert" hidden></p>
+        <div class="post-schedule-actions">
+          <button id="schedule-confirm" class="btn-primary" type="button">
+            Schedule
+          </button>
+          <button id="schedule-cancel" type="button">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="post-sheet">
+      <div
+        id="post-toolbar"
+        class="post-toolbar"
+        role="toolbar"
+        aria-label="Formatting"
+        aria-controls="post-content"
+      >
+        {
+          toolbarGroups.map((group) => (
+            <div class="post-toolbar-group">
+              {group.map(({ action, label, keys, icon }) => (
+                <button
+                  type="button"
+                  class="post-tool"
+                  data-action={action}
+                  aria-label={label}
+                  title={keys ? `${label} (${keys})` : label}
+                >
+                  <AdminIcon icon={icon} />
+                </button>
+              ))}
+            </div>
+          ))
+        }
+      </div>
+
+      <div class="post-writing">
+        <p id="post-form-error" class="notice notice-error" role="alert" hidden></p>
+        <p id="post-action-notice" class="post-notice" role="status"></p>
+        <label class="visually-hidden" for="post-title">Title</label>
+        <textarea
+          id="post-title"
+          class="post-title-input"
+          name="title"
+          rows="1"
+          maxlength="200"
+          placeholder="Post title"
+          autocomplete="off"
+          required></textarea>
+        <span id="post-content-label" class="visually-hidden">Content</span>
+        <div id="post-content"></div>
+      </div>
+    </div>
+
+    <aside class="post-details" aria-label="Post details">
+      <div>
+        <h2 class="post-status">
+          <span
+            id="post-status-plate"
+            class="plate"
+            data-status="draft"
+            aria-hidden="true"></span>
+          <span id="post-status-label">Draft</span>
+        </h2>
+        <p id="post-status-detail" class="muted">Only you can see drafts.</p>
+      </div>
+
+      <div>
+        <label for="post-slug">Web address</label>
         <div class="post-slug-input">
-          <span aria-hidden="true">~/blog/</span>
+          <span class="muted" aria-hidden="true">/blog/</span>
           <input
             id="post-slug"
             name="slug"
@@ -104,14 +179,14 @@ const toolbarGroups = [
         </p>
       </div>
 
-      <div class="post-field">
+      <div>
         <label for="post-excerpt">
           Excerpt <span class="post-optional">(optional)</span>
         </label>
         <textarea
           id="post-excerpt"
           name="excerpt"
-          rows="2"
+          rows="4"
           maxlength="300"
           aria-describedby="post-excerpt-hint"></textarea>
         <p id="post-excerpt-hint" class="post-hint">
@@ -120,70 +195,12 @@ const toolbarGroups = [
         </p>
       </div>
 
-      <div class="post-field">
-        <span id="post-content-label" class="post-label">Content</span>
-        <div class="post-content-frame">
-          <div
-            id="post-toolbar"
-            class="post-toolbar"
-            role="toolbar"
-            aria-label="Formatting"
-            aria-controls="post-content"
-          >
-            {
-              toolbarGroups.map((group) => (
-                <div class="post-toolbar-group">
-                  {group.map(({ action, label, keys, icon }) => (
-                    <button
-                      type="button"
-                      class="post-tool"
-                      data-action={action}
-                      aria-label={label}
-                      title={keys ? `${label} (${keys})` : label}
-                    >
-                      <AdminIcon icon={icon} size={16} />
-                    </button>
-                  ))}
-                </div>
-              ))
-            }
-          </div>
-          <div id="post-content" class="post-content"></div>
-        </div>
-      </div>
-    </div>
-
-    <aside class="post-panel" aria-labelledby="post-panel-title">
-      <h2 id="post-panel-title">Status</h2>
-      <span id="post-status-badge" class="post-status" data-status="draft">
-        Draft
-      </span>
-      <p id="post-status-detail" class="post-hint">Only you can see drafts.</p>
-      <button id="post-save" class="post-save" type="submit">Save draft</button>
-      <p id="post-form-error" class="post-error" role="alert" hidden></p>
-      <p id="post-action-notice" class="post-notice" role="status"></p>
-      <div id="post-status-actions" class="post-status-actions"></div>
-      <div id="schedule-form" class="post-schedule" hidden>
-        <label for="schedule-at">Publish at</label>
-        <input id="schedule-at" type="datetime-local" />
-        <p id="schedule-zone" class="post-hint"></p>
-        <div class="post-schedule-actions">
-          <button id="schedule-confirm" type="button">Schedule</button>
-          <button id="schedule-cancel" type="button">Cancel</button>
-        </div>
-      </div>
+      <p id="post-count" class="muted">0 words, 1 min read</p>
+      <button id="post-delete" class="btn-quiet post-delete" type="button" hidden>
+        <AdminIcon icon={Trash2} />
+        Delete post
+      </button>
     </aside>
-
-    <div class="post-statusline" aria-label="Post status line">
-      <span id="statusline-mode" class="post-statusline-mode" data-status="draft">
-        Draft
-      </span>
-      <span id="statusline-path" class="post-statusline-path">~/blog/</span>
-      <span id="statusline-count">0 words · 1 min read</span>
-      <span id="statusline-save" class="post-statusline-save" role="status">
-        Not saved yet
-      </span>
-    </div>
   </form>
 
   <dialog
@@ -198,7 +215,7 @@ const toolbarGroups = [
       can’t be undone.
     </p>
     <div class="post-dialog-actions">
-      <button id="delete-confirm" class="post-danger" type="button">
+      <button id="delete-confirm" class="btn-danger" type="button">
         Delete post
       </button>
       <button id="delete-cancel" type="button" autofocus>Keep post</button>
@@ -220,7 +237,7 @@ const toolbarGroups = [
         Use an address that starts with https://, http://, mailto:, / or #.
       </p>
       <div class="post-dialog-actions">
-        <button type="submit">Apply link</button>
+        <button class="btn-primary" type="submit">Apply link</button>
         <button id="link-remove" type="button">Remove link</button>
         <button id="link-cancel" type="button">Cancel</button>
       </div>
