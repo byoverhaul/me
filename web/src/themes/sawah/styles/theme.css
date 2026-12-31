@@ -314,17 +314,15 @@ button {
   translate: var(--px) calc(var(--px) * -1);
 }
 
-/* A scene stands on its lower edge. Its flat sky color fills whatever is above. */
+/*
+ * A scene holds a components/Field.astro, which stands on its lower edge. The
+ * flat sky color fills whatever is above, and the timeline drives its depth.
+ */
 .scene {
-  --scene: var(--scene-day);
-
-  background: var(--sky) var(--scene) center bottom / calc(640 * var(--px)) auto
-    no-repeat;
+  background: var(--sky);
   image-rendering: pixelated;
-}
-
-.night .scene {
-  --scene: var(--scene-night);
+  isolation: isolate;
+  view-timeline: --scene;
 }
 
 /* One 56 x 64 frame from the sheet in art/pack.py. */

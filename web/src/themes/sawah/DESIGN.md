@@ -61,8 +61,10 @@ saves the choice under the `theme` key.
   clip, so focus rings stay visible. Set `--fill` for another background.
 - **Button** (`.button`, `.quiet`): the lower edge is a darker row of pixels, and
   it moves to the top while pressed.
-- **Scene** (`.scene`): a 640 by 360 picture standing on its lower edge. The flat
-  `--sky` fills the space above it.
+- **Scene** (`.scene`): holds a **Field** (`components/Field.astro`), a 640 by 360
+  picture standing on its lower edge. The flat `--sky` fills the space above it.
+  The picture is six layers: sky, far clouds, near clouds, volcano, land, and
+  one close palm.
 - **Sprite** (`.sprite`): one 56 by 64 frame, picked with `--frame`.
 - **Card:** a frame that holds one group. The contact card keeps its words off the
   stars. The About card says what is true today, beside the story. "Right now" reads the
@@ -109,6 +111,19 @@ drift at night. Put anything that loops inside a `data-ambient` element, so
 the header stops every loop and saves the choice under the `motion` key. Reduced motion stops the animations and takes the character to
 the chosen place at once.
 
+The scenes have weather: clouds and mist drift, palms sway, and light glints on
+the water. At night stars twinkle and now and then one falls. Every frame of the
+palms is drawn on the pixel grid by `art/layers.py`; never rotate or skew a
+sprite.
+
+The layers also move apart with the scroll. `--depth` in `Field.astro` is how
+many art pixels a layer lags behind the land, and it moves one whole pixel at a
+time. In the hero the volcano sinks behind the trees as the page leaves; in the
+contact scene it settles into place as the page arrives. This is a CSS scroll
+timeline, so it needs no script, and a browser without them shows the picture
+whole and still. The pause button and reduced motion turn the depth off too.
+Text never moves apart from the page.
+
 In the sections between the scenes, motion plays once and then rests: a computer
 powers on, a plant grows to its role's stage, the lamp flickers on, and the
 GitHub field is planted from left to right. Without JavaScript the page is complete and the
@@ -140,6 +155,30 @@ needs in its first lines.
     the paddy water. The bare dirt path across the foreground stays a dry dirt
     path with grass on both sides, lit softly by moonlight. Keep every shape,
     position and the framing identical. Crisp square pixels, no text, no people".
+- **Layers:** `layers.py` cuts both pictures into the layers of a Field and draws
+  the clouds, mist, and palm frames. Where a palm used to stand or the volcano
+  was hidden it takes pixels from FLUX.2 plates, and it snaps them all to the
+  scene's own colors. Every plate is an edit. The inputs are the two pictures in
+  `art/` scaled to 1536 by 864 without smoothing (`in-day`, `in-night`), and two
+  crops of the day one: `palm-ref` (90 by 110 at 490, 140, scaled by 10) and
+  `cloud-ref` (240 by 130 at 0, 35, scaled by 6).
+
+  | Plate | From | Size | Seed | Asks for |
+  | --- | --- | --- | --- | --- |
+  | `day-clear` | `in-day` | 1536 by 864 | 3 | No tall palms or banana trees, only low round bushes and sky behind |
+  | `night-clear` | `in-night` | 1536 by 864 | 3 | The same at night |
+  | `night-clear2` | `night-clear` | 1536 by 864 | 12 | The palms it missed, above the houses and at the far left |
+  | `day-land` | `day-clear` | 1536 by 864 | 9 | Sky, clouds, and volcano as flat magenta #ff00ff |
+  | `night-land` | `night-clear2` | 1536 by 864 | 9 | The same, with the moon and stars |
+  | `day-volcano` | `in-day` | 1536 by 864 | 6 | The volcano alone, its base filling the lower half as haze, no clouds |
+  | `night-volcano` | `in-night` | 1536 by 864 | 6 | The same, keeping the moon and stars |
+  | `clouds` | `cloud-ref` | 1536 by 864 | 4 | Four separate long, low clouds on magenta |
+  | `palm-a` | `palm-ref` | 1024 by 1536 | 17 | One very tall coconut palm, slender leaning trunk, on magenta |
+  | `palm-b` | `palm-ref` | 1024 by 1280 | 8 | One banana palm, short curved trunk, on magenta |
+
+  Each prompt also says to keep every other shape, color, and the framing
+  identical, or to match the style and colors of the crop, with crisp square
+  pixels.
 - **Character:** `character.py` builds it from voxels in Blender and renders each
   frame, then `pack.py` cleans the frames and packs a sheet per mode.
 - **Terraces:** `terraces.py` draws the strips, three stages by eight frames.

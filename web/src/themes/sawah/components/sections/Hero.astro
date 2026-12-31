@@ -1,5 +1,6 @@
 ---
 import Dither from '../Dither.astro'
+import Field from '../Field.astro'
 import Fireflies from '../Fireflies.astro'
 import Icon from '../Icon.astro'
 import { createSitePublishing } from '@/lib/site-publishing'
@@ -9,6 +10,7 @@ const { assets } = createSitePublishing()
 ---
 
 <section class="hero scene" aria-labelledby="hero-title">
+  <Field depth="leave" />
   <div class="sky" data-ambient aria-hidden="true">
     <div class="flock"><i></i><i></i><i></i></div>
   </div>

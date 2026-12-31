@@ -1,0 +1,411 @@
+---
+interface Props {
+  /**
+   * How the layers move apart as the page scrolls: the hero's while it leaves
+   * the window, the closing scene's while it arrives. Without it the scene is flat, and
+   * the close palm stays away, because a short footer would cut its crown off.
+   */
+  depth?: 'leave' | 'arrive'
+}
+
+const { depth } = Astro.props
+
+/** Places in art pixels: x from the middle of the picture, y from its foot. */
+const palms = [
+  { x: -286, y: 148, delay: -1.1 },
+  { x: -238, y: 142, delay: -2.6 },
+  { x: 192, y: 145, delay: -0.4 },
+  { x: 252, y: 152, delay: -3.1 },
+]
+const glints = [
+  [-236, 72], [-262, 62], [-205, 76], [-176, 68], [-118, 100], [-62, 96],
+  [-24, 86], [-84, 58], [-38, 62], [28, 56], [66, 60], [16, 108],
+  [112, 82], [164, 78], [226, 68], [286, 62],
+]
+const stars = [
+  [-262, 322], [-196, 336], [-118, 304], [-58, 330], [-20, 292], [34, 318],
+  [88, 338], [142, 300], [206, 326], [268, 312],
+]
+const at = ([x, y]: number[], index: number) =>
+  `--x: ${x}; --y: ${y}; --delay: -${((index * 1.7) % 6).toFixed(1)}s`
+---
+
+{/*
+  From back to front. Each layer moves with the scroll, and only what is inside
+  its [data-ambient] element loops, so pausing never holds a layer in place.
+*/}
+<div class="field" data-depth={depth} aria-hidden="true">
+  <div class="layer sky">
+    <div class="night-only" data-ambient>
+      {stars.map((star, index) => <i class="star" style={at(star, index)} />)}
+      <i class="meteor"></i>
+      <i class="meteor late"></i>
+    </div>
+  </div>
+  <div class="layer far" data-ambient><i class="clouds"></i></div>
+  <div class="layer near" data-ambient><i class="clouds"></i></div>
+  <div class="layer volcano" data-ambient><i class="mist"></i></div>
+  <div class="layer land">
+    <div data-ambient>
+      {
+        palms.map(({ x, y, delay }) => (
+          <span class="palm" style={`--x: ${x}; --y: ${y}; --delay: ${delay}s`}>
+            <i />
+          </span>
+        ))
+      }
+      {glints.map((glint, index) => <i class="glint" style={at(glint, index)} />)}
+      <i class="mist low"></i>
+    </div>
+  </div>
+  {
+    depth && (
+      <div class="layer front" data-ambient>
+        <span class="palm tall">
+          <i />
+        </span>
+      </div>
+    )
+  }
+</div>
+
+<style>
+  .field {
+    position: absolute;
+    z-index: -1;
+    overflow: clip;
+    inset: 0;
+    image-rendering: pixelated;
+    pointer-events: none;
+  }
+
+  /* Every layer is the whole 640 by 360 picture, standing on its lower edge. */
+  .layer {
+    position: absolute;
+    bottom: 0;
+    left: calc(50% - 320 * var(--px));
+    width: calc(640 * var(--px));
+    height: calc(360 * var(--px));
+    background: var(--art) 0 0 / 100% 100% no-repeat;
+  }
+
+  .sky {
+    --art: var(--sky-day);
+    --depth: 64;
+  }
+
+  .far {
+    --clouds: var(--clouds-far-day);
+    --depth: 56;
+  }
+
+  .near {
+    --clouds: var(--clouds-day);
+    --depth: 46;
+  }
+
+  .volcano {
+    --art: var(--volcano-day);
+    --depth: 32;
+  }
+
+  .land {
+    --art: var(--land-day);
+  }
+
+  /* Closer than the land, so it moves the other way. */
+  .front {
+    --depth: -18;
+    --steps: 18;
+
+    left: 0;
+    width: 100%;
+  }
+
+  /* Lower, so the moon clears the header. The flat sky fills the gap. */
+  :global(.night) .sky {
+    --art: var(--sky-night);
+
+    background-position-y: calc(30 * var(--px));
+  }
+
+  :global(.night) .far {
+    --clouds: var(--clouds-far-night);
+  }
+
+  :global(.night) .near {
+    --clouds: var(--clouds-night);
+  }
+
+  :global(.night) .volcano {
+    --art: var(--volcano-night);
+  }
+
+  :global(.night) .land {
+    --art: var(--land-night);
+  }
+
+  .night-only {
+    display: none;
+  }
+
+  :global(.night) .night-only {
+    display: block;
+  }
+
+  /* Two pictures wide, so it can move by one and start over unseen. */
+  .clouds {
+    position: absolute;
+    bottom: calc(var(--rise) * var(--px));
+    left: 0;
+    width: 200%;
+    height: calc(100 * var(--px));
+    background: var(--clouds) 0 0 / 50% 100% repeat-x;
+    animation: drift var(--time) steps(640) infinite;
+  }
+
+  .far .clouds {
+    --rise: 172;
+    --time: 320s;
+  }
+
+  .near .clouds {
+    --rise: 236;
+    --time: 190s;
+  }
+
+  .mist {
+    position: absolute;
+    bottom: calc(146 * var(--px));
+    left: 0;
+    width: 200%;
+    height: calc(40 * var(--px));
+    background: var(--mist);
+    mask: var(--mist-tile) 0 0 / calc(320 * var(--px)) 100% repeat-x;
+    animation: drift 150s steps(640) infinite reverse;
+    opacity: 0.7;
+  }
+
+  .mist.low {
+    bottom: calc(122 * var(--px));
+    opacity: 0.35;
+    animation-duration: 95s;
+  }
+
+  @keyframes drift {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  /* One frame shows; the sheet of eight slides behind it. */
+  .palm {
+    --wide: 82;
+    --tall: 97;
+    --sheet: var(--palm-day);
+
+    position: absolute;
+    bottom: calc(var(--y) * var(--px));
+    left: calc(50% + (var(--x) - var(--wide) / 2) * var(--px));
+    overflow: clip;
+    width: calc(var(--wide) * var(--px));
+    height: calc(var(--tall) * var(--px));
+  }
+
+  .palm i {
+    position: absolute;
+    width: 800%;
+    height: 100%;
+    background: var(--sheet) 0 0 / 100% 100% no-repeat;
+    animation: sway 4.8s var(--delay, 0s) steps(8) infinite;
+  }
+
+  :global(.night) .palm {
+    --sheet: var(--palm-night);
+  }
+
+  .palm.tall {
+    --wide: 127;
+    --tall: 203;
+    --sheet: var(--palm-near-day);
+
+    /* Its foot stays out of sight when the layer moves up. */
+    bottom: calc(-18 * var(--px));
+    left: calc(-34 * var(--px));
+  }
+
+  .palm.tall i {
+    animation-duration: 6.4s;
+  }
+
+  :global(.night) .palm.tall {
+    --sheet: var(--palm-near-night);
+  }
+
+  @keyframes sway {
+    to {
+      transform: translateX(-100%);
+    }
+  }
+
+  .glint,
+  .star {
+    position: absolute;
+    bottom: calc(var(--y) * var(--px));
+    left: calc(50% + var(--x) * var(--px));
+    width: var(--px);
+    height: var(--px);
+    background: var(--light);
+    opacity: 0;
+  }
+
+  /* Sun or moon on the ripples. */
+  .glint {
+    --light: #f4fff6;
+
+    width: calc(5 * var(--px));
+    box-shadow: calc(3 * var(--px)) calc(2 * var(--px)) 0
+      rgb(244 255 246 / 45%);
+    animation: glint 6s var(--delay) steps(1) infinite;
+  }
+
+  :global(.night) .glint {
+    --light: #6fb4b4;
+
+    box-shadow: none;
+  }
+
+  @keyframes glint {
+    0% {
+      opacity: 0.5;
+    }
+
+    4% {
+      opacity: 1;
+      transform: translateX(var(--px));
+    }
+
+    12% {
+      opacity: 0.5;
+      transform: translateX(calc(2 * var(--px)));
+    }
+
+    16%,
+    to {
+      opacity: 0;
+    }
+  }
+
+  .star {
+    --light: #f7edc0;
+
+    box-shadow:
+      0 var(--px) rgb(247 237 192 / 40%),
+      0 calc(-1 * var(--px)) rgb(247 237 192 / 40%),
+      var(--px) 0 rgb(247 237 192 / 40%),
+      calc(-1 * var(--px)) 0 rgb(247 237 192 / 40%);
+    animation: twinkle 6s var(--delay) steps(1) infinite;
+  }
+
+  @keyframes twinkle {
+    0%,
+    24% {
+      opacity: 0.45;
+    }
+
+    8% {
+      opacity: 1;
+    }
+
+    32%,
+    to {
+      opacity: 0;
+    }
+  }
+
+  /* Rare on purpose: something to notice, not something to watch. */
+  .meteor {
+    position: absolute;
+    bottom: calc(286 * var(--px));
+    left: calc(50% + 214 * var(--px));
+    width: calc(2 * var(--px));
+    height: var(--px);
+    background: #fffbe0;
+    box-shadow:
+      calc(2 * var(--px)) calc(-1 * var(--px)) rgb(247 237 192 / 75%),
+      calc(4 * var(--px)) calc(-2 * var(--px)) rgb(247 237 192 / 50%),
+      calc(6 * var(--px)) calc(-3 * var(--px)) rgb(247 237 192 / 32%),
+      calc(8 * var(--px)) calc(-4 * var(--px)) rgb(247 237 192 / 18%),
+      calc(10 * var(--px)) calc(-5 * var(--px)) rgb(247 237 192 / 8%);
+    opacity: 0;
+    animation: fall 17s 4s infinite;
+  }
+
+  .meteor.late {
+    bottom: calc(272 * var(--px));
+    left: calc(50% - 98 * var(--px));
+    animation: fall 29s 12s infinite;
+  }
+
+  /* About a second out of the whole loop, 2 pixels across for each one down. */
+  @keyframes fall {
+    0% {
+      opacity: 1;
+      animation-timing-function: steps(18);
+    }
+
+    4% {
+      opacity: 0;
+      transform: translate(calc(-72 * var(--px)), calc(36 * var(--px)));
+      animation-timing-function: step-end;
+    }
+
+    to {
+      opacity: 0;
+    }
+  }
+
+  /*
+   * The scroll drives the depth in CSS, off the main thread. A distant layer
+   * lags behind the page, one art pixel at a time. Browsers without scroll
+   * timelines show the same picture, whole and still.
+   */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      :global(:root:not(.still)) [data-depth] .layer:not(.land) {
+        animation: leave auto steps(var(--steps, var(--depth))) both;
+        animation-timeline: --scene;
+        animation-range: exit 0% exit 100%;
+      }
+
+      :global(:root:not(.still)) [data-depth='arrive'] .layer:not(.land) {
+        animation-name: arrive;
+        animation-range: entry 0% contain 100%;
+      }
+    }
+  }
+
+  @keyframes leave {
+    to {
+      transform: translateY(calc(var(--depth) * var(--px)));
+    }
+  }
+
+  @keyframes arrive {
+    from {
+      transform: translateY(calc(var(--depth) * -1 * var(--px)));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .meteor {
+      display: none;
+    }
+  }
+
+  @media print {
+    .field {
+      display: none;
+    }
+  }
+</style>

@@ -1,6 +1,19 @@
 const SKY = { day: '#cef5db', night: '#002837' }
 /** Everything drawn once per mode; the names match data/art.ts. */
-const ART = ['scene', 'rifki', 'terrace', 'monitor', 'case', 'keyboard']
+const ART = [
+  'sky',
+  'clouds-far',
+  'clouds',
+  'volcano',
+  'land',
+  'palm',
+  'palm-near',
+  'rifki',
+  'terrace',
+  'monitor',
+  'case',
+  'keyboard',
+]
 /** Longest wait for the other scene before switching anyway. */
 const PATIENCE = 1_200
 

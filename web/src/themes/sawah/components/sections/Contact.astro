@@ -1,5 +1,6 @@
 ---
 import Dither from '../Dither.astro'
+import Field from '../Field.astro'
 import Fireflies from '../Fireflies.astro'
 import Footer from '../Footer.astro'
 import Icon from '../Icon.astro'
@@ -9,6 +10,7 @@ const address = socialLinks.email.replace('mailto:', '')
 ---
 
 <div class="scene">
+  <Field depth="arrive" />
   <div class="horizon" aria-hidden="true">
     <Dither color="--glow-4" rows={44} />
     <Dither color="--glow-3" rows={32} />

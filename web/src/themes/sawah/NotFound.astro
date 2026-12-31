@@ -2,6 +2,7 @@
 import Layout from './layouts/Layout.astro'
 import Header from './components/Header.astro'
 import Footer from './components/Footer.astro'
+import Field from './components/Field.astro'
 import Fireflies from './components/Fireflies.astro'
 import { createSitePublishing } from '@/lib/site-publishing'
 ---
@@ -12,6 +13,7 @@ import { createSitePublishing } from '@/lib/site-publishing'
   noindex
 >
   <div class="scene">
+    <Field />
     <Header />
     <div class="glow"><Fireflies /></div>
     <main id="main" class="wrap">
