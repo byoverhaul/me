@@ -207,6 +207,19 @@ const { assets } = createSitePublishing()
     bottom: calc(var(--path) + var(--px) * 8);
     color: var(--ink);
     animation: hop 500ms steps(2, jump-none) infinite alternate;
+    transition:
+      opacity var(--quick),
+      display var(--quick) allow-discrete;
+  }
+
+  .marker[hidden] {
+    opacity: 0;
+  }
+
+  @starting-style {
+    .marker {
+      opacity: 0;
+    }
   }
 
   /* In a short window the bubble reaches the buttons, so it stands beside them. */

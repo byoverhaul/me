@@ -95,6 +95,12 @@ Motion is stepped, like frames in a game. `--quick` answers a pointer or key in
 two frames, and `--settle` brings content in over four that slow down. Use
 `jump-start` for new steps, so the first frame shows at once.
 
+What opens also closes: the menu, a project note, the speech bubble, and the
+path marker leave the way they came, at the same speed or a little faster. Use
+transitions with `@starting-style` for these, not keyframes, so a second press
+turns them around halfway. Content that arrives on scroll stays, so it has no
+exit.
+
 The character
 waits right of the middle (`--start` in the hero), facing the copy, and walks on
 click or with the arrow keys. Egrets cross the day sky and fireflies
