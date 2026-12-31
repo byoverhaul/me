@@ -137,12 +137,32 @@ const address = socialLinks.email.replace('mailto:', '')
 
     display: block;
     margin: 0 auto calc(var(--px) * -4);
-    animation: wave 700ms steps(1) infinite;
+    animation: wave 6.4s 600ms steps(1) infinite backwards;
   }
 
+  /* The hero's wave, 160ms a beat, then he rests, blinks, and waves again. */
   @keyframes wave {
-    50% {
+    0%,
+    5%,
+    10%,
+    15% {
+      --frame: 11;
+    }
+
+    2.5%,
+    7.5%,
+    12.5% {
       --frame: 12;
+    }
+
+    17.5%,
+    62.5%,
+    to {
+      --frame: 0;
+    }
+
+    60% {
+      --frame: 1;
     }
   }
 </style>

@@ -203,6 +203,23 @@ const hasActivityApi = createSitePublishing().profile === 'apex'
     scrollbar-width: thin;
   }
 
+  /* The year is planted from left to right, once it has loaded. */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-in] .contribution-scroll {
+      animation: plant 480ms 160ms steps(12, jump-start) backwards;
+    }
+  }
+
+  @keyframes plant {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+
+    to {
+      clip-path: inset(0);
+    }
+  }
+
   .contribution-calendar {
     display: grid;
     min-inline-size: calc(

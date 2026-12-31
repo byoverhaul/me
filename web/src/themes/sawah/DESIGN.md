@@ -101,7 +101,11 @@ click or with the arrow keys. Egrets cross the day sky and fireflies
 drift at night. Put anything that loops inside a `data-ambient` element, so
 `motion/ambient.ts` pauses it while it is out of the window. The pause button in
 the header stops every loop and saves the choice under the `motion` key. Reduced motion stops the animations and takes the character to
-the chosen place at once. Without JavaScript the page is complete and the
+the chosen place at once.
+
+In the sections between the scenes, motion plays once and then rests: a computer
+powers on, a plant grows to its role's stage, the lamp flickers on, and the
+GitHub field is planted from left to right. Without JavaScript the page is complete and the
 character stands still.
 
 ## Add a project

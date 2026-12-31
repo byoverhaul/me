@@ -58,6 +58,20 @@ const stage = (index: number) => Math.max(0, lastStage - index)
     image-rendering: pixelated;
   }
 
+  /* Every plant starts as a seedling and grows as far as its role has. */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-in] .rice {
+      animation: grow calc(var(--stage) * 100ms) 240ms steps(var(--stage))
+        backwards;
+    }
+  }
+
+  @keyframes grow {
+    from {
+      background-position-x: 0;
+    }
+  }
+
   /* Figures stay in the text face, where they read faster. */
   .dates {
     font-size: var(--text-lg);
