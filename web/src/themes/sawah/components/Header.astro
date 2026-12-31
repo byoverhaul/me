@@ -1,0 +1,322 @@
+---
+import Icon from './Icon.astro'
+import Mark from './Mark.astro'
+import { createSitePublishing } from '@/lib/site-publishing'
+import { name, shortName, socialLinks } from '@/lib/site'
+import { publishedPathname } from '@/lib/site-theme'
+
+interface Props {
+  /** Floats over the hero instead of taking up space above it. */
+  overlay?: boolean
+}
+
+const { overlay = false } = Astro.props
+const publishing = createSitePublishing()
+const home = publishing.publicPath()
+const pathname = publishedPathname(Astro.url.pathname).replace(/\/?$/, '/')
+const onHome = pathname === home
+// Off the homepage, section anchors must point back to it.
+const section = (id: string) => (onHome ? `#${id}` : `${home}#${id}`)
+const blogPath = publishing.publicPath('blog/')
+
+const links = [
+  { href: section('work'), label: 'Work' },
+  { href: section('experience'), label: 'Experience' },
+  { href: section('about'), label: 'About' },
+  ...(publishing.hasBlog
+    ? [{ href: blogPath, label: 'Blog', current: pathname.startsWith(blogPath) }]
+    : []),
+]
+---
+
+<a class="skip" href="#main">Skip to content</a>
+<header class:list={['header', { overlay }]} data-header>
+  <div class="wrap">
+    <div class="bar frame">
+      <a class="home" href={onHome ? '#top' : home} aria-label={`${name}, home`}>
+        <Mark size={36} />
+        <span>{shortName}</span>
+      </a>
+      <nav id="site-nav" aria-label="Main">
+        <ul>
+          {
+            links.map(({ href, label, current }) => (
+              <li>
+                <a href={href} aria-current={current ? 'page' : undefined}>
+                  {label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+      <button
+        class="tool mode"
+        type="button"
+        role="switch"
+        aria-checked="false"
+        aria-label="Night mode"
+        data-mode-switch
+        hidden
+      >
+        <span class="sun"><Icon name="sun" size={18} /></span>
+        <span class="moon"><Icon name="moon" size={18} /></span>
+      </button>
+      <a class="button email" href={socialLinks.email}>Email me</a>
+      <button
+        class="tool menu"
+        type="button"
+        aria-controls="site-nav"
+        aria-expanded="false"
+        aria-label="Menu"
+        data-menu-toggle
+        hidden
+      >
+        <span class="when-closed"><Icon name="menu" size={16} /></span>
+        <span class="when-open"><Icon name="close" size={16} /></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<style>
+  .skip {
+    position: fixed;
+    z-index: 60;
+    top: 0.75rem;
+    left: var(--gutter);
+    padding: 0.75rem 1rem;
+    background: var(--lamp);
+    color: #12302e;
+    font-weight: 700;
+    translate: 0 -200%;
+  }
+
+  .skip:focus {
+    translate: none;
+  }
+
+  .header {
+    position: sticky;
+    z-index: 50;
+    top: 0;
+    height: var(--header);
+    padding-top: calc(var(--header) - 3.75rem - var(--px));
+    pointer-events: none;
+  }
+
+  .overlay {
+    margin-bottom: calc(var(--header) * -1);
+  }
+
+  .bar {
+    position: relative;
+    display: flex;
+    min-height: 3.5rem;
+    align-items: center;
+    gap: 0.5rem;
+    padding-inline: 0.75rem 0.375rem;
+    pointer-events: auto;
+  }
+
+  .home {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.75rem;
+    margin-right: auto;
+    font-family: var(--font-pixel);
+    font-size: var(--type-sm);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  nav a {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    padding-inline: 0.75rem;
+    font-family: var(--font-pixel);
+    font-size: var(--type-sm);
+    text-decoration: none;
+    transition: background-color var(--quick);
+  }
+
+  nav a:hover {
+    background: var(--field);
+  }
+
+  /* The current page sits on a strip of grass. */
+  nav a[aria-current] {
+    box-shadow: inset 0 calc(var(--px) * -1) var(--action);
+  }
+
+  .tool {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
+    place-items: center;
+    transition: background-color var(--quick);
+  }
+
+  .tool:hover {
+    background: var(--field);
+  }
+
+  .mode[aria-checked='true'] .sun,
+  .mode[aria-checked='false'] .moon,
+  .when-open,
+  [aria-expanded='true'] .when-closed {
+    display: none;
+  }
+
+  [aria-expanded='true'] .when-open {
+    display: block;
+  }
+
+  .email {
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+  }
+
+  .menu {
+    display: none;
+  }
+
+  @media (min-width: 56rem) {
+    ul {
+      display: flex;
+    }
+
+    nav {
+      margin-right: 0.5rem;
+    }
+  }
+
+  @media (max-width: 55.99rem) {
+    .menu {
+      display: grid;
+    }
+
+    nav {
+      position: absolute;
+      top: calc(100% + var(--px) * 3);
+      right: 0;
+      left: 0;
+      max-height: calc(100svh - var(--header) - 1rem);
+      overflow-y: auto;
+      padding: 0.5rem;
+      background: var(--paper);
+      box-shadow: inherit;
+    }
+
+    .header:not([data-open='true']) nav {
+      visibility: hidden;
+    }
+
+    .header[data-open='true'] nav {
+      animation: unfold 240ms steps(5, jump-none);
+    }
+
+    nav a {
+      min-height: 3.25rem;
+    }
+
+    @keyframes unfold {
+      from {
+        clip-path: inset(0 0 100%);
+      }
+
+      to {
+        clip-path: inset(calc(var(--px) * -1));
+      }
+    }
+  }
+
+  /* Without JavaScript there is no menu button, so the links get their own row. */
+  @media (max-width: 55.99rem) and (scripting: none) {
+    .header {
+      position: static;
+      height: auto;
+    }
+
+    .overlay {
+      margin-bottom: 0;
+    }
+
+    .bar {
+      flex-wrap: wrap;
+    }
+
+    .header:not([data-open='true']) nav {
+      position: static;
+      width: 100%;
+      padding: 0;
+      order: 1;
+      box-shadow: none;
+      visibility: visible;
+    }
+
+    ul {
+      display: flex;
+      flex-wrap: wrap;
+    }
+
+    nav a {
+      min-height: 2.75rem;
+    }
+  }
+</style>
+
+<script>
+  import { mountModeSwitch } from '../motion/mode'
+
+  const header = document.querySelector<HTMLElement>('[data-header]')
+  const menu = header?.querySelector<HTMLButtonElement>('[data-menu-toggle]')
+  const mode = header?.querySelector<HTMLButtonElement>('[data-mode-switch]')
+
+  if (mode) mountModeSwitch(mode)
+
+  if (header && menu) {
+    const setOpen = (open: boolean) => {
+      header.dataset.open = String(open)
+      menu.setAttribute('aria-expanded', String(open))
+    }
+    menu.hidden = false
+    setOpen(false)
+    menu.addEventListener('click', () =>
+      setOpen(menu.getAttribute('aria-expanded') !== 'true'),
+    )
+    header.querySelector('nav')?.addEventListener('click', (event) => {
+      if ((event.target as Element).closest('a')) setOpen(false)
+    })
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || header.dataset.open !== 'true') return
+      setOpen(false)
+      menu.focus()
+    })
+    document.addEventListener('pointerdown', (event) => {
+      if (!header.contains(event.target as Node)) setOpen(false)
+    })
+
+    // Mark the section crossing the middle of the window.
+    const sections = new Map<Element, HTMLAnchorElement>()
+    for (const link of header.querySelectorAll<HTMLAnchorElement>('nav a')) {
+      const href = link.getAttribute('href') ?? ''
+      const section = href.startsWith('#') && document.querySelector(href)
+      if (section) sections.set(section, link)
+    }
+    const middle = new IntersectionObserver(
+      (entries) => {
+        for (const { isIntersecting, target } of entries) {
+          const link = sections.get(target)
+          if (isIntersecting) link?.setAttribute('aria-current', 'location')
+          else link?.removeAttribute('aria-current')
+        }
+      },
+      { rootMargin: '-50% 0px -50%' },
+    )
+    for (const section of sections.keys()) middle.observe(section)
+  }
+</script>

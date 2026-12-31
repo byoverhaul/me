@@ -280,9 +280,39 @@ button {
   translate: var(--px) calc(var(--px) * -1);
 }
 
-/* Pixel art: the image's own pixels times --px, never smoothed. */
-.art {
+/* A scene stands on its lower edge. Its flat sky color fills whatever is above. */
+.scene {
+  --scene: var(--scene-day);
+
+  background: var(--sky) var(--scene) center bottom / calc(640 * var(--px)) auto
+    no-repeat;
   image-rendering: pixelated;
+}
+
+.night .scene,
+.scene.at-night {
+  --scene: var(--scene-night);
+}
+
+/* The footer scene is always night, in both modes. */
+.scene.at-night {
+  --sky: #002837;
+}
+
+/* One 56 x 64 frame from the sheet in art/pack.py. */
+.sprite {
+  --sheet: var(--rifki-day);
+
+  width: calc(56 * var(--px));
+  height: calc(64 * var(--px));
+  background: var(--sheet) calc(var(--frame, 0) * -56 * var(--px)) 0 / auto 100%
+    no-repeat;
+  image-rendering: pixelated;
+}
+
+.night .sprite,
+.at-night .sprite {
+  --sheet: var(--rifki-night);
 }
 
 .visually-hidden {

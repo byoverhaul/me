@@ -4,6 +4,7 @@ import fontUrl from '@fontsource-variable/figtree/files/figtree-latin-wght-norma
 import pixelFontUrl from '@fontsource-variable/pixelify-sans/files/pixelify-sans-latin-wght-normal.woff2?url'
 import { createSitePublishing } from '@/lib/site-publishing'
 import { name } from '@/lib/site'
+import { artVariables } from '../data/art'
 import { publishedPathname } from '@/lib/site-theme'
 
 interface Props {
@@ -74,7 +75,7 @@ const { assets } = publishing
     </script>
     <slot name="head" />
   </head>
-  <body>
+  <body style={artVariables}>
     <slot />
     <script>
       import { mountReveals } from '../motion/reveal'
