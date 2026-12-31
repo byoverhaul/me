@@ -10,6 +10,8 @@ import rifkiDay from '../assets/rifki-day.webp?url'
 import rifkiNight from '../assets/rifki-night.webp?url'
 import sceneDay from '../assets/scene-day.webp?url'
 import sceneNight from '../assets/scene-night.webp?url'
+import terraceDay from '../assets/terrace-day.webp?url&no-inline'
+import terraceNight from '../assets/terrace-night.webp?url&no-inline'
 
 /**
  * The art as custom properties on <body>, so the stylesheet picks a picture
@@ -26,6 +28,8 @@ export const artVariables = Object.entries({
   'keyboard-night': keyboardNight,
   'scene-day': sceneDay,
   'scene-night': sceneNight,
+  'terrace-day': terraceDay,
+  'terrace-night': terraceNight,
   'rifki-day': rifkiDay,
   'rifki-night': rifkiNight,
 })

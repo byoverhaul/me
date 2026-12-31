@@ -35,6 +35,12 @@
   --on-action: #f4f3e1;
   --lamp: #ffc65c;
   --sky: #cef5db;
+  /* The haze over a terrace, and dusk, from the last field down to the night. */
+  --mist: #b4e6d4;
+  --dusk-1: var(--field);
+  --dusk-2: #ffcf7d;
+  --dusk-3: #e08a63;
+  --dusk-4: #4f5a74;
 
   --font: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
   --font-pixel:
@@ -97,6 +103,15 @@
   --action-low: #b47a22;
   --on-action: #12302e;
   --sky: #002837;
+}
+
+/* Only the root: the contact scene is always night, but dusk still starts in
+   the color of the section above it. */
+:root.night {
+  --mist: #0f4450;
+  --dusk-2: #0a3640;
+  --dusk-3: #07313c;
+  --dusk-4: #032c39;
 }
 
 *,

@@ -11,14 +11,16 @@ same field at night. Between the two scenes the page is quiet and quick to scan.
 ## Rules
 
 - **Play at the edges, read in the middle.** The hero and the contact scene are
-  the game. Work, experience, and skills use plain layouts with pixel details.
+  the game. Work, experience, and about use plain layouts with pixel details.
+- **Sections meet at a terrace.** The page walks down the hillside, so no section
+  ends in a straight line. See Seams.
 - **One pixel grid.** `--px` is one art pixel. Frames, shadows, sprites, scenes,
   and offsets inside the art are whole multiples of it. Never scale art to any
   other size.
 - **Pixel type is for display.** Headings, labels, and buttons only. Sentences,
   dates, and figures use Figtree.
-- **Rice is progress.** It grows from seedling to harvest in Experience, and by
-  day in the GitHub field. Gold means ripe: the current role, the busiest days.
+- **Rice is progress.** It grows from seedling to harvest in Experience, down the
+  page from one terrace to the next, and by day in the GitHub field. Gold means ripe: the current role, the busiest days.
 - **The character only says true things.** `LINES` in `motion/walker.ts` restate
   facts from the site's data.
 
@@ -36,6 +38,8 @@ and the 404 page.
 | `--action`, `--link` | `#1f6b4a` | `#ffc65c` | Buttons, links; text on it is `--on-action` |
 | `--lamp` | `#ffc65c` | `#ffc65c` | Lamps and small lights |
 | `--sky` | `#cef5db` | `#002837` | Above a scene |
+| `--mist` | `#b4e6d4` | `#0f4450` | Haze over a terrace |
+| `--dusk-1` to `--dusk-4` | field to `#4f5a74` | field to `#032c39` | Nightfall above the contact scene |
 
 A visitor's system setting picks day or night until they use the switch, which
 saves the choice under the `theme` key.
@@ -68,6 +72,18 @@ saves the choice under the `theme` key.
 - **Project note** (`components/ProjectAbout.astro`): a native popover anchored to
   its "About" button, so reading about a project never moves the grid. Where
   anchor positioning is missing it opens in the middle of the window.
+
+## Seams
+
+- **Dither** (`components/Dither.astro`): a color that thins out in 4 by 4 ordered
+  dots, the way 16-bit games drew a gradient. Use it instead of a smooth
+  `linear-gradient`. The hero's grass thins out into the page this way.
+- **Terrace** (`components/Terrace.astro`): a flooded strip between two sections.
+  `stage` sets how ripe the rice is and `into` names the background below. A
+  breeze runs through it. It overlaps the padding of the section above, so put
+  nothing else there.
+- **Dusk** (in `Contact.astro`): four dithers, one over the other, from the last
+  field down to the night sky.
 
 ## Motion
 
@@ -106,4 +122,5 @@ needs in its first lines.
     position and the framing identical. Crisp square pixels, no text, no people".
 - **Character:** `character.py` builds it from voxels in Blender and renders each
   frame, then `pack.py` cleans the frames and packs a sheet per mode.
+- **Terraces:** `terraces.py` draws the strips, three stages by eight frames.
 - **Egrets, rice, and computers:** `props.py` draws them pixel by pixel.

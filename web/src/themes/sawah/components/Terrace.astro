@@ -1,0 +1,113 @@
+---
+import Dither from './Dither.astro'
+
+interface Props {
+  /** How ripe the rice is: seedling, green, or ripe. */
+  stage: 0 | 1 | 2
+  /** The background token of the section below. */
+  into: string
+  /** Sends an egret across by day. */
+  egret?: boolean
+}
+
+const { stage, into, egret = false } = Astro.props
+---
+
+<div class="terrace" aria-hidden="true" style={`--stage: ${stage}`}>
+  <div class="mist"><Dither color="--mist" rows={32} from="bottom" /></div>
+  {egret && <i class="egret" />}
+  <div class="rice"></div>
+  <div class="edge"><Dither color={into} rows={16} from="bottom" /></div>
+</div>
+
+<style>
+  /* One step down the hillside: haze, rice, and water that thins out into the
+     next section. The rice stands in the section above, on its lower edge. */
+  .terrace {
+    --sheet: var(--terrace-day);
+    --rows: 44;
+
+    position: relative;
+    height: calc(var(--px) * var(--rows));
+    margin-top: calc(var(--px) * -24);
+    overflow-x: clip;
+    pointer-events: none;
+  }
+
+  :global(.night) .terrace {
+    --sheet: var(--terrace-night);
+  }
+
+  .mist,
+  .edge {
+    position: absolute;
+    right: 0;
+    left: 0;
+  }
+
+  .mist {
+    bottom: calc(var(--px) * 20);
+  }
+
+  .edge {
+    bottom: 0;
+  }
+
+  /* Eight frames of a breeze, from art/terraces.py. */
+  .rice {
+    --top: calc(var(--px) * var(--rows) * -8 * var(--stage));
+
+    position: absolute;
+    background: var(--sheet) center var(--top) / calc(var(--px) * 128) auto
+      repeat-x;
+    image-rendering: pixelated;
+    inset: 0;
+    animation: breeze 2.4s steps(8) infinite;
+  }
+
+  @keyframes breeze {
+    to {
+      background-position-y: calc(var(--top) - var(--px) * var(--rows) * 8);
+    }
+  }
+
+  .egret {
+    position: absolute;
+    bottom: calc(var(--px) * 35);
+    left: calc(var(--px) * -20);
+    width: calc(var(--px) * 16);
+    height: calc(var(--px) * 10);
+    background: var(--egret) 0 0 / auto 100% no-repeat;
+    image-rendering: pixelated;
+    animation:
+      cross 38s steps(380) infinite,
+      flap 700ms steps(2) infinite;
+  }
+
+  @keyframes cross {
+    55%,
+    to {
+      translate: calc(100vw + var(--px) * 40) calc(var(--px) * -7);
+    }
+  }
+
+  @keyframes flap {
+    to {
+      background-position-x: calc(var(--px) * -32);
+    }
+  }
+
+  :global(.night) .egret {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .egret {
+      display: none;
+    }
+
+    .rice {
+      animation: none;
+    }
+  }
+</style>

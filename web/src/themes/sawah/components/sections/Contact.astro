@@ -1,4 +1,5 @@
 ---
+import Dither from '../Dither.astro'
 import Fireflies from '../Fireflies.astro'
 import Footer from '../Footer.astro'
 import Icon from '../Icon.astro'
@@ -8,6 +9,12 @@ const address = socialLinks.email.replace('mailto:', '')
 ---
 
 <div class="scene at-night">
+  <div class="dusk" aria-hidden="true">
+    <Dither color="--dusk-4" rows={44} />
+    <Dither color="--dusk-3" rows={32} />
+    <Dither color="--dusk-2" rows={20} />
+    <Dither color="--dusk-1" rows={10} />
+  </div>
   <div class="glow"><Fireflies count={18} /></div>
   <section id="contact" class="wrap" aria-labelledby="contact-title">
     <h2 id="contact-title" class="pixel-type">Say hi.</h2>
@@ -35,14 +42,30 @@ const address = socialLinks.email.replace('mailto:', '')
   .scene {
     position: relative;
     display: flex;
-    min-height: max(100svh, 44rem);
+    /* Dusk gets its own height above the picture, clear of the moon. */
+    min-height: calc(max(100svh, 44rem) + var(--px) * 44);
     flex-direction: column;
     justify-content: space-between;
   }
 
+  /* The day ends here: four colors, each thinning out into the next. */
+  .dusk {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+  }
+
+  .dusk > :global(*) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+  }
+
   section {
     position: relative;
-    padding-top: clamp(5rem, 14svh, 9rem);
+    padding-top: calc(var(--px) * 44 + clamp(2.5rem, 8svh, 5rem));
     text-align: center;
   }
 

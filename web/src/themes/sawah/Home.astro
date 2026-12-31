@@ -1,6 +1,7 @@
 ---
 import Layout from './layouts/Layout.astro'
 import Header from './components/Header.astro'
+import Terrace from './components/Terrace.astro'
 import About from './components/sections/About.astro'
 import Contact from './components/sections/Contact.astro'
 import Experience from './components/sections/Experience.astro'
@@ -47,8 +48,11 @@ const jsonLd = {
   <main id="main">
     <Hero />
     <Work />
+    <Terrace stage={0} into="--field" />
     <Experience />
+    <Terrace stage={1} into="--paper" egret />
     <About />
+    <Terrace stage={2} into="--field" />
     <GithubActivity />
   </main>
   <Contact />

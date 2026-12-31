@@ -1,0 +1,38 @@
+---
+import { ditherMask } from '../data/dither'
+
+interface Props {
+  /** The token this edge fades into, such as `--paper`. */
+  color: string
+  /** Height in art pixels. */
+  rows: number
+  /** The solid edge. */
+  from?: 'top' | 'bottom'
+}
+
+const { color, rows, from = 'top' } = Astro.props
+---
+
+<div
+  class="dither"
+  aria-hidden="true"
+  style={`--color: var(${color}); --rows: ${rows}; --mask: ${ditherMask(rows, from)}`}
+>
+</div>
+
+<style>
+  .dither {
+    height: calc(var(--px) * var(--rows));
+    background: var(--color);
+    mask: var(--mask) 0 0 / calc(var(--px) * 4) calc(var(--px) * var(--rows))
+      repeat-x;
+    pointer-events: none;
+  }
+
+  /* Decoration only, and high contrast modes replace its color. */
+  @media (forced-colors: active), print {
+    .dither {
+      display: none;
+    }
+  }
+</style>

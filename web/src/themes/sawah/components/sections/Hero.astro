@@ -1,4 +1,5 @@
 ---
+import Dither from '../Dither.astro'
 import Fireflies from '../Fireflies.astro'
 import Icon from '../Icon.astro'
 import { createSitePublishing } from '@/lib/site-publishing'
@@ -33,6 +34,8 @@ const { assets } = createSitePublishing()
       </a>
     </p>
   </div>
+
+  <div class="ground"><Dither color="--paper" rows={20} from="bottom" /></div>
 
   <div class="path" data-walker>
     <span class="marker" data-marker aria-hidden="true" hidden>
@@ -92,6 +95,14 @@ const { assets } = createSitePublishing()
     flex-wrap: wrap;
     justify-content: center;
     gap: 0.5rem 0.75rem;
+  }
+
+  /* The grass in front of the path thins out into the page. */
+  .ground {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
   }
 
   /* The clickable strip: the path, and the grass in front of it. */
