@@ -58,8 +58,11 @@ saves the choice under the `theme` key.
 - **Scene** (`.scene`): a 640 by 360 picture standing on its lower edge. The flat
   `--sky` fills the space above it.
 - **Sprite** (`.sprite`): one 56 by 64 frame, picked with `--frame`.
-- **Window** (`components/Window.astro`): a project screenshot under a title bar.
-  Screenshots stay sharp; they are the evidence.
+- **Computer** (`components/Computer.astro`): an 80s desktop machine with the
+  project's screenshot on its monitor. The large ones add a keyboard and the
+  site's address. The monitor and the case stretch in the middle only, so their
+  pixels stay square. Screenshots stay sharp; they are the evidence. A project
+  without one shows its name at a prompt.
 
 ## Motion
 
@@ -97,4 +100,4 @@ needs in its first lines.
     position and the framing identical. Crisp square pixels, no text, no people".
 - **Character:** `character.py` builds it from voxels in Blender and renders each
   frame, then `pack.py` cleans the frames and packs a sheet per mode.
-- **Egrets and rice:** `props.py` draws them pixel by pixel.
+- **Egrets, rice, and computers:** `props.py` draws them pixel by pixel.

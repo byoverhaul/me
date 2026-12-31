@@ -1,0 +1,184 @@
+---
+import { hostname, screenshotUrl, type Project } from '../data/projects'
+
+interface Props {
+  project: Project
+  /** The full set: a keyboard, and the site's address on the monitor. */
+  large?: boolean
+}
+
+const { project, large = false } = Astro.props
+---
+
+<div class="computer">
+  <div class="monitor">
+    <div class="screen">
+      {
+        project.previewImage ? (
+          <img
+            src={screenshotUrl(project.previewImage)}
+            alt={`Screenshot of ${project.name}`}
+            width="1440"
+            height="900"
+            loading="lazy"
+            decoding="async"
+          />
+        ) : (
+          <p class="prompt pixel-type" aria-hidden="true">
+            {project.name}
+          </p>
+        )
+      }
+    </div>
+    {
+      large && (
+        <p class="badge" aria-hidden="true">
+          {hostname(project)}
+        </p>
+      )
+    }
+  </div>
+  <div class="case"></div>
+  {large && <div class="keyboard" />}
+</div>
+
+<style>
+  /* The parts come from art/props.py. Their ends keep their size and only the
+     plain middle stretches, so every pixel stays square. */
+  .computer {
+    --monitor: var(--monitor-day);
+    --case: var(--case-day);
+    --keyboard: var(--keyboard-day);
+    --neck: #b9ac8a;
+
+    image-rendering: pixelated;
+  }
+
+  :global(.night) .computer {
+    --monitor: var(--monitor-night);
+    --case: var(--case-night);
+    --keyboard: var(--keyboard-night);
+    --neck: #74796b;
+  }
+
+  .monitor {
+    position: relative;
+    margin-inline: calc(var(--px) * 3);
+    padding: calc(var(--px) * 7) calc(var(--px) * 8) calc(var(--px) * 15);
+    border: 0 solid;
+    border-image: var(--monitor) 9 28 16 28 fill / calc(var(--px) * 9)
+      calc(var(--px) * 28) calc(var(--px) * 16);
+  }
+
+  .screen {
+    overflow: hidden;
+    aspect-ratio: 16 / 10;
+    background: #10201f;
+    /* The glass has rounded corners, in steps. */
+    clip-path: polygon(
+      0 calc(var(--px) * 2),
+      var(--px) calc(var(--px) * 2),
+      var(--px) var(--px),
+      calc(var(--px) * 2) var(--px),
+      calc(var(--px) * 2) 0,
+      calc(100% - var(--px) * 2) 0,
+      calc(100% - var(--px) * 2) var(--px),
+      calc(100% - var(--px)) var(--px),
+      calc(100% - var(--px)) calc(var(--px) * 2),
+      100% calc(var(--px) * 2),
+      100% calc(100% - var(--px) * 2),
+      calc(100% - var(--px)) calc(100% - var(--px) * 2),
+      calc(100% - var(--px)) calc(100% - var(--px)),
+      calc(100% - var(--px) * 2) calc(100% - var(--px)),
+      calc(100% - var(--px) * 2) 100%,
+      calc(var(--px) * 2) 100%,
+      calc(var(--px) * 2) calc(100% - var(--px)),
+      var(--px) calc(100% - var(--px)),
+      var(--px) calc(100% - var(--px) * 2),
+      0 calc(100% - var(--px) * 2)
+    );
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+    image-rendering: auto;
+  }
+
+  /* No screenshot: the machine waits at its prompt. */
+  .prompt {
+    padding: 0.75rem 1rem;
+    color: #8dff7a;
+    font-size: var(--type-sm);
+  }
+
+  .prompt::after {
+    display: inline-block;
+    width: 0.5em;
+    height: 0.8em;
+    margin-left: 0.25em;
+    background: currentColor;
+    content: '';
+  }
+
+  .badge {
+    position: absolute;
+    right: calc(var(--px) * 26);
+    bottom: calc(var(--px) * 3);
+    left: calc(var(--px) * 7);
+    overflow: hidden;
+    height: calc(var(--px) * 9);
+    color: #12302e;
+    font-family: var(--font-pixel);
+    font-size: var(--type-label);
+    line-height: calc(var(--px) * 9);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .case {
+    position: relative;
+    height: calc(var(--px) * 18);
+    margin-top: calc(var(--px) * 4);
+    border: 0 solid;
+    border-image: var(--case) 0 36 0 26 fill / 0 calc(var(--px) * 36) 0
+      calc(var(--px) * 26);
+  }
+
+  /* The foot of the monitor. */
+  .case::before {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    width: 45%;
+    height: calc(var(--px) * 4);
+    border-inline: var(--px) solid #12302e;
+    background: var(--neck);
+    content: '';
+    translate: -50%;
+  }
+
+  .keyboard {
+    width: calc(var(--px) * 98);
+    height: calc(var(--px) * 17);
+    margin: calc(var(--px) * 3) auto 0;
+    background: var(--keyboard) 0 0 / 100% 100% no-repeat;
+  }
+
+  /* The picture opens from a line, as on an old tube. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global([data-in]) .screen > * {
+      animation: power-on 420ms calc(var(--i, 0) * 80ms + 280ms)
+        steps(6, jump-none) backwards;
+    }
+  }
+
+  @keyframes power-on {
+    from {
+      filter: brightness(3);
+      scale: 1 0.02;
+    }
+  }
+</style>

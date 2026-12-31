@@ -112,3 +112,80 @@ def rice():
 
 
 rice()
+
+
+# An 80s desktop computer in three parts, for day and night. Computer.astro
+# stretches the monitor and the case between their ends, so everything in the
+# middle of those two has to be plain.
+COMPUTER = {
+    "day": {"edge": "#12302e", "lit": "#f3ecd6", "base": "#ddd3b8", "low": "#b9ac8a", "dark": "#7d7259", "slot": "#2b2f2c", "led": "#3fae5a"},
+    "night": {"edge": "#04191f", "lit": "#c3c3ad", "base": "#9fa08c", "low": "#74796b", "dark": "#474f4a", "slot": "#10201f", "led": "#8dff7a"},
+}
+
+
+def computer(mode):
+    colors = COMPUTER[mode]
+
+    def part(name, width, height, boxes, cut):
+        image = Image.new("RGBA", (width, height))
+        for x0, y0, x1, y1, key in boxes:
+            color = (0, 0, 0, 0) if key is None else colors[key]
+            image.paste(Image.new("RGBA", (x1 - x0, y1 - y0), color), (x0, y0))
+        # Corners step in, one row per number.
+        for row, inset in enumerate(cut):
+            for y in (row, height - 1 - row):
+                for x in (*range(inset), *range(width - inset, width)):
+                    image.putpixel((x, y), (0, 0, 0, 0))
+        path = OUT / f"{name}-{mode}.webp"
+        image.save(path, lossless=True, method=6)
+        print(path.name, image.size, path.stat().st_size, "bytes")
+
+    # Bezels: 7 above, 8 beside, 15 below. The ends are 28 wide.
+    part("monitor", 64, 40, [
+        (0, 0, 64, 40, "edge"),
+        (2, 0, 62, 1, "edge"),
+        (1, 1, 63, 39, "base"),
+        (1, 1, 62, 3, "lit"),
+        (1, 1, 2, 38, "lit"),
+        (62, 2, 63, 39, "low"),
+        (1, 37, 63, 39, "low"),
+        # The recess around the glass.
+        (6, 5, 58, 27, "low"),
+        (7, 6, 58, 27, "lit"),
+        (7, 6, 57, 26, "slot"),
+        # Power light and two dials.
+        (55, 31, 58, 33, "led"),
+        (47, 30, 51, 34, "dark"),
+        (48, 31, 50, 32, "lit"),
+        (41, 30, 45, 34, "dark"),
+        (42, 31, 44, 32, "lit"),
+        (1, 1, 2, 2, "edge"), (62, 1, 63, 2, "edge"),
+        (1, 38, 2, 39, "edge"), (62, 38, 63, 39, "edge"),
+    ], [2, 1])
+    # Vents on the left, a floppy drive on the right.
+    part("case", 72, 18, [
+        (0, 0, 72, 18, "edge"),
+        (1, 1, 71, 17, "base"),
+        (1, 1, 71, 2, "lit"),
+        (1, 15, 71, 17, "low"),
+        *[(5 + step * 3, 5, 6 + step * 3, 12, "dark") for step in range(6)],
+        (38, 4, 66, 13, "low"),
+        (39, 5, 66, 13, "lit"),
+        (39, 5, 65, 12, "base"),
+        (41, 7, 63, 9, "slot"),
+        (49, 6, 55, 10, "dark"),
+        (41, 10, 43, 11, "led"),
+    ], [1])
+    keys = [(4 + column * 4 + row % 2, 3 + row * 3, 7 + column * 4 + row % 2, 5 + row * 3, "lit") for row in range(3) for column in range(22)]
+    part("keyboard", 98, 17, [
+        (0, 0, 98, 17, "edge"),
+        (1, 1, 97, 16, "base"),
+        (1, 14, 97, 16, "low"),
+        (3, 2, 95, 13, "dark"),
+        *keys,
+        (28, 11, 66, 13, "lit"),
+    ], [1])
+
+
+computer("day")
+computer("night")
