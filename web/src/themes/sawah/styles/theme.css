@@ -34,9 +34,7 @@
   --action-low: #124330;
   --on-action: #f4f3e1;
   --lamp: #ffc65c;
-  --roof: #a83e26;
   --sky: #cef5db;
-  --night: #06262e;
 
   --font: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
   --font-pixel:
@@ -59,7 +57,6 @@
 
   /* Games move in frames, so motion here is stepped. */
   --quick: 120ms steps(2, jump-none);
-  --slow: 420ms steps(6, jump-none);
 }
 
 @media (min-width: 48rem) {
@@ -99,7 +96,6 @@
   --action-lit: #ffd88b;
   --action-low: #b47a22;
   --on-action: #12302e;
-  --roof: #ff9a7a;
   --sky: #002837;
 }
 
