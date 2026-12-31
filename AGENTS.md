@@ -6,8 +6,8 @@ Personal portfolio for [byoverhaul.com](https://byoverhaul.com),
 built with Astro 7, Tailwind CSS, TypeScript, and Bun. The Astro app is in
 `web/` and includes the admin UI and the on-demand blog.
 The NestJS CMS API is in `api/` and stores blog posts in SQLite.
-The portfolio and admin UI use `shared/tokens.css`; post typography uses
-`shared/prose.css`.
+The `terminal` theme uses `shared/tokens.css` and `shared/prose.css`; the admin
+has its own styles.
 Each public design is a site theme in `web/src/themes/<id>/`; shared content and
 helpers live in `web/src/data/` and `web/src/lib/`. Static assets live in
 `web/public/`.
@@ -23,7 +23,8 @@ Before substantial work, read:
 - [DESIGN.md](DESIGN.md): visual language and design tokens.
   The [`cutaway`](web/src/themes/cutaway/DESIGN.md),
   [`ruko`](web/src/themes/ruko/DESIGN.md), and
-  [`sawah`](web/src/themes/sawah/DESIGN.md) themes have their own.
+  [`sawah`](web/src/themes/sawah/DESIGN.md) themes and the
+  [admin](web/src/admin/DESIGN.md) have their own.
 
 ## JavaScript runtime
 

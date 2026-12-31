@@ -119,11 +119,13 @@ CMS is down, both keep the theme they last saw. Without one they use
 2. Give it its own components and stylesheet, and import nothing from another
    theme. With Tailwind, limit scanning to the theme's folder with
    `@import 'tailwindcss' source('../')`. `shared/tokens.css` belongs to
-   `terminal` and the admin, so define new colors inside the theme.
+   `terminal`, so define new colors inside the theme.
 3. Use `publishedPathname(Astro.url.pathname)` for canonical links and
    navigation state, because pages render under `/themes/<id>/`.
 4. Add it to [`web/src/themes/index.ts`](web/src/themes/index.ts) and deploy
    once. The live theme does not change until you switch it.
+5. Save a 1120 × 700 screenshot of its home page as
+   `web/src/admin/appearance/previews/<id>.webp`, so the admin can show it.
 
 Previews at `/themes/<id>/` are marked `noindex` but are public. Links inside a
 preview lead to the live theme. The GitHub Pages profile has no CMS and always
@@ -300,4 +302,4 @@ In [`web/src/data/skills.ts`](web/src/data/skills.ts), each object is a skill fi
 
 ## Styling
 
-The `terminal` theme and admin UI use the color variables in [`shared/tokens.css`](shared/tokens.css). Theme styles live in [`web/src/themes/terminal/styles/globals.css`](web/src/themes/terminal/styles/globals.css) and admin styles live in [`web/src/admin/admin.css`](web/src/admin/admin.css). Post typography lives in [`shared/prose.css`](shared/prose.css), shared by the editor and public articles.
+The `terminal` theme uses the color variables in [`shared/tokens.css`](shared/tokens.css) and the post typography in [`shared/prose.css`](shared/prose.css); its styles live in [`web/src/themes/terminal/styles/globals.css`](web/src/themes/terminal/styles/globals.css). The admin has its own tokens in [`web/src/admin/admin.css`](web/src/admin/admin.css) and its own [design document](web/src/admin/DESIGN.md).

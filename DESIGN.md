@@ -118,7 +118,7 @@ components:
 
 ## Overview
 
-This document describes the `terminal` site theme in `web/src/themes/terminal/` and the admin UI. The `cutaway`, `ruko`, and `sawah` themes have their own design documents: [cutaway](web/src/themes/cutaway/DESIGN.md), [ruko](web/src/themes/ruko/DESIGN.md), and [sawah](web/src/themes/sawah/DESIGN.md).
+This document describes the `terminal` site theme in `web/src/themes/terminal/`. The [admin](web/src/admin/DESIGN.md) and the `cutaway`, `ruko`, and `sawah` themes have their own design documents: [cutaway](web/src/themes/cutaway/DESIGN.md), [ruko](web/src/themes/ruko/DESIGN.md), and [sawah](web/src/themes/sawah/DESIGN.md).
 
 **Creative North Star: "The Operational Console"**
 
@@ -297,10 +297,6 @@ At widths of 48rem and up, the homepage footer pins a 2.25rem editor status bar 
 
 Blog posts use one colour per status, always paired with the status word and a circular status light: Draft in Steel/Ash (secondary ink), Scheduled in Warning Amber, Published in Operational Green, and Archived in tertiary ink. Green marks only the live state, keeping the One Signal Rule.
 
-### Editor Status Line
-
-The post editor ends in a sticky status bar that echoes the homepage `NORMAL` footer. A solid mode block carries the post status in its status colour, followed by the post path (`~/blog/<slug>`), word count and reading time, and the save state. Unsaved changes turn the save state Warning Amber.
-
 ### Post Prose
 
-Article text shares one stylesheet, `shared/prose.css`, between the admin editor and public pages so the editor shows what readers get. It keeps JetBrains Mono at 1rem with 1.8 leading and a 68ch measure. Headings 2–4 carry their Markdown level (`##`) as a prompt-coloured prefix, so the Command Leads Rule continues inside articles. Code blocks and quotes use square, hairline-bordered panels; links use ink with a strong-hairline underline and turn Operational Green on hover.
+Article text is styled by `shared/prose.css`. It keeps JetBrains Mono at 1rem with 1.8 leading and a 68ch measure. Headings 2–4 carry their Markdown level (`##`) as a prompt-coloured prefix, so the Command Leads Rule continues inside articles. Code blocks and quotes use square, hairline-bordered panels; links use ink with a strong-hairline underline and turn Operational Green on hover.

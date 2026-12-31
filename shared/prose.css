@@ -1,6 +1,6 @@
 /*
- * Long-form post typography, shared by the admin editor and public articles so
- * the editor shows exactly what readers get. Uses tokens from tokens.css.
+ * Long-form post typography for the terminal theme. Uses tokens from
+ * tokens.css.
  * Headings carry their Markdown level as a quiet prompt, keeping the
  * Command Leads rule inside the article itself.
  */
