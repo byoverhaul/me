@@ -58,7 +58,7 @@ const stage = (index: number) => Math.max(0, lastStage - index)
     image-rendering: pixelated;
   }
 
-  /* Not in the pixel face: its 5 reads as an 8. */
+  /* Figures stay in the text face, where they read faster. */
   .dates {
     font-size: var(--text-lg);
     font-weight: 700;

@@ -1,6 +1,15 @@
 @import '@fontsource-variable/pixelify-sans/wght.css';
 @import '@fontsource-variable/figtree/wght.css';
 
+/* A clearer B and 5 for Pixelify Sans. Made by art/type.py. */
+@font-face {
+  font-family: 'Sawah Pixel';
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('../assets/sawah-pixel.woff2') format('woff2');
+  unicode-range: U+35, U+42;
+}
+
 /*
  * Sawah: East Java paddy fields in pixel art. Day is the light mode and night
  * is the dark one. See DESIGN.md.
@@ -30,7 +39,8 @@
   --night: #06262e;
 
   --font: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-pixel: 'Pixelify Sans Variable', ui-monospace, monospace;
+  --font-pixel:
+    'Sawah Pixel', 'Pixelify Sans Variable', ui-monospace, monospace;
   --font-code: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
   --text-sm: 0.9375rem;
