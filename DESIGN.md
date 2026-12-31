@@ -118,7 +118,7 @@ components:
 
 ## Overview
 
-This document describes the `terminal` site theme in `web/src/themes/terminal/` and the admin UI. The `cutaway` and `ruko` themes have their own design documents: [cutaway](web/src/themes/cutaway/DESIGN.md) and [ruko](web/src/themes/ruko/DESIGN.md).
+This document describes the `terminal` site theme in `web/src/themes/terminal/` and the admin UI. The `cutaway`, `ruko`, and `sawah` themes have their own design documents: [cutaway](web/src/themes/cutaway/DESIGN.md), [ruko](web/src/themes/ruko/DESIGN.md), and [sawah](web/src/themes/sawah/DESIGN.md).
 
 **Creative North Star: "The Operational Console"**
 
