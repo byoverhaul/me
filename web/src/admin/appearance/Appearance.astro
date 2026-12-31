@@ -1,14 +1,16 @@
 ---
-import { ExternalLink } from 'lucide-react'
+import { Check } from 'lucide-react'
 import AdminIcon from '../AdminIcon.astro'
 import AdminWorkspace from '../AdminWorkspace.astro'
 import { themePath } from '@/lib/site-theme'
 import { DEFAULT_SITE_THEME, SITE_THEMES } from '@/themes'
 import stylesheet from './appearance.css?url'
+import { themePreview } from './previews'
 ---
 
 <AdminWorkspace
-  title="Appearance"
+  title="Choose what visitors see"
+  documentTitle="Appearance · Portfolio admin"
   stylesheet={stylesheet}
 >
   <Fragment slot="head">
@@ -17,9 +19,8 @@ import stylesheet from './appearance.css?url'
     </script>
   </Fragment>
 
-  <p class="theme-intro">
-    Choose the design visitors see. Switching needs no deploy, and you can
-    switch back at any time.
+  <p class="theme-intro muted">
+    Switching needs no deploy, and you can switch back at any time.
   </p>
 
   <p id="theme-loading" role="status">Loading themes…</p>
@@ -29,54 +30,74 @@ import stylesheet from './appearance.css?url'
   </div>
 
   <div id="theme-results" data-default-theme={DEFAULT_SITE_THEME} hidden>
-    <p id="theme-missing" class="theme-notice" hidden>
+    <p id="theme-missing" class="notice theme-notice" hidden>
       The saved theme <strong id="theme-missing-id"></strong> is not in this
       build, so visitors see the default.
     </p>
 
+    <div class="theme-messages">
+      <p id="theme-status" role="status"></p>
+      <p id="theme-save-error" class="notice notice-error" role="alert" hidden></p>
+    </div>
+
     <ul class="theme-list" role="list">
       {
-        SITE_THEMES.map(({ id, name, description }) => (
-          <li class="theme-row" data-theme-id={id} data-theme-name={name}>
-            <div class="theme-details">
-              <h2 id={`theme-${id}`} tabindex="-1">
-                {name}
-              </h2>
-              <p>{description}</p>
-              <p class="theme-previews">
-                <a href={themePath(id)} target="_blank" rel="noopener">
-                  Preview home
-                  <span class="visually-hidden">in {name}, opens a new tab</span>
-                  <AdminIcon icon={ExternalLink} size={14} />
-                </a>
-                <a href={themePath(id, '/blog/')} target="_blank" rel="noopener">
-                  Preview blog
-                  <span class="visually-hidden">in {name}, opens a new tab</span>
-                  <AdminIcon icon={ExternalLink} size={14} />
-                </a>
-              </p>
-            </div>
-            <div class="theme-state">
-              <span class="theme-live" hidden>Live</span>
-              <button
-                type="button"
-                class="theme-activate"
-                aria-describedby={`theme-${id}`}
-                hidden
-              >
-                Make live
-              </button>
-            </div>
-          </li>
-        ))
+        SITE_THEMES.map(({ id, name, description }) => {
+          const preview = themePreview(id)
+          return (
+            <li class="theme" data-theme-id={id} data-theme-name={name}>
+              {preview ? (
+                <img
+                  class="theme-picture"
+                  src={preview}
+                  alt=""
+                  width="1120"
+                  height="700"
+                />
+              ) : (
+                <div class="theme-picture theme-no-picture" aria-hidden="true">
+                  {name}
+                </div>
+              )}
+              <div class="theme-details">
+                <h2 id={`theme-${id}`} tabindex="-1">
+                  {name}
+                </h2>
+                <div class="theme-state">
+                  <span class="theme-live" hidden>
+                    <AdminIcon icon={Check} />
+                    Live
+                  </span>
+                  <button
+                    type="button"
+                    class="theme-activate"
+                    aria-describedby={`theme-${id}`}
+                    hidden
+                  >
+                    Make live
+                  </button>
+                </div>
+                <p class="muted">{description}</p>
+                <p class="theme-previews">
+                  <a href={themePath(id)} target="_blank" rel="noopener">
+                    Preview home
+                    <span class="visually-hidden">in {name}, opens a new tab</span>
+                  </a>
+                  <a href={themePath(id, '/blog/')} target="_blank" rel="noopener">
+                    Preview blog
+                    <span class="visually-hidden">in {name}, opens a new tab</span>
+                  </a>
+                </p>
+              </div>
+            </li>
+          )
+        })
       }
     </ul>
 
-    <p id="theme-status" role="status"></p>
-    <p id="theme-save-error" class="theme-notice" role="alert" hidden></p>
     {
       SITE_THEMES.length === 1 && (
-        <p class="theme-hint">
+        <p class="theme-hint muted">
           This is the only theme in this build. A new one appears here once it
           is added to <code>web/src/themes</code> and deployed.
         </p>
