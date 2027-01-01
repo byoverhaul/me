@@ -33,7 +33,7 @@ const SKILLS: { field: string; skills: { skill: string; icon: SimpleIcon }[] }[]
         { skill: 'React', icon: siReact },
         { skill: 'Vue', icon: siVuedotjs },
         { skill: 'ShadCN', icon: siShadcnui },
-        { skill: 'SASS', icon: siSass },
+        { skill: 'SCSS', icon: siSass },
         { skill: 'Tailwind', icon: siTailwindcss },
         { skill: 'Bootstrap', icon: siBootstrap },
       ],
