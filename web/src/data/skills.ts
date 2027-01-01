@@ -26,13 +26,13 @@ const SKILLS: { field: string; skills: { skill: string; icon: SimpleIcon }[] }[]
     {
       field: 'Front-End',
       skills: [
-        { skill: 'HTML5', icon: siHtml5 },
-        { skill: 'CSS3', icon: siCss },
+        { skill: 'HTML', icon: siHtml5 },
+        { skill: 'CSS', icon: siCss },
         { skill: 'JavaScript', icon: siJavascript },
         { skill: 'TypeScript', icon: siTypescript },
         { skill: 'React', icon: siReact },
         { skill: 'Vue', icon: siVuedotjs },
-        { skill: 'ShadCN', icon: siShadcnui },
+        { skill: 'shadcn/ui', icon: siShadcnui },
         { skill: 'SCSS', icon: siSass },
         { skill: 'Tailwind', icon: siTailwindcss },
         { skill: 'Bootstrap', icon: siBootstrap },
@@ -41,8 +41,8 @@ const SKILLS: { field: string; skills: { skill: string; icon: SimpleIcon }[] }[]
     {
       field: 'Back-End',
       skills: [
-        { skill: 'Golang', icon: siGo },
-        { skill: 'NodeJS', icon: siNodedotjs },
+        { skill: 'Go', icon: siGo },
+        { skill: 'Node.js', icon: siNodedotjs },
         { skill: 'PHP', icon: siPhp },
         { skill: 'NestJS', icon: siNestjs },
         { skill: 'Redis', icon: siRedis },
