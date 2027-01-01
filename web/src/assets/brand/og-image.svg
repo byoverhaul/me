@@ -17,7 +17,7 @@
   <text x="352" y="242" fill="#9a9898" font-family="'JetBrains Mono', monospace" font-size="25">$ whoami</text>
   <text x="352" y="316" fill="#fdfcfc" font-family="'JetBrains Mono', monospace" font-size="52" font-weight="700" letter-spacing="-1.5">Rifki Fajar Ramadhani</text>
   <text x="352" y="382" fill="#3fb950" font-family="'JetBrains Mono', monospace" font-size="31" font-weight="600">Full-Stack Engineer</text>
-  <text x="352" y="447" fill="#c8c4c4" font-family="'JetBrains Mono', monospace" font-size="22">TypeScript · Golang · React · Vue</text>
+  <text x="352" y="447" fill="#c8c4c4" font-family="'JetBrains Mono', monospace" font-size="22">TypeScript · Go · React · Vue</text>
   <path fill="#3fb950" d="M352 480h18v31h-18z" />
   <text x="82" y="555" fill="#646262" font-family="'JetBrains Mono', monospace" font-size="18">rifkiramadhani.my.id</text>
 </svg>
