@@ -72,6 +72,9 @@ saves the choice under the `theme` key.
 - **Slot** (in `Skills.astro`): one tool from `data/skills.ts`, framed like an item
   in a game's inventory. Its logo is 24 by 24 art pixels in `--link`, so
   every brand reads as one set. Its name uses Figtree, which stays easy to scan.
+  A slot filled with `--action` is a tool that the current role in
+  `data/experience.ts` names; it leads its group, and the line under the title says
+  what the fill means.
 - **Computer** (`components/Computer.astro`): an 80s desktop machine with the
   project's screenshot on its monitor. The large ones add a keyboard and the
   site's address. The monitor and the case stretch in the middle only, so their

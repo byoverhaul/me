@@ -1,28 +1,58 @@
 ---
 import SkillIcon from '../SkillIcon.astro'
+import roles from '@/data/experience'
 import groups from '@/data/skills'
 
 const headings: Record<string, string> = {
   'Front-End': 'Front end',
   'Back-End': 'Back end',
 }
+
+const current = roles.find(({ endDate }) => endDate === 'Present')
+/** The words of the current role, so only tools it names are marked. */
+const words = new Set(
+  current?.description.split(/[\s,]+/).map((word) => word.replace(/\.$/, '')),
+)
+/** Tools of the current role lead their group; the rest keep their order. */
+const shelves = groups.map(({ field, skills }) => ({
+  field,
+  tools: skills
+    .map((tool) => ({ ...tool, inUse: words.has(tool.skill) }))
+    .sort((a, b) => Number(b.inUse) - Number(a.inUse)),
+}))
+const anyInUse = shelves.some(({ tools }) => tools.some(({ inUse }) => inUse))
 ---
 
 <section id="skills" class="section wrap" aria-labelledby="skills-title">
   <h2 id="skills-title" class="section-title" data-reveal>What I build with</h2>
+  {
+    current && anyInUse && (
+      <p class="legend" data-reveal>
+        <i aria-hidden="true" />
+        <span>In use now, in my role at {current.company}</span>
+      </p>
+    )
+  }
 
   <div class="groups">
     {
-      groups.map(({ field, skills }, group) => (
+      shelves.map(({ field, tools }, group) => (
         <div class="group">
           <h3 id={`skills-${group}`} class="pixel-type" data-reveal>
             {headings[field] ?? field}
           </h3>
           <ul aria-labelledby={`skills-${group}`}>
-            {skills.map(({ skill, icon }, index) => (
-              <li class="frame" data-reveal style={`--i: ${index % 5}`}>
+            {tools.map(({ skill, icon, inUse }, index) => (
+              <li
+                class:list={['frame', { 'in-use': inUse }]}
+                data-reveal
+                style={`--i: ${index % 5}`}
+              >
                 <SkillIcon icon={icon} />
-                {skill}
+                <span>
+                  {skill}
+                  {inUse && <span class="visually-hidden">, in use now</span>}
+                </span>
               </li>
             ))}
           </ul>
@@ -33,6 +63,25 @@ const headings: Record<string, string> = {
 </section>
 
 <style>
+  .section-title:has(+ .legend) {
+    margin-bottom: 1rem;
+  }
+
+  .legend {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    margin-bottom: clamp(2rem, 1.25rem + 2.5vw, 3.5rem);
+  }
+
+  /* A small filled slot, the key to the large ones. */
+  .legend i {
+    width: calc(var(--px) * 4);
+    height: calc(var(--px) * 4);
+    flex: none;
+    background: var(--action);
+  }
+
   .groups {
     display: grid;
     gap: clamp(2.5rem, 5vw, 4rem);
@@ -74,6 +123,27 @@ const headings: Record<string, string> = {
   li :global(svg) {
     color: var(--link);
     transition: translate var(--quick);
+  }
+
+  .in-use {
+    --fill: var(--action);
+
+    color: var(--on-action);
+  }
+
+  .in-use :global(svg) {
+    color: inherit;
+  }
+
+  /* High contrast modes drop the fill, so a heavier border says it there. */
+  @media (forced-colors: active) {
+    .in-use {
+      border-width: 4px;
+    }
+
+    .legend i {
+      border: 4px solid;
+    }
   }
 
   /* Picked up by one row of pixels at a time, like an item under the cursor. */
