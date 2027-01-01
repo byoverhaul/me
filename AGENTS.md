@@ -25,6 +25,9 @@ Before substantial work, read:
   [`ruko`](web/src/themes/ruko/DESIGN.md), and
   [`sawah`](web/src/themes/sawah/DESIGN.md) themes and the
   [admin](web/src/admin/DESIGN.md) have their own.
+- [docs/BLOG_ASSET_DESIGN.md](docs/BLOG_ASSET_DESIGN.md): theme-independent
+  design language and AI production guide for blog diagrams, covers, and Open
+  Graph cards.
 
 ## JavaScript runtime
 
