@@ -105,6 +105,14 @@ const id = `about-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
         flip-block flip-inline;
       position-visibility: anchors-visible;
     }
+
+    /* On phones it is as wide as the page, whatever column the button is in. */
+    @media (max-width: 39.99rem) {
+      .note {
+        justify-self: center;
+        position-area: top span-all;
+      }
+    }
   }
 
   .head {

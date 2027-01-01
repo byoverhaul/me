@@ -32,7 +32,13 @@ import { largeProjects, otherProjects } from '../../data/projects'
         <li data-reveal style={`--i: ${index % 4}`}>
           <Computer project={project} />
           <h4 class="pixel-type">{project.name}</h4>
-          <p class="stack">{project.tags?.join(', ')}</p>
+          <p class="stack">
+            {project.tags?.map((tag, position, { length }) => (
+              <>
+                <span>{position < length - 1 ? `${tag},` : tag}</span>{' '}
+              </>
+            ))}
+          </p>
           <ProjectLinks project={project} />
           <ProjectAbout project={project} />
         </li>
@@ -93,6 +99,33 @@ import { largeProjects, otherProjects } from '../../data/projects'
     margin-block: 0.25rem;
     color: var(--ink-muted);
     font-size: var(--text-sm);
+  }
+
+  .stack span {
+    display: inline-block;
+  }
+
+  /* On phones each one is a row, so seven projects stay a short scroll. */
+  @media (max-width: 39.99rem) {
+    .more > li {
+      display: grid;
+      align-content: start;
+      column-gap: 1rem;
+      grid-template-columns: minmax(0, 1fr) minmax(10rem, 1.5fr);
+    }
+
+    .more > li > :global(*) {
+      grid-column: 2;
+    }
+
+    .more > li > :global(.computer) {
+      grid-column: 1;
+      grid-row: 1 / span 5;
+    }
+
+    h4 {
+      margin-top: 0;
+    }
   }
 
   @media (min-width: 40rem) {
