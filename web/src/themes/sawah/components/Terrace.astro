@@ -11,14 +11,11 @@ interface Props {
 }
 
 const { stage, into, egret = false } = Astro.props
-// He leaves the hero on the right, then turns at the end of every terrace.
-const heading = stage % 2 === 0 ? 'left' : 'right'
 ---
 
 <div class="terrace" data-ambient aria-hidden="true" style={`--stage: ${stage}`}>
   <div class="mist"><Dither color="--mist" rows={32} from="bottom" /></div>
   {egret && <i class="egret" />}
-  <span class:list={['wader sprite', heading]} data-wader={heading}></span>
   <div class="rice"></div>
   <div class="edge"><Dither color={into} rows={16} from="bottom" /></div>
 </div>
@@ -74,27 +71,9 @@ const heading = stage % 2 === 0 ? 'left' : 'right'
     }
   }
 
-  /* Up to his shins in the water, behind the front row of rice. */
-  .wader {
-    position: absolute;
-    bottom: calc(var(--px) * 11);
-    left: 0;
-    scale: var(--face, 1) 1;
-    translate: calc(var(--at, var(--rest)) - 50%);
-  }
-
-  .wader.left {
-    --rest: 72vw;
-    --face: -1;
-  }
-
-  .wader.right {
-    --rest: 28vw;
-  }
-
-  /* Headroom, so he never walks over what the section above says. */
+  /* Room for the rice and the haze below what the section above says. */
   :global(.section:has(+ .terrace)) {
-    padding-bottom: calc(var(--px) * 58);
+    padding-bottom: calc(var(--px) * 36 + 1.5rem);
   }
 
   .egret {
@@ -137,11 +116,3 @@ const heading = stage % 2 === 0 ? 'left' : 'right'
     }
   }
 </style>
-
-<script>
-  import { mountWader } from '../motion/wader'
-
-  for (const wader of document.querySelectorAll<HTMLElement>('[data-wader]')) {
-    mountWader(wader)
-  }
-</script>

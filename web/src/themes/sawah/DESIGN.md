@@ -86,8 +86,8 @@ saves the choice under the `theme` key.
 - **Terrace** (`components/Terrace.astro`): a flooded strip between two sections.
   `stage` sets how ripe the rice is and `into` names the background below. A
   breeze runs through it. It overlaps the padding of the section above, so put
-  nothing else there. The character wades along it as the page scrolls
-  (`motion/wader.ts`), turning around at every terrace.
+  nothing else there. The character stays in the hero and the contact scene:
+  he never follows the scroll.
 - **Horizon** (in `Contact.astro`): four dithers, one over the other, from the last
   field into the sky: sunrise by day, nightfall by night.
 
