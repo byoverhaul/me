@@ -261,6 +261,8 @@ export function mountGithubActivity(panel: HTMLElement) {
       content.hidden = false
       scroll.scrollLeft = scroll.scrollWidth
     } catch {
+      // Themes can drop the space they hold for the calendar.
+      panel.dataset.unavailable = ''
       status.textContent =
         'GitHub contributions are temporarily unavailable. View the profile on GitHub.'
     }

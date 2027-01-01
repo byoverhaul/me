@@ -324,6 +324,12 @@ const hasActivityApi = createSitePublishing().profile === 'apex'
     }
   }
 
+  /* Nothing is coming, so the space held for the calendar closes. */
+  [data-unavailable] .contribution-body,
+  [data-unavailable] [data-contribution-status]:not([hidden]) {
+    min-block-size: 0;
+  }
+
   @media (forced-colors: active) {
     [data-github-activity] {
       --contribution-0: Canvas;
