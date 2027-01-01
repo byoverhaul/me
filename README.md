@@ -298,7 +298,7 @@ Images are served through the selected publishing profile (`/me/` on GitHub Page
 
 ### Skills
 
-In [`web/src/data/skills.ts`](web/src/data/skills.ts), each object is a skill field with a `field` name and `skills` array. Each skill has a `skill` label (tooltip text) and `icon` component.
+In [`web/src/data/skills.ts`](web/src/data/skills.ts), each object is a skill field with a `field` name and `skills` array. Each skill has a `skill` label and a [`simple-icons`](https://simpleicons.org/) `icon`. The `sawah` theme draws the logos in pixel art; after adding a skill, run its [`art/skills.py`](web/src/themes/sawah/art/skills.py).
 
 ## Styling
 

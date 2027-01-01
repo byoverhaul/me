@@ -2,8 +2,8 @@
 import Dither from './Dither.astro'
 
 interface Props {
-  /** How ripe the rice is: seedling, green, or ripe. */
-  stage: 0 | 1 | 2
+  /** How ripe the rice is: seedling, green, tall, or ripe. */
+  stage: 0 | 1 | 2 | 3
   /** The background token of the section below. */
   into: string
   /** Sends an egret across by day. */

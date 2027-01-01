@@ -1,0 +1,105 @@
+---
+import SkillIcon from '../SkillIcon.astro'
+import groups from '@/data/skills'
+
+const headings: Record<string, string> = {
+  'Front-End': 'Front end',
+  'Back-End': 'Back end',
+}
+---
+
+<section id="skills" class="section wrap" aria-labelledby="skills-title">
+  <h2 id="skills-title" class="section-title" data-reveal>What I build with</h2>
+
+  <div class="groups">
+    {
+      groups.map(({ field, skills }, group) => (
+        <div class="group">
+          <h3 id={`skills-${group}`} class="pixel-type" data-reveal>
+            {headings[field] ?? field}
+          </h3>
+          <ul aria-labelledby={`skills-${group}`}>
+            {skills.map(({ skill, icon }, index) => (
+              <li class="frame" data-reveal style={`--i: ${index % 5}`}>
+                <SkillIcon icon={icon} />
+                {skill}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))
+    }
+  </div>
+</section>
+
+<style>
+  .groups {
+    display: grid;
+    gap: clamp(2.5rem, 5vw, 4rem);
+  }
+
+  .group {
+    display: grid;
+    gap: 1.25rem 3rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  h3 {
+    font-size: var(--type-md);
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  /* Slots in a game's inventory: one tool in each. */
+  ul {
+    display: grid;
+    gap: calc(var(--px) * 2);
+    grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr));
+  }
+
+  li {
+    --fill: var(--field);
+
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 0.75rem;
+    padding: 1rem 0.25rem 0.875rem;
+    /* The reading face: at this size the pixel C closes into an O. */
+    font-size: var(--text-sm);
+    font-weight: 650;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  li :global(svg) {
+    color: var(--link);
+    transition: translate var(--quick);
+  }
+
+  /* Picked up by one row of pixels at a time, like an item under the cursor. */
+  li:hover :global(svg) {
+    translate: 0 calc(var(--px) * -2);
+  }
+
+  @media (min-width: 48rem) {
+    ul {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    li {
+      padding-block: 1.5rem 1.25rem;
+    }
+  }
+
+  /* The names of the groups line up with the dates in Experience. */
+  @media (min-width: 72rem) {
+    .group {
+      grid-template-columns: 13rem minmax(0, 1fr);
+    }
+
+    h3 {
+      padding-top: var(--px);
+    }
+  }
+</style>

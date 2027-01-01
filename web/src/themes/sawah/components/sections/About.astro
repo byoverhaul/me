@@ -1,6 +1,5 @@
 ---
 import roles from '@/data/experience'
-import skills from '@/data/skills'
 
 const current = roles.find(({ endDate }) => endDate === 'Present')
 /** Keep every line true; each restates data/experience.ts or the contact copy. */
@@ -9,53 +8,42 @@ const now = [
   'Shipping e-commerce for retail brands across Southern Africa',
   'Open to full-stack roles and selected collaborations',
 ].filter(Boolean)
-const headings: Record<string, string> = {
-  'Front-End': 'Front end',
-  'Back-End': 'Back end',
-}
 ---
 
-<section id="about" class="section wrap" aria-labelledby="about-title">
-  <div class="story">
-    <h2 id="about-title" class="section-title" data-reveal>A bit about me</h2>
-    <p class="lead" data-reveal>
-      I’m a full-stack engineer based in Indonesia. I’ve been building web
-      applications and the systems behind them since 2018.
-    </p>
-    <p data-reveal style="--i: 1">
-      That work spans e-commerce, retail and POS, fintech, cultural, automotive,
-      and developer tools, from architecture, data modeling, and APIs to frontend
-      delivery, performance, and production operations.
-    </p>
-    <p data-reveal style="--i: 2">
-      I focus on maintainable systems, responsive interfaces, and close
-      collaboration with product and engineering teams.
-    </p>
-  </div>
+<section id="about" class="section" aria-labelledby="about-title">
+  <div class="wrap">
+    <div class="story">
+      <h2 id="about-title" class="section-title" data-reveal>A bit about me</h2>
+      <p class="lead" data-reveal>
+        I’m a full-stack engineer based in Indonesia. I’ve been building web
+        applications and the systems behind them since 2018.
+      </p>
+      <p data-reveal style="--i: 1">
+        That work spans e-commerce, retail and POS, fintech, cultural, automotive,
+        and developer tools, from architecture, data modeling, and APIs to frontend
+        delivery, performance, and production operations.
+      </p>
+      <p data-reveal style="--i: 2">
+        I focus on maintainable systems, responsive interfaces, and close
+        collaboration with product and engineering teams.
+      </p>
+    </div>
 
-  <div class="card frame" data-reveal style="--i: 1">
-    <h3 class="pixel-type now"><i aria-hidden="true"></i>Right now</h3>
-    <ul class="doing">
-      {now.map((line) => <li>{line}</li>)}
-    </ul>
-    <h3 class="pixel-type tools-title">What I use</h3>
-    {
-      skills.map(({ field, skills: tools }) => (
-        <>
-          <h4>{headings[field] ?? field}</h4>
-          <ul class="tools">
-            {tools.map(({ skill }) => (
-              <li class="frame pixel-type">{skill}</li>
-            ))}
-          </ul>
-        </>
-      ))
-    }
+    <div class="card frame" data-reveal style="--i: 1">
+      <h3 class="pixel-type now"><i aria-hidden="true"></i>Right now</h3>
+      <ul class="doing">
+        {now.map((line) => <li>{line}</li>)}
+      </ul>
+    </div>
   </div>
 </section>
 
 <style>
   section {
+    background: var(--field);
+  }
+
+  .wrap {
     display: grid;
     align-items: start;
     gap: 3rem clamp(2.5rem, 5vw, 4.5rem);
@@ -79,8 +67,6 @@ const headings: Record<string, string> = {
   }
 
   .card {
-    --fill: var(--field);
-
     padding: clamp(1.25rem, 2.5vw, 2rem);
   }
 
@@ -120,7 +106,7 @@ const headings: Record<string, string> = {
   .doing {
     display: grid;
     gap: 0.75rem;
-    margin-block: 1.25rem 1.75rem;
+    margin-top: 1.25rem;
   }
 
   .doing li {
@@ -138,32 +124,8 @@ const headings: Record<string, string> = {
     content: '';
   }
 
-  .tools-title {
-    padding-top: 1.75rem;
-    border-top: var(--px) solid var(--edge);
-  }
-
-  h4 {
-    margin-block: 1.25rem 0.625rem;
-    color: var(--ink-muted);
-    font-size: var(--text-sm);
-    font-weight: 700;
-  }
-
-  .tools {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.375rem;
-  }
-
-  .tools li {
-    padding: 0.3125rem 0.625rem;
-    font-size: var(--type-label);
-    line-height: 1.2;
-  }
-
   @media (min-width: 56rem) {
-    section {
+    .wrap {
       grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     }
   }

@@ -11,7 +11,7 @@ same field at night. Between the two scenes the page is quiet and quick to scan.
 ## Rules
 
 - **Play at the edges, read in the middle.** The hero, the terraces, and the
-  contact scene are the game. Work, experience, and about use plain layouts with
+  contact scene are the game. Work, experience, skills, and about use plain layouts with
   pixel details.
 - **Sections meet at a terrace.** The page walks down the hillside, so no section
   ends in a straight line. See Seams.
@@ -41,7 +41,7 @@ included; nothing is fixed to one of them.
 | `--lamp` | `#ffc65c` | `#ffc65c` | Lamps and small lights |
 | `--sky` | `#cef5db` | `#002837` | Above a scene |
 | `--mist` | `#b4e6d4` | `#0f4450` | Haze over a terrace |
-| `--glow-1` to `--glow-4` | field to `#e6f0cb` | field to `#032c39` | Sunrise or nightfall above the contact scene |
+| `--glow-1` to `--glow-4` | paper to `#e6f0cb` | paper to `#032c39` | Sunrise or nightfall above the contact scene |
 
 A visitor's system setting picks day or night until they use the switch, which
 saves the choice under the `theme` key.
@@ -68,7 +68,11 @@ saves the choice under the `theme` key.
 - **Sprite** (`.sprite`): one 56 by 64 frame, picked with `--frame`.
 - **Card:** a frame that holds one group. The contact card keeps its words off the
   stars. The About card says what is true today, beside the story. "Right now" reads the
-  current role from `data/experience.ts`; the tools come from `data/skills.ts`.
+  current role from `data/experience.ts`.
+- **Slot** (in `Skills.astro`): one tool from `data/skills.ts`, framed like an item
+  in a game's inventory. Its logo is 24 by 24 art pixels in `--link`, so
+  every brand reads as one set. Its name uses Figtree, because the pixel C looks like
+  an O at that size.
 - **Computer** (`components/Computer.astro`): an 80s desktop machine with the
   project's screenshot on its monitor. The large ones add a keyboard and the
   site's address. The monitor and the case stretch in the middle only, so their
@@ -89,7 +93,7 @@ saves the choice under the `theme` key.
   nothing else there. The character stays in the hero and the contact scene:
   he never follows the scroll.
 - **Horizon** (in `Contact.astro`): four dithers, one over the other, from the last
-  field into the sky: sunrise by day, nightfall by night.
+  section into the sky: sunrise by day, nightfall by night.
 
 ## Motion
 
@@ -181,5 +185,8 @@ needs in its first lines.
   pixels.
 - **Character:** `character.py` builds it from voxels in Blender and renders each
   frame, then `pack.py` cleans the frames and packs a sheet per mode.
-- **Terraces:** `terraces.py` draws the strips, three stages by eight frames.
+- **Terraces:** `terraces.py` draws the strips, four stages by eight frames.
+- **Skill logos:** `skills.py` snaps the Simple Icons logos to the grid and writes
+  `data/skill-icons.json`. Run it after adding a skill; until then the new logo
+  shows with smooth edges.
 - **Egrets, rice, and computers:** `props.py` draws them pixel by pixel.

@@ -22,6 +22,7 @@ const blogPath = publishing.publicPath('blog/')
 const links = [
   { href: section('work'), label: 'Work' },
   { href: section('experience'), label: 'Experience' },
+  { href: section('skills'), label: 'Skills' },
   { href: section('about'), label: 'About' },
   ...(publishing.hasBlog
     ? [{ href: blogPath, label: 'Blog', current: pathname.startsWith(blogPath) }]

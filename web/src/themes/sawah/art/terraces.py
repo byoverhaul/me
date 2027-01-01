@@ -2,7 +2,7 @@
 
     python terraces.py
 
-Needs Pillow. A strip repeats every 128 pixels. Each sheet stacks three stages
+Needs Pillow. A strip repeats every 128 pixels. Each sheet stacks four stages
 of rice, seedling to ripe, with eight frames of a breeze moving through each.
 """
 
@@ -39,7 +39,7 @@ NIGHT = {
     "deep": "#10414d",
 }
 # Height, blades on each side, how far they lean, plants per row, and ripeness.
-STAGES = [(8, 1, 3, 14, False), (14, 2, 5, 9, False), (18, 3, 6, 8, True)]
+STAGES = [(8, 1, 3, 14, False), (14, 2, 5, 9, False), (18, 3, 6, 8, False), (18, 3, 6, 8, True)]
 
 
 def sheet(mode, colors):

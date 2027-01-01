@@ -35,9 +35,9 @@
   --on-action: #f4f3e1;
   --lamp: #ffc65c;
   --sky: #cef5db;
-  /* The haze over a terrace, and the glow from the last field up to the sky. */
+  /* The haze over a terrace, and the glow from the last section up to the sky. */
   --mist: #b4e6d4;
-  --glow-1: var(--field);
+  --glow-1: var(--paper);
   --glow-2: #ffe6a6;
   --glow-3: #fbdcb4;
   --glow-4: #e6f0cb;

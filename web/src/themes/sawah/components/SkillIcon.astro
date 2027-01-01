@@ -1,0 +1,30 @@
+---
+import type { SimpleIcon } from 'simple-icons'
+import pixels from '../data/skill-icons.json'
+
+interface Props {
+  icon: SimpleIcon
+}
+
+const { icon } = Astro.props
+/** From art/skills.py. A logo it has not drawn yet keeps its smooth outline. */
+const path = (pixels as Record<string, string>)[icon.slug]
+---
+
+<svg
+  viewBox="0 0 24 24"
+  fill="currentColor"
+  shape-rendering={path ? 'crispEdges' : undefined}
+  aria-hidden="true"
+>
+  <path d={path ?? icon.path}></path>
+</svg>
+
+<style>
+  /* One unit of the logo is one art pixel. */
+  svg {
+    width: calc(var(--px) * 24);
+    height: calc(var(--px) * 24);
+    flex: none;
+  }
+</style>

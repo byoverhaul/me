@@ -7,6 +7,7 @@ import Contact from './components/sections/Contact.astro'
 import Experience from './components/sections/Experience.astro'
 import GithubActivity from './components/sections/GithubActivity.astro'
 import Hero from './components/sections/Hero.astro'
+import Skills from './components/sections/Skills.astro'
 import Work from './components/sections/Work.astro'
 import { createSitePublishing } from '@/lib/site-publishing'
 import { serializeJsonLd } from '@/lib/json-ld'
@@ -51,8 +52,10 @@ const jsonLd = {
     <Terrace stage={0} into="--field" />
     <Experience />
     <Terrace stage={1} into="--paper" egret />
-    <About />
+    <Skills />
     <Terrace stage={2} into="--field" />
+    <About />
+    <Terrace stage={3} into="--paper" />
     <GithubActivity />
   </main>
   <Contact />
