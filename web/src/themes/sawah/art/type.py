@@ -1,9 +1,9 @@
-"""Redraw the B and the 5 of Pixelify Sans, which read as an 8.
+"""Redraw the B, the 5, and the C of Pixelify Sans, which read as an 8 or an O.
 
     python type.py <pixelify-sans-latin-wght-normal.woff2>
 
-Needs fonttools and brotli. The B gets a square left side and the 5 a flat top.
-Both glyphs keep their weight axis. The rest of the text stays in Pixelify Sans:
+Needs fonttools and brotli. The B gets a square left side, the 5 a flat
+top, and the C an opening of three pixels instead of one. They all keep their weight axis. The rest of the text stays in Pixelify Sans:
 theme.css puts this font first in --font-pixel. The license (OFL 1.1) and the
 original copyright stay in the font's name table.
 """
@@ -23,6 +23,13 @@ MOVES = {
         1: ((LEFT, 78), (1, -4)),
         4: ((LEFT, 540), (1, 7)),
         5: ((LEFT, 631), (1, 0)),
+    },
+    # The ends stop where the ends of the S do.
+    "C": {
+        9: ((RIGHT, 440), (17, -24)),
+        10: ((423, 440), (-9, -24)),
+        15: ((423, 179), (-9, 32)),
+        16: ((RIGHT, 179), (17, 32)),
     },
     "five": {
         14: ((LEFT, 540), (1, 12)),
@@ -53,7 +60,7 @@ options.flavor = "woff2"
 options.name_IDs = ["*"]
 options.layout_features = []
 subsetter = Subsetter(options)
-subsetter.populate(text="B5")
+subsetter.populate(text="BC5")
 subsetter.subset(font)
 font.flavor = "woff2"
 font.save(OUT)

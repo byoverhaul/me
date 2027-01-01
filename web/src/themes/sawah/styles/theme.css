@@ -1,13 +1,13 @@
 @import '@fontsource-variable/pixelify-sans/wght.css';
 @import '@fontsource-variable/figtree/wght.css';
 
-/* A clearer B and 5 for Pixelify Sans. Made by art/type.py. */
+/* A clearer B, C, and 5 for Pixelify Sans. Made by art/type.py. */
 @font-face {
   font-family: 'Sawah Pixel';
   font-weight: 400 700;
   font-display: swap;
   src: url('../assets/sawah-pixel.woff2') format('woff2');
-  unicode-range: U+35, U+42;
+  unicode-range: U+35, U+42-43;
 }
 
 /*

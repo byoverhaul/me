@@ -50,8 +50,8 @@ saves the choice under the `theme` key.
 
 - **Pixelify Sans** is drawn on a grid of 0.09em. The `--type-*` sizes put its
   pixels on the page's grid, so pick one of them rather than a new size.
-- **Sawah Pixel** holds two glyphs. In Pixelify Sans the B and the 5 read as an
-  8, so `art/type.py` redraws them, and `--font-pixel` puts them first. Both
+- **Sawah Pixel** holds three glyphs. In Pixelify Sans the B and the 5 read as
+  an 8 and the C as an O, so `art/type.py` redraws them, and `--font-pixel` puts them first. Both
   fonts use the SIL Open Font License 1.1.
 - **Figtree** sets everything people read.
 
@@ -71,8 +71,7 @@ saves the choice under the `theme` key.
   current role from `data/experience.ts`.
 - **Slot** (in `Skills.astro`): one tool from `data/skills.ts`, framed like an item
   in a game's inventory. Its logo is 24 by 24 art pixels in `--link`, so
-  every brand reads as one set. Its name uses Figtree, because the pixel C looks like
-  an O at that size.
+  every brand reads as one set. Its name uses Figtree, which stays easy to scan.
 - **Computer** (`components/Computer.astro`): an 80s desktop machine with the
   project's screenshot on its monitor. The large ones add a keyboard and the
   site's address. The monitor and the case stretch in the middle only, so their
