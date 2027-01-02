@@ -9,6 +9,7 @@ import {
 import type { Response } from 'express'
 import { PublicRoute } from '../admin/owner.guard'
 import {
+  ASSET_HEAD_REDIRECT_CACHE_CONTROL,
   ASSET_REDIRECT_CACHE_CONTROL,
   AssetsService,
 } from './assets.service'
@@ -21,16 +22,17 @@ import {
 export class PublicAssetsController {
   constructor(private readonly assets: AssetsService) {}
 
-  @Get(':id/content')
-  @PublicRoute()
-  content(@Param('id') id: string, @Res() response: Response) {
-    return this.redirect(id, response, 'get')
-  }
-
+  // Declare @Head before @Get: Express matches HEAD against an earlier GET route.
   @Head(':id/content')
   @PublicRoute()
   head(@Param('id') id: string, @Res() response: Response) {
     return this.redirect(id, response, 'head')
+  }
+
+  @Get(':id/content')
+  @PublicRoute()
+  content(@Param('id') id: string, @Res() response: Response) {
+    return this.redirect(id, response, 'get')
   }
 
   private async redirect(
@@ -39,7 +41,14 @@ export class PublicAssetsController {
     method: 'get' | 'head',
   ) {
     const url = await this.assets.contentUrl(id, method)
-    response.setHeader('Cache-Control', ASSET_REDIRECT_CACHE_CONTROL)
+    // HEAD redirects sign a HEAD-only SigV4 URL; mark no-store so shared caches
+    // cannot overwrite a cached GET redirect's Location header (RFC 9111 §4.3.5).
+    response.setHeader(
+      'Cache-Control',
+      method === 'head'
+        ? ASSET_HEAD_REDIRECT_CACHE_CONTROL
+        : ASSET_REDIRECT_CACHE_CONTROL,
+    )
     response.setHeader('X-Content-Type-Options', 'nosniff')
     return response.redirect(HttpStatus.FOUND, url)
   }

@@ -5,6 +5,7 @@ const { test } = require('node:test')
 const { OBJECT_STORAGE } = require('../dist/assets/object-storage')
 const { AssetsService } = require('../dist/assets/assets.service')
 const { AssetsRepository } = require('../dist/assets/assets.repository')
+const { TtlCache } = require('../dist/assets/ttl-cache')
 const { origin, startCms } = require('./owner-session.cjs')
 
 const VALID_SVG = Buffer.from(
@@ -179,9 +180,13 @@ test('uploads, validates, redirects public GET/HEAD, and cleans up expired asset
 
   const headRes = await cms.request(svgAsset.src, { method: 'HEAD' })
   assert.equal(headRes.status, 302)
-  assert.match(
-    headRes.headers.get('location') ?? '',
-    /^https:\/\/media\.example\.test\/me-dev\/assets\/local\/blog\//,
+  assert.equal(headRes.headers.get('cache-control'), 'no-store')
+  const headLocation = new URL(headRes.headers.get('location') ?? '')
+  assert.equal(headLocation.origin, 'https://media.example.test')
+  assert.equal(headLocation.pathname, `/me-dev/${storedKey}`)
+  assert.notEqual(
+    headLocation.searchParams.get('X-Amz-Signature'),
+    location.searchParams.get('X-Amz-Signature'),
   )
 
   // Missing or malformed ID returns 404
@@ -215,4 +220,30 @@ test('uploads, validates, redirects public GET/HEAD, and cleans up expired asset
   assert.equal(assetsRepo.find(svgAsset.id), undefined)
   assert.equal(storage.objects.has(storedKey), false)
   assert.equal((await cms.request(svgAsset.src)).status, 404)
+})
+
+test('TtlCache delete during in-flight load does not resurrect stale entries', async () => {
+  const cache = new TtlCache(16)
+  let resolveFirst
+  let loads = 0
+
+  const firstLoad = cache.getOrLoad('get:a', () => {
+    loads += 1
+    return new Promise((resolve) => {
+      resolveFirst = () => resolve({ value: 'stale-url', ttlMs: 60_000 })
+    })
+  })
+
+  // Evict while first load is still in flight
+  cache.delete('get:a')
+  resolveFirst()
+  assert.equal(await firstLoad, 'stale-url')
+
+  // Next lookup must reload rather than serving the deleted in-flight result
+  const fresh = await cache.getOrLoad('get:a', async () => {
+    loads += 1
+    return { value: 'fresh-url', ttlMs: 60_000 }
+  })
+  assert.equal(fresh, 'fresh-url')
+  assert.equal(loads, 2)
 })

@@ -3,10 +3,15 @@ interface CacheEntry<T> {
   expiresAt: number
 }
 
+interface InflightEntry<T> {
+  promise: Promise<T>
+  cancelled: boolean
+}
+
 /** Bounded in-memory TTL cache for short-lived presigned storage URLs. */
 export class TtlCache<T> {
   private readonly entries = new Map<string, CacheEntry<T>>()
-  private readonly inflight = new Map<string, Promise<T>>()
+  private readonly inflight = new Map<string, InflightEntry<T>>()
 
   constructor(private readonly maxEntries: number) {}
 
@@ -25,26 +30,42 @@ export class TtlCache<T> {
     if (existing) this.entries.delete(key)
 
     const pending = this.inflight.get(key)
-    if (pending) return pending
+    if (pending) return pending.promise
 
-    const task = loader()
+    const entry: InflightEntry<T> = {
+      promise: undefined as unknown as Promise<T>,
+      cancelled: false,
+    }
+    entry.promise = loader()
       .then(({ value, ttlMs }) => {
-        this.set(key, value, ttlMs, now)
+        if (!entry.cancelled) {
+          this.set(key, value, ttlMs, now)
+        }
         return value
       })
       .finally(() => {
-        this.inflight.delete(key)
+        if (this.inflight.get(key) === entry) {
+          this.inflight.delete(key)
+        }
       })
-    this.inflight.set(key, task)
-    return task
+    this.inflight.set(key, entry)
+    return entry.promise
   }
 
   delete(key: string): void {
     this.entries.delete(key)
+    const pending = this.inflight.get(key)
+    if (pending) {
+      pending.cancelled = true
+      this.inflight.delete(key)
+    }
   }
 
   clear(): void {
     this.entries.clear()
+    for (const pending of this.inflight.values()) {
+      pending.cancelled = true
+    }
     this.inflight.clear()
   }
 
