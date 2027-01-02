@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import {
   BadRequestException,
+  ConflictException,
   Inject,
   Injectable,
   Logger,
@@ -23,7 +24,7 @@ import {
   ASSET_STORAGE_CONFIG,
   type AssetStorageConfig,
 } from './asset-storage.config'
-import { AssetsRepository } from './assets.repository'
+import { type AssetRecord, AssetsRepository } from './assets.repository'
 import {
   OBJECT_STORAGE,
   type ObjectStorage,
@@ -54,6 +55,8 @@ const SIGNED_URL_TTL_SECONDS = 3600
 const URL_CACHE_TTL_MS = 5 * 60 * 1000
 const URL_CACHE_MAX_ENTRIES = 1024
 const CLEANUP_INTERVAL_MS = 60 * 60 * 1000
+const STARTUP_CLEANUP_DELAY_MS = 10 * 1000
+const CLEANUP_LEASE_MS = 5 * 60 * 1000
 const CLEANUP_RETRY_BACKOFF_MS = 60 * 60 * 1000
 const CLEANUP_BATCH_SIZE = 50
 const CLEANUP_MAX_BATCHES = 10
@@ -64,6 +67,7 @@ const OBJECT_CACHE_CONTROL = 'public, max-age=31536000, immutable'
 export class AssetsService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(AssetsService.name)
   private readonly urlCache = new TtlCache<string>(URL_CACHE_MAX_ENTRIES)
+  private startupCleanupTimer: ReturnType<typeof setTimeout> | undefined
   private cleanupTimer: ReturnType<typeof setInterval> | undefined
   private cleanupRunning = false
 
@@ -75,6 +79,11 @@ export class AssetsService implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit(): void {
     if (!this.config.enabled || process.env.NODE_ENV === 'test') return
+    this.startupCleanupTimer = setTimeout(() => {
+      this.startupCleanupTimer = undefined
+      void this.cleanup()
+    }, STARTUP_CLEANUP_DELAY_MS)
+    this.startupCleanupTimer.unref()
     this.cleanupTimer = setInterval(() => {
       void this.cleanup()
     }, CLEANUP_INTERVAL_MS)
@@ -82,6 +91,10 @@ export class AssetsService implements OnModuleInit, OnModuleDestroy {
   }
 
   onModuleDestroy(): void {
+    if (this.startupCleanupTimer) {
+      clearTimeout(this.startupCleanupTimer)
+      this.startupCleanupTimer = undefined
+    }
     if (this.cleanupTimer) {
       clearInterval(this.cleanupTimer)
       this.cleanupTimer = undefined
@@ -202,11 +215,93 @@ export class AssetsService implements OnModuleInit, OnModuleDestroy {
     })
   }
 
+  /**
+   * Immediately deletes an unreferenced asset discarded in the editor.
+   * Refuses assets still referenced by any post so saved posts cannot break.
+   */
+  async deleteUnreferenced(id: string, now = new Date()): Promise<void> {
+    if (!this.config.enabled || !this.storage) {
+      throw new ServiceUnavailableException(
+        'Asset storage is not configured on this server.',
+      )
+    }
+    if (!isAssetId(id)) {
+      throw new NotFoundException('Asset not found.')
+    }
+
+    const leaseUntilIso = new Date(
+      now.getTime() + CLEANUP_LEASE_MS,
+    ).toISOString()
+    const retryAtIso = new Date(
+      now.getTime() + CLEANUP_RETRY_BACKOFF_MS,
+    ).toISOString()
+
+    const claim = this.repository.claimUnreferencedById(id, leaseUntilIso)
+    if (claim.status === 'not_found') {
+      throw new NotFoundException('Asset not found.')
+    }
+    if (claim.status === 'referenced') {
+      throw new ConflictException('Asset is still referenced by a post.')
+    }
+    if (claim.status === 'uploading') {
+      throw new ConflictException('Asset upload is still in progress.')
+    }
+
+    this.evictCachedUrls(claim.asset.id)
+    try {
+      await this.storage.delete(claim.asset.objectKey)
+      this.repository.deleteClaimed(claim.asset.id)
+    } catch (error) {
+      this.repository.deferDeletion(claim.asset.id, retryAtIso)
+      this.logger.error(
+        `Failed to delete unreferenced asset ${claim.asset.id}.`,
+        error instanceof Error ? error.stack : String(error),
+      )
+      if (error instanceof ObjectStorageUnavailableError) {
+        throw new ServiceUnavailableException(error.message)
+      }
+      throw error
+    }
+  }
+
+  /**
+   * Best-effort immediate purge for specific assets that just became
+   * unreferenced (e.g. after a post save or delete). Never throws: any failed
+   * object stays in `deleting` state with retry backoff for the sweeper.
+   */
+  async purgeAssets(ids: readonly string[], now = new Date()): Promise<number> {
+    if (!this.config.enabled || !this.storage || ids.length === 0) return 0
+    const nowIso = now.toISOString()
+    const leaseUntilIso = new Date(
+      now.getTime() + CLEANUP_LEASE_MS,
+    ).toISOString()
+    const retryAtIso = new Date(
+      now.getTime() + CLEANUP_RETRY_BACKOFF_MS,
+    ).toISOString()
+
+    const claimed = this.repository.claimIdsForDeletion(
+      ids,
+      nowIso,
+      leaseUntilIso,
+    )
+    if (claimed.length === 0) return 0
+
+    const { deletedCount } = await this.deleteClaimedBatch(
+      this.storage,
+      claimed,
+      retryAtIso,
+    )
+    return deletedCount
+  }
+
   async cleanup(now = new Date()): Promise<number> {
     if (!this.config.enabled || !this.storage || this.cleanupRunning) return 0
     this.cleanupRunning = true
     const storage = this.storage
     const nowIso = now.toISOString()
+    const leaseUntilIso = new Date(
+      now.getTime() + CLEANUP_LEASE_MS,
+    ).toISOString()
     const retryAtIso = new Date(
       now.getTime() + CLEANUP_RETRY_BACKOFF_MS,
     ).toISOString()
@@ -217,46 +312,66 @@ export class AssetsService implements OnModuleInit, OnModuleDestroy {
         const claimed = this.repository.claimForDeletion(
           nowIso,
           CLEANUP_BATCH_SIZE,
+          leaseUntilIso,
         )
         if (claimed.length === 0) break
 
-        for (const asset of claimed) {
-          this.urlCache.delete(`get:${asset.id}`)
-          this.urlCache.delete(`head:${asset.id}`)
-        }
+        const result = await this.deleteClaimedBatch(
+          storage,
+          claimed,
+          retryAtIso,
+        )
+        deletedCount += result.deletedCount
 
-        let cursor = 0
-        let unavailable = false
-        const worker = async () => {
-          while (cursor < claimed.length && !unavailable) {
-            const asset = claimed[cursor]
-            cursor += 1
-            try {
-              await storage.delete(asset.objectKey)
-              if (this.repository.deleteClaimed(asset.id)) {
-                deletedCount += 1
-              }
-            } catch (error) {
-              this.repository.deferDeletion(asset.id, retryAtIso)
-              if (error instanceof ObjectStorageUnavailableError) {
-                unavailable = true
-              }
-              this.logger.error(
-                `Failed to delete expired asset ${asset.id}.`,
-                error instanceof Error ? error.stack : String(error),
-              )
-            }
-          }
-        }
-
-        const workerCount = Math.min(CLEANUP_CONCURRENCY, claimed.length)
-        await Promise.all(Array.from({ length: workerCount }, () => worker()))
-
-        if (unavailable || claimed.length < CLEANUP_BATCH_SIZE) break
+        if (result.unavailable || claimed.length < CLEANUP_BATCH_SIZE) break
       }
       return deletedCount
     } finally {
       this.cleanupRunning = false
     }
+  }
+
+  private evictCachedUrls(id: string): void {
+    this.urlCache.delete(`get:${id}`)
+    this.urlCache.delete(`head:${id}`)
+  }
+
+  private async deleteClaimedBatch(
+    storage: ObjectStorage,
+    claimed: readonly AssetRecord[],
+    retryAtIso: string,
+  ): Promise<{ deletedCount: number; unavailable: boolean }> {
+    for (const asset of claimed) {
+      this.evictCachedUrls(asset.id)
+    }
+
+    let deletedCount = 0
+    let cursor = 0
+    let unavailable = false
+    const worker = async () => {
+      while (cursor < claimed.length && !unavailable) {
+        const asset = claimed[cursor]
+        cursor += 1
+        try {
+          await storage.delete(asset.objectKey)
+          if (this.repository.deleteClaimed(asset.id)) {
+            deletedCount += 1
+          }
+        } catch (error) {
+          this.repository.deferDeletion(asset.id, retryAtIso)
+          if (error instanceof ObjectStorageUnavailableError) {
+            unavailable = true
+          }
+          this.logger.error(
+            `Failed to delete expired asset ${asset.id}.`,
+            error instanceof Error ? error.stack : String(error),
+          )
+        }
+      }
+    }
+
+    const workerCount = Math.min(CLEANUP_CONCURRENCY, claimed.length)
+    await Promise.all(Array.from({ length: workerCount }, () => worker()))
+    return { deletedCount, unavailable }
   }
 }

@@ -3,7 +3,10 @@ require('reflect-metadata')
 const assert = require('node:assert/strict')
 const { EventEmitter } = require('node:events')
 const { test } = require('node:test')
-const { OBJECT_STORAGE } = require('../dist/assets/object-storage')
+const {
+  OBJECT_STORAGE,
+  ObjectStorageUnavailableError,
+} = require('../dist/assets/object-storage')
 const { AssetsService } = require('../dist/assets/assets.service')
 const { AssetsRepository } = require('../dist/assets/assets.repository')
 const {
@@ -291,4 +294,141 @@ test('readRequestBytes handles pre-allocation, premature close, pre-ended stream
     () => readRequestBytes(stalled, 16, 40),
     RequestBodyTimeoutError,
   )
+})
+
+test('deletes unreferenced assets immediately and refuses referenced assets', async (t) => {
+  const previousNodeEnv = process.env.NODE_ENV
+  const previousFake = process.env.ASSET_STORAGE_FAKE
+  process.env.NODE_ENV = 'test'
+  process.env.ASSET_STORAGE_FAKE = 'true'
+  t.after(() => {
+    process.env.NODE_ENV = previousNodeEnv
+    process.env.ASSET_STORAGE_FAKE = previousFake
+  })
+
+  const cms = await startCms()
+  t.after(() => cms.app.close())
+  const cookie = await cms.signIn(t)
+  const address = await cms.app.getUrl()
+  const storage = cms.app.get(OBJECT_STORAGE)
+  const assetsService = cms.app.get(AssetsService)
+  const assetsRepo = cms.app.get(AssetsRepository)
+
+  const uploaded = await (
+    await upload(address, {
+      cookie,
+      refererOrigin: origin,
+      contentType: 'image/png',
+      body: makePng(800, 600),
+    })
+  ).json()
+
+  // Populate presigned URL cache before deletion to ensure eviction
+  assert.equal((await cms.request(uploaded.src)).status, 302)
+
+  // Auth & origin protection
+  assert.equal(
+    (await cms.request(`/admin/api/assets/${uploaded.id}`, { method: 'DELETE' }))
+      .status,
+    401,
+  )
+  assert.equal(
+    (
+      await cms.request(`/admin/api/assets/${uploaded.id}`, {
+        method: 'DELETE',
+        cookie,
+        refererOrigin: 'https://evil.test',
+      })
+    ).status,
+    403,
+  )
+
+  // Malformed or unknown ID returns 404
+  assert.equal(
+    (
+      await cms.request('/admin/api/assets/not-a-uuid', {
+        method: 'DELETE',
+        cookie,
+        refererOrigin: origin,
+      })
+    ).status,
+    404,
+  )
+  assert.equal(
+    (
+      await cms.request(
+        '/admin/api/assets/01950000-0000-7000-8000-000000000099',
+        {
+          method: 'DELETE',
+          cookie,
+          refererOrigin: origin,
+        },
+      )
+    ).status,
+    404,
+  )
+
+  // Unreferenced asset deletes immediately from storage, DB, and URL cache
+  const deleteRes = await cms.request(`/admin/api/assets/${uploaded.id}`, {
+    method: 'DELETE',
+    cookie,
+    refererOrigin: origin,
+  })
+  assert.equal(deleteRes.status, 204)
+  assert.equal(storage.objects.size, 0)
+  assert.equal(assetsRepo.find(uploaded.id), undefined)
+  assert.equal((await cms.request(uploaded.src)).status, 404)
+
+  // Referenced asset cannot be deleted directly (409 Conflict)
+  const attached = await (
+    await upload(address, {
+      cookie,
+      refererOrigin: origin,
+      contentType: 'image/png',
+      body: makePng(1200, 600),
+    })
+  ).json()
+  const postRes = await cms.request('/admin/api/posts', {
+    method: 'POST',
+    cookie,
+    refererOrigin: origin,
+    json: { title: 'Post keeping asset', coverAssetId: attached.id },
+  })
+  assert.equal(postRes.status, 201)
+
+  const conflictRes = await cms.request(`/admin/api/assets/${attached.id}`, {
+    method: 'DELETE',
+    cookie,
+    refererOrigin: origin,
+  })
+  assert.equal(conflictRes.status, 409)
+  assert.equal(storage.objects.size, 1)
+  assert.ok(assetsRepo.find(attached.id))
+
+  // Storage failure during direct delete returns 503 and defers for sweeper
+  const flaky = await (
+    await upload(address, {
+      cookie,
+      refererOrigin: origin,
+      contentType: 'image/png',
+      body: makePng(400, 300),
+    })
+  ).json()
+  storage.onDelete = () => {
+    throw new ObjectStorageUnavailableError('RustFS unreachable')
+  }
+  const failRes = await cms.request(`/admin/api/assets/${flaky.id}`, {
+    method: 'DELETE',
+    cookie,
+    refererOrigin: origin,
+  })
+  assert.equal(failRes.status, 503)
+  assert.equal(assetsRepo.find(flaky.id), undefined)
+  assert.equal((await cms.request(flaky.src)).status, 404)
+
+  // Once storage recovers, sweeper removes the deferred object
+  storage.onDelete = undefined
+  const afterBackoff = new Date(Date.now() + 61 * 60 * 1000)
+  assert.equal(await assetsService.cleanup(afterBackoff), 1)
+  assert.equal(storage.objects.size, 1) // only `attached` remains
 })

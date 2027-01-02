@@ -5,6 +5,12 @@ import type { AssetMimeType } from './asset-inspector'
 export type PostAssetRole = 'inline' | 'cover' | 'og'
 export type AssetState = 'uploading' | 'ready' | 'deleting'
 
+export type ClaimSingleAssetResult =
+  | { status: 'claimed'; asset: AssetRecord }
+  | { status: 'not_found' }
+  | { status: 'referenced' }
+  | { status: 'uploading' }
+
 export interface AssetRecord {
   id: string
   objectKey: string
@@ -154,14 +160,14 @@ export class AssetsRepository {
 
   /**
    * Synchronizes `post_assets` for one post inside a transaction: clears expiry
-   * on newly referenced assets and schedules grace-period expiry on any removed
-   * asset that no other post references.
+   * on newly referenced assets, schedules expiry on any removed asset that no
+   * other post references, and returns the newly unreferenced asset IDs.
    */
   syncPostAssets(
     postId: number,
     refs: readonly PostAssetRef[],
-    graceUntilIso: string,
-  ): void {
+    detachedExpiresAtIso: string,
+  ): string[] {
     const run = this.db.transaction(() => {
       const previousIds = this.assetIdsForPost(postId)
       this.db
@@ -195,29 +201,36 @@ export class AssetsRepository {
       }
 
       const removed = previousIds.filter((id) => !currentIds.has(id))
-      this.scheduleExpiryIfUnreferenced(removed, graceUntilIso)
+      return this.scheduleExpiryIfUnreferenced(removed, detachedExpiresAtIso)
     })
-    run()
-  }
-
-  /** Schedules grace-period cleanup for assets left unreferenced after post deletion. */
-  releaseUnreferencedAssets(
-    assetIds: readonly string[],
-    graceUntilIso: string,
-  ): void {
-    if (assetIds.length === 0) return
-    const run = this.db.transaction(() => {
-      this.scheduleExpiryIfUnreferenced(assetIds, graceUntilIso)
-    })
-    run()
+    return run()
   }
 
   /**
-   * Atomically transitions eligible expired/abandoned rows to `deleting` before
-   * any remote storage delete runs, so concurrent post saves cannot attach an
-   * asset whose backing object is being removed.
+   * Schedules cleanup for assets left unreferenced after post deletion and
+   * returns the newly unreferenced asset IDs.
    */
-  claimForDeletion(nowIso: string, limit: number): AssetRecord[] {
+  releaseUnreferencedAssets(
+    assetIds: readonly string[],
+    detachedExpiresAtIso: string,
+  ): string[] {
+    if (assetIds.length === 0) return []
+    const run = this.db.transaction(() =>
+      this.scheduleExpiryIfUnreferenced(assetIds, detachedExpiresAtIso),
+    )
+    return run()
+  }
+
+  /**
+   * Atomically transitions eligible expired/abandoned rows to `deleting` with a
+   * lease expiry before any remote storage delete runs, so concurrent post saves
+   * cannot attach them and overlapping sweepers do not double-claim them.
+   */
+  claimForDeletion(
+    nowIso: string,
+    limit: number,
+    leaseUntilIso = nowIso,
+  ): AssetRecord[] {
     return this.db.transaction(() => {
       const candidates = this.db
         .query<AssetRow, { now: string; limit: number }>(
@@ -238,16 +251,110 @@ export class AssetsRepository {
         )
         .all({ now: nowIso, limit })
 
-      const mark = this.db.query<unknown, { id: string }>(
-        `UPDATE assets SET state = 'deleting' WHERE id = $id AND state != 'deleting'`,
+      const mark = this.db.query<unknown, { id: string; lease_until: string }>(
+        `UPDATE assets
+         SET state = 'deleting', expires_at = $lease_until
+         WHERE id = $id`,
       )
       for (const row of candidates) {
-        if (row.state !== 'deleting') {
-          mark.run({ id: row.id })
-          row.state = 'deleting'
-        }
+        mark.run({ id: row.id, lease_until: leaseUntilIso })
+        row.state = 'deleting'
+        row.expires_at = leaseUntilIso
       }
       return candidates.map(toAsset)
+    })()
+  }
+
+  /**
+   * Atomically claims specific due unreferenced asset IDs for immediate
+   * deletion (e.g. right after a post save or delete detaches them).
+   */
+  claimIdsForDeletion(
+    ids: readonly string[],
+    nowIso: string,
+    leaseUntilIso: string,
+  ): AssetRecord[] {
+    const unique = [...new Set(ids)]
+    if (unique.length === 0) return []
+    return this.db.transaction(() => {
+      const claimed: AssetRecord[] = []
+      const mark = this.db.query<unknown, { id: string; lease_until: string }>(
+        `UPDATE assets
+         SET state = 'deleting', expires_at = $lease_until
+         WHERE id = $id`,
+      )
+      for (let i = 0; i < unique.length; i += FIND_MANY_CHUNK_SIZE) {
+        const chunk = unique.slice(i, i + FIND_MANY_CHUNK_SIZE)
+        const placeholders = chunk.map(() => '?').join(', ')
+        const rows = this.db
+          .query<AssetRow, string[]>(
+            `SELECT a.* FROM assets a
+             WHERE a.id IN (${placeholders})
+               AND a.expires_at IS NOT NULL
+               AND a.expires_at <= ?
+               AND (
+                 a.state = 'deleting'
+                 OR (
+                   a.state = 'ready'
+                   AND NOT EXISTS (
+                     SELECT 1 FROM post_assets pa WHERE pa.asset_id = a.id
+                   )
+                 )
+               )`,
+          )
+          .all(...chunk, nowIso)
+        for (const row of rows) {
+          mark.run({ id: row.id, lease_until: leaseUntilIso })
+          row.state = 'deleting'
+          row.expires_at = leaseUntilIso
+          claimed.push(toAsset(row))
+        }
+      }
+      return claimed
+    })()
+  }
+
+  /**
+   * Atomically claims one unreferenced `ready` asset for immediate deletion.
+   * Rejects any asset still referenced by a post so live posts never break.
+   */
+  claimUnreferencedById(
+    id: string,
+    leaseUntilIso: string,
+  ): ClaimSingleAssetResult {
+    return this.db.transaction((): ClaimSingleAssetResult => {
+      const row = this.db
+        .query<AssetRow, { id: string }>(`SELECT * FROM assets WHERE id = $id`)
+        .get({ id })
+      if (!row || row.state === 'deleting') {
+        return { status: 'not_found' }
+      }
+      if (row.state === 'uploading') {
+        return { status: 'uploading' }
+      }
+      const ref = this.db
+        .query<{ found: number }, { id: string }>(
+          `SELECT 1 AS found FROM post_assets WHERE asset_id = $id LIMIT 1`,
+        )
+        .get({ id })
+      if (ref) {
+        return { status: 'referenced' }
+      }
+      this.db
+        .query<unknown, { id: string; lease_until: string }>(
+          `UPDATE assets
+           SET state = 'deleting', expires_at = $lease_until
+           WHERE id = $id AND state = 'ready'`,
+        )
+        .run({ id, lease_until: leaseUntilIso })
+      return {
+        status: 'claimed',
+        asset: toAsset({
+          ...row,
+          state: 'deleting',
+          expires_at: leaseUntilIso,
+        }),
+      }
     })()
   }
 
@@ -271,8 +378,8 @@ export class AssetsRepository {
 
   private scheduleExpiryIfUnreferenced(
     assetIds: readonly string[],
-    graceUntilIso: string,
-  ): void {
+    expiresAtIso: string,
+  ): string[] {
     const update = this.db.query<unknown, { id: string; expires_at: string }>(
       `UPDATE assets
        SET expires_at = $expires_at
@@ -283,8 +390,12 @@ export class AssetsRepository {
            SELECT 1 FROM post_assets pa WHERE pa.asset_id = assets.id
          )`,
     )
+    const scheduled: string[] = []
     for (const id of new Set(assetIds)) {
-      update.run({ id, expires_at: graceUntilIso })
+      if (update.run({ id, expires_at: expiresAtIso }).changes === 1) {
+        scheduled.push(id)
+      }
     }
+    return scheduled
   }
 }

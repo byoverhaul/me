@@ -1,7 +1,10 @@
 import {
   BadRequestException,
   Controller,
+  Delete,
   Get,
+  HttpCode,
+  Param,
   PayloadTooLargeException,
   Post,
   Req,
@@ -72,5 +75,12 @@ export class AdminAssetsController {
     }
 
     return this.assets.upload(bytes, contentType)
+  }
+
+  /** Immediately deletes an unreferenced asset discarded in the editor. */
+  @Delete(':id')
+  @HttpCode(204)
+  delete(@Param('id') id: string) {
+    return this.assets.deleteUnreferenced(id)
   }
 }
