@@ -8,6 +8,7 @@ built with Astro 7, Tailwind CSS, TypeScript, and Bun. The Astro app is in
 The NestJS CMS API is in `api/` and stores blog posts in SQLite.
 The `terminal` theme uses `shared/tokens.css` and `shared/prose.css`; the admin
 has its own styles.
+`shared/syntax.css` colors code in posts from the `--syntax-*` tokens a theme sets.
 Each public design is a site theme in `web/src/themes/<id>/`; shared content and
 helpers live in `web/src/data/` and `web/src/lib/`. Static assets live in
 `web/public/`.
