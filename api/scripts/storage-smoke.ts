@@ -21,6 +21,14 @@ const payload = Buffer.from(
 </svg>`,
 )
 
+function publicBucketUrl(objectKey = ''): string {
+  const base = new URL(config.publicEndpoint)
+  if (config.forcePathStyle) {
+    return `${base.origin}/${config.bucket}/${objectKey}`
+  }
+  return `${base.protocol}//${config.bucket}.${base.host}/${objectKey}`
+}
+
 try {
   console.log(`1. PUT ${config.bucket}/${key} via ${config.endpoint}`)
   await storage.put({
@@ -42,13 +50,26 @@ try {
   const body = Buffer.from(await getRes.arrayBuffer())
   assert.deepEqual(body, payload)
 
+  const nosniff = getRes.headers.get('x-content-type-options')
+  const csp = getRes.headers.get('content-security-policy')
+  if (nosniff?.toLowerCase() !== 'nosniff') {
+    console.warn(
+      '   WARN: Direct object GET is missing `X-Content-Type-Options: nosniff` (configure on edge-traefik).',
+    )
+  }
+  if (!csp) {
+    console.warn(
+      "   WARN: Direct object GET is missing `Content-Security-Policy` (recommend `default-src 'none'; style-src 'unsafe-inline'; sandbox`).",
+    )
+  }
+
   console.log(`4. Presigned HEAD via ${config.publicEndpoint}`)
   const signedHead = await storage.presignHead(key, 300)
   const headRes = await fetch(signedHead, { method: 'HEAD' })
   assert.equal(headRes.status, 200, `Expected 200 on signed HEAD, got ${headRes.status}`)
 
   console.log('5. Anonymous bucket listing rejection check')
-  const listUrl = `${config.publicEndpoint}/${config.bucket}/`
+  const listUrl = publicBucketUrl()
   const listRes = await fetch(listUrl)
   assert.equal(
     listRes.status,
@@ -56,7 +77,7 @@ try {
     `Expected 403 on anonymous bucket listing, got ${listRes.status}`,
   )
 
-  const unsignedObjectUrl = `${config.publicEndpoint}/${config.bucket}/${key}`
+  const unsignedObjectUrl = publicBucketUrl(key)
   const unsignedObjectRes = await fetch(unsignedObjectUrl, { method: 'HEAD' })
   console.log(
     `   (Bucket object visibility: ${unsignedObjectRes.status === 200 ? 'public-read' : `private (${unsignedObjectRes.status})`})`,

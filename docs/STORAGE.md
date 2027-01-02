@@ -28,21 +28,36 @@ Readers / OG  ──▶ GET /api/assets/:id/content   │
    IAM user (`me-prod` on VPS, `me-api` on local `me-dev`).
 2. **Server-side validation before storage:** The CMS owner uploads raw bytes
    to `POST /admin/api/assets` (same-origin, protected by `OwnerGuard` + Origin
-   check). The API verifies magic bytes, intrinsic dimensions, and strict SVG
-   hygiene (rejecting `<script>`, `on*=` handlers, `<foreignObject>`,
-   `<!DOCTYPE>`/`<!ENTITY>`, `javascript:`, SMIL tags, and external `http(s)`
-   references/`@import`) before writing to
+   check, bounded body read with 30-second timeout). The API verifies magic
+   bytes, intrinsic dimensions (including EXIF orientation for JPEGs), and
+   runs a strict XML/SVG allowlist tokenizer (decoding XML entities and CSS
+   escapes, rejecting `<!DOCTYPE>`/`<!ENTITY>`, non-`<?xml?>` processing
+   instructions, disallowed elements, `on*` event attributes, external/active
+   URIs, and CSS `@import`/non-fragment `url()`) before writing to
    `assets/[<prefix>/]blog/<uuid>.<ext>`.
 3. **Stable first-party URLs with signed redirects:** Posts store
    `/api/assets/<uuid>/content`. Public `GET`/`HEAD` requests verify the asset
-   exists in SQLite and redirect (`302`) to a short-lived SigV4 URL on
-   `STORAGE_PUBLIC_ENDPOINT` (`https://storage.byoverhaul.com` in production),
-   with a 5-minute in-memory URL cache and `Cache-Control: public, max-age=3000`.
-   Signed redirects work identically whether the bucket is private or
-   public-read for objects.
-4. **Orphan cleanup:** Unattached uploads and assets detached from edited or
-   deleted posts enter a 7-day grace window (`assets.expires_at`). An hourly
-   sweeper deletes expired unreferenced objects from RustFS and SQLite.
+   is in the `ready` state in SQLite and redirect (`302`) to a short-lived
+   SigV4 URL on `STORAGE_PUBLIC_ENDPOINT` (`https://storage.byoverhaul.com` in
+   production), with a 5-minute in-memory URL cache. `GET` redirects send
+   `Cache-Control: public, max-age=3000`; `HEAD` redirects send
+   `Cache-Control: no-store` so shared caches cannot overwrite a cached `GET`
+   redirect's `Location` with a `HEAD`-signed URL. Signed redirects work
+   identically whether the bucket is private or public-read for objects.
+   - **Draft privacy model (capability URLs):** Any `ready` asset in SQLite—including
+     images attached only to unpublished drafts—is served via its unguessable
+     UUID v4 URL so editor previews work without extra auth hops. Do not share
+     draft preview asset URLs externally if immediate revocation is required, as
+     `GET` redirects remain browser-cacheable for 50 minutes.
+4. **Atomic lifecycle & orphan cleanup:** New uploads insert in `uploading`
+   state, become `ready` only after `PutObject` succeeds, and move to `deleting`
+   immediately on failure. Post create/update/delete and `post_assets` reference
+   sync run inside single SQLite transactions. Unattached uploads and assets
+   detached from edited or deleted posts enter a 7-day grace window
+   (`assets.expires_at`). An hourly sweeper atomically claims expired
+   unreferenced rows into `deleting` before calling RustFS `DeleteObject`,
+   eliminating concurrent-attach races and deferring failed keys with 1-hour
+   backoff so a single failing object cannot starve the queue.
 
 ## Production VPS Configuration (`~/me/.env`)
 
@@ -106,6 +121,18 @@ bun run --cwd api test:storage
 
 ## Operational Requirements
 
+- **Direct-object defense-in-depth headers on `edge-traefik`:** Because
+  `X-Content-Type-Options` on the CMS `302` redirect does not apply to the final
+  RustFS response, attach a Traefik headers middleware to the
+  `https://storage.byoverhaul.com` router in `/home/ubuntu/rustfs/docker-compose.yml`
+  so direct top-level navigation to an `.svg` object stays sandboxed:
+  ```yaml
+  labels:
+    - "traefik.http.middlewares.rustfs-security.headers.customResponseHeaders.X-Content-Type-Options=nosniff"
+    - "traefik.http.middlewares.rustfs-security.headers.customResponseHeaders.Content-Security-Policy=default-src 'none'; style-src 'unsafe-inline'; sandbox"
+    - "traefik.http.routers.rustfs-s3.middlewares=rustfs-security"
+  ```
+  (`bun run --cwd api test:storage` warns if either header is missing.)
 - **Time synchronization:** Keep `systemd-timesyncd` or `chrony` active so
   SigV4 signatures do not fail due to clock skew.
 - **Off-VPS backups:** Mirror `me-prod` daily to off-VPS storage after backing
