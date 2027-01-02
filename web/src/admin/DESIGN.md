@@ -64,6 +64,10 @@ nothing smaller except the avatar initials.
 - **Code language picker** ([`language-picker.ts`](posts/language-picker.ts)): a
   native select beside the code block button. Outside a code block it reads
   "Language", and a choice starts one.
+- **Code colors** ([`code-highlight.ts`](posts/code-highlight.ts)): a code block
+  with a language is colored as the owner types. The `--syntax-*` tokens in
+  `posts.css` keep at least 4.5:1 on `--canvas`. The colors are decorations, so
+  they never reach the saved post.
 - **Date time picker**
   ([`date-time-picker.tsx`](posts/date-time-picker.tsx)): a shadcn Calendar and
   time Input in the schedule panel. It loads when scheduling starts.

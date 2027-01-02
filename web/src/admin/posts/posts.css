@@ -1,4 +1,5 @@
 /* The post editor. Shared parts live in admin.css. */
+@import '../../../../shared/syntax.css';
 
 /* Code is the one place the admin uses a monospaced face. */
 @font-face {
@@ -8,6 +9,19 @@
   font-display: swap;
   src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?no-inline')
     format('woff2');
+}
+
+:root {
+  --syntax-text: var(--ink);
+  --syntax-comment: var(--ink-muted);
+  --syntax-keyword: var(--primary);
+  --syntax-string: light-dark(#7a5200, #ffd47a);
+  --syntax-number: light-dark(#7a3fb0, #d9a8ff);
+  --syntax-type: light-dark(#0b6a62, #7fd8cc);
+  --syntax-function: light-dark(#9a3412, #ffb08a);
+  --syntax-property: light-dark(#3d5478, #b9c9e8);
+  --syntax-added: var(--live);
+  --syntax-removed: var(--danger);
 }
 
 @keyframes panel-in {

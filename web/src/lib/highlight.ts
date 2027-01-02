@@ -30,3 +30,39 @@ export function highlightCode(html: string) {
     },
   )
 }
+
+export interface SyntaxToken {
+  from: number
+  to: number
+  className: string
+}
+
+const MARKUP = /<span class="([^"]+)">|<\/span>|([^<]+)/g
+
+/**
+ * The same syntax as flat ranges of `code`, for an editor that owns its DOM.
+ * A range carries only its innermost class, and no class nests in another.
+ */
+export function syntaxTokens(code: string, language: string): SyntaxToken[] {
+  if (!hljs.getLanguage(language)) return []
+  const tokens: SyntaxToken[] = []
+  const open: string[] = []
+  let offset = 0
+  for (const [tag, opened, text] of hljs
+    .highlight(code, { language })
+    .value.replace(/&#x27;/g, '&#39;')
+    .matchAll(MARKUP)) {
+    const outer = open.at(-1)
+    if (text !== undefined) {
+      const to = offset + unescape(text).length
+      if (outer) tokens.push({ from: offset, to, className: outer })
+      offset = to
+    } else if (tag === '</span>') {
+      open.pop()
+    } else {
+      // JSON nests a keyword in its literals; a literal is what it is.
+      open.push(outer === 'hljs-literal' ? outer : opened)
+    }
+  }
+  return tokens
+}

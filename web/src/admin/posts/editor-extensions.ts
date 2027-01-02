@@ -1,6 +1,7 @@
 import { Node } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import { uploadedAssetPath } from './asset-path'
+import { CodeHighlight } from './code-highlight'
 import { parseDisplayWidth } from './image-size'
 import { imageView } from './image-view'
 
@@ -111,6 +112,7 @@ export const editorExtensions = [
     },
   }),
   BlogImage,
+  CodeHighlight,
 ]
 
 /** Same rule as the API: web, mail, site-relative, or in-page links. */
