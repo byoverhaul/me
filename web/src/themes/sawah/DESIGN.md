@@ -44,6 +44,15 @@ included; nothing is fixed to one of them.
 | `--glow-1` to `--glow-4` | paper to `#e6f0cb` | paper to `#032c39` | Sunrise or nightfall above the contact scene |
 | `--code`, `--code-edge` | `#d6eedf`, `#4f8f86` | `#0b3a45`, `#4f8f8a` | Code in a post: the paddy's water, and the frame of a block |
 | `--on-code`, `--code-inline` | `#12302e`, `#0b5563` | `#d9f0e4`, `#a5e3d0` | Text in a code block, code in a sentence |
+| `--code-leaf` | `#1f6b4a` | `#93d48a` | Syntax: keywords, tags, added lines |
+| `--code-rice` | `#7a5000` | `#ffc65c` | Syntax: strings |
+| `--code-clay` | `#a03a1c` | `#ffab8c` | Syntax: numbers, types, variables, removed lines |
+| `--code-water` | `#0b5563` | `#86d9ea` | Syntax: functions, properties |
+| `--code-mist` | `#48645f` | `#9dbdb6` | Syntax: comments |
+
+Every syntax color keeps at least 4.5:1 on `--code`. `lib/highlight.ts` marks up
+a block on the server when the post names its language, as in ` ```ts `; a block
+without one stays in `--on-code`.
 
 A visitor's system setting picks day or night until they use the switch, which
 saves the choice under the `theme` key.

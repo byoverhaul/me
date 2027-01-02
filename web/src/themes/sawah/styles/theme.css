@@ -46,6 +46,11 @@
   --code-edge: #4f8f86;
   --on-code: #12302e;
   --code-inline: #0b5563;
+  --code-leaf: #1f6b4a;
+  --code-rice: #7a5000;
+  --code-clay: #a03a1c;
+  --code-water: #0b5563;
+  --code-mist: #48645f;
 
   --font: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
   --font-pixel:
@@ -125,6 +130,11 @@
   --code-edge: #4f8f8a;
   --on-code: #d9f0e4;
   --code-inline: #a5e3d0;
+  --code-leaf: #93d48a;
+  --code-rice: #ffc65c;
+  --code-clay: #ffab8c;
+  --code-water: #86d9ea;
+  --code-mist: #9dbdb6;
 }
 
 *,

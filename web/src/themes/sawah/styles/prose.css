@@ -95,6 +95,68 @@
   font-size: inherit;
 }
 
+/* Syntax, marked up by lib/highlight.ts. What is not listed keeps --on-code. */
+.prose :is(.hljs-comment, .hljs-quote, .hljs-meta) {
+  color: var(--code-mist);
+}
+
+.prose
+  :is(
+    .hljs-keyword,
+    .hljs-selector-tag,
+    .hljs-name,
+    .hljs-section,
+    .hljs-addition
+  ) {
+  color: var(--code-leaf);
+}
+
+.prose
+  :is(.hljs-string, .hljs-regexp, .hljs-symbol, .hljs-link, .hljs-bullet) {
+  color: var(--code-rice);
+}
+
+.prose
+  :is(
+    .hljs-number,
+    .hljs-literal,
+    .hljs-built_in,
+    .hljs-type,
+    .hljs-title.class_,
+    .hljs-variable,
+    .hljs-template-variable,
+    .hljs-deletion
+  ) {
+  color: var(--code-clay);
+}
+
+.prose
+  :is(
+    .hljs-title,
+    .hljs-attr,
+    .hljs-attribute,
+    .hljs-property,
+    .hljs-selector-class,
+    .hljs-selector-id,
+    .hljs-selector-attr,
+    .hljs-selector-pseudo
+  ) {
+  color: var(--code-water);
+}
+
+/* Code inside a template string is code again. */
+.prose .hljs-subst {
+  color: var(--on-code);
+}
+
+.prose .hljs-emphasis {
+  font-style: italic;
+}
+
+.prose .hljs-strong {
+  font-weight: 700;
+}
+
 .prose hr {
   margin-block: 3em;
   border: 0;

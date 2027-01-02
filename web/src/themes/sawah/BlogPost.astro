@@ -4,6 +4,7 @@ import BlogFrame from './BlogFrame.astro'
 import { name, socialLinks } from '@/lib/site'
 import { createSitePublishing } from '@/lib/site-publishing'
 import { serializeJsonLd } from '@/lib/json-ld'
+import { highlightCode } from '@/lib/highlight'
 import {
   BlogUnavailable,
   formatLongDate,
@@ -88,7 +89,7 @@ const jsonLd = post && {
               />
             </figure>
           )}
-          <div class="prose" set:html={post.html} />
+          <div class="prose" set:html={highlightCode(post.html)} />
         </article>
       </>
     ) : (
