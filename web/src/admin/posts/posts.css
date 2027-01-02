@@ -179,6 +179,17 @@
     font-size: 0.875rem;
     line-height: 1.45;
   }
+  /* Stays in view while a long post is scrolled. */
+  .post-paste-notice {
+    position: sticky;
+    bottom: 1rem;
+    margin-top: 1rem;
+  }
+  .post-paste-notice:empty {
+    padding: 0;
+    border: 0;
+    margin: 0;
+  }
   .post-error {
     margin-top: 0.5rem;
     color: var(--danger);

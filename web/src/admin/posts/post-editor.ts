@@ -4,7 +4,7 @@ import { swapText } from '../motion'
 import { fetchAssetStorageStatus } from './asset-upload'
 import { editorExtensions } from './editor-extensions'
 import { mountImageDialog } from './image-dialog'
-import { transferredImages } from './image-transfer'
+import { countSkippedImages, transferredImages } from './image-transfer'
 import { mountLinkDialog } from './link-dialog'
 import { mountPostMedia } from './post-media'
 import {
@@ -39,6 +39,7 @@ const statusDetail = byId('post-status-detail')
 const saveButton = byId<HTMLButtonElement>('post-save')
 const formError = byId('post-form-error')
 const actionNotice = byId('post-action-notice')
+const pasteNotice = byId('post-paste-notice')
 const count = byId('post-count')
 const saveState = byId('post-save-state')
 
@@ -212,6 +213,7 @@ async function save(): Promise<AdminPost | undefined> {
     slug.value = saved.slug
     savedSnapshot = unchanged ? snapshot() : requestSnapshot
     savedAt = new Date()
+    pasteNotice.textContent = ''
     showPost(saved)
     return saved
   } catch {
@@ -243,6 +245,16 @@ const statusActions = mountStatusActions({
   },
 })
 
+/** Says when pasted content arrives without its images. */
+function reportSkippedImages(transfer: DataTransfer | null) {
+  const skipped = countSkippedImages(transfer)
+  const images = skipped === 1 ? '1 image was' : `${skipped} images were`
+  pasteNotice.textContent = skipped
+    ? `${images} left out because only uploaded images can be saved. Copy each image on its own, or save it and drop the file here.`
+    : ''
+  return skipped
+}
+
 function createEditor(document: AdminPost['content'] | undefined) {
   editor = new Editor({
     element: content,
@@ -264,17 +276,26 @@ function createEditor(document: AdminPost['content'] | undefined) {
         }
         return false
       },
-      handlePaste(_view, event) {
+      handlePaste(_view, event, slice) {
         const images = transferredImages(event.clipboardData)
-        if (images.length === 0) return false
+        if (images.length === 0) {
+          const skipped = reportSkippedImages(event.clipboardData)
+          // Nothing is left to paste, so keep the current selection.
+          return skipped > 0 && slice.size === 0
+        }
+        pasteNotice.textContent = ''
         imageDialog.openFiles(images)
         return true
       },
-      handleDrop(view, event) {
+      handleDrop(view, event, slice) {
         // A block dragged within the editor moves as usual.
         if (view.dragging) return false
         const images = transferredImages(event.dataTransfer)
-        if (images.length === 0) return false
+        if (images.length === 0) {
+          const skipped = reportSkippedImages(event.dataTransfer)
+          return skipped > 0 && slice.size === 0
+        }
+        pasteNotice.textContent = ''
         const target = { left: event.clientX, top: event.clientY }
         imageDialog.openFiles(images, view.posAtCoords(target)?.pos)
         return true

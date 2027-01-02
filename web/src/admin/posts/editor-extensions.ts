@@ -1,11 +1,22 @@
 import { Node } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
+import { uploadedAssetPath } from './asset-path'
 
 /**
  * Mirrors the CMS schema in `api/src/posts/post-extensions.ts`, which is
  * authoritative: the API rejects anything this editor might add beyond it.
  */
 export const HEADING_LEVELS = [2, 3, 4] as const
+
+/** Image attributes the CMS accepts, or false for any other image. */
+export function readUploadedImage(img: Element) {
+  const src = uploadedAssetPath(img.getAttribute('src') ?? '', location.origin)
+  const width = Number(img.getAttribute('width'))
+  const height = Number(img.getAttribute('height'))
+  if (!src || !Number.isInteger(width) || !Number.isInteger(height)) return false
+  if (width <= 0 || height <= 0) return false
+  return { src, alt: img.getAttribute('alt') ?? '', width, height }
+}
 
 export const BlogImage = Node.create({
   name: 'image',
@@ -31,31 +42,18 @@ export const BlogImage = Node.create({
           if (typeof element === 'string') return false
           const img = element.querySelector('img')
           if (!img) return false
+          const image = readUploadedImage(img)
+          if (!image) return false
           const caption = element.querySelector('figcaption')?.textContent ?? ''
-          const width = Number(img.getAttribute('width'))
-          const height = Number(img.getAttribute('height'))
-          return {
-            src: img.getAttribute('src'),
-            alt: img.getAttribute('alt') ?? '',
-            width: Number.isInteger(width) && width > 0 ? width : null,
-            height: Number.isInteger(height) && height > 0 ? height : null,
-            caption,
-          }
+          return { ...image, caption }
         },
       },
       {
         tag: 'img[src]',
         getAttrs: (element) => {
           if (typeof element === 'string') return false
-          const width = Number(element.getAttribute('width'))
-          const height = Number(element.getAttribute('height'))
-          return {
-            src: element.getAttribute('src'),
-            alt: element.getAttribute('alt') ?? '',
-            width: Number.isInteger(width) && width > 0 ? width : null,
-            height: Number.isInteger(height) && height > 0 ? height : null,
-            caption: '',
-          }
+          const image = readUploadedImage(element)
+          return image && { ...image, caption: '' }
         },
       },
     ]
