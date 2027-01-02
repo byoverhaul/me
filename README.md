@@ -159,10 +159,11 @@ cp .env.example .env
 | `DOCKER_STORAGE_ENDPOINT` | Optional Docker dev override for `STORAGE_ENDPOINT` (e.g. `http://host.docker.internal:9000`) | `STORAGE_ENDPOINT` |
 | `STORAGE_PUBLIC_ENDPOINT` | Browser-facing origin signed into asset `GET`/`HEAD` redirects (must be HTTPS when `CMS_ORIGIN` is HTTPS) | `STORAGE_ENDPOINT` |
 | `STORAGE_REGION` | S3 signing region for RustFS | `us-east-1` |
+| `STORAGE_FORCE_PATH_STYLE` | Use path-style S3 bucket URLs (`true` for RustFS) | `true` |
 | `STORAGE_ACCESS_KEY_ID` | Bucket-scoped IAM access key ID (never RustFS root keys) | — |
 | `STORAGE_SECRET_ACCESS_KEY` | Bucket-scoped IAM secret access key | — |
-| `STORAGE_BUCKET` | Bucket name (e.g. `me-prod` or `me-dev`) | — |
-| `STORAGE_PREFIX` | Environment key prefix inside the bucket (e.g. `production` or `local`) | — |
+| `STORAGE_BUCKET` | Bucket name (e.g. `me-prod` on VPS or `me-dev` locally) | — |
+| `STORAGE_PREFIX` | Optional environment key prefix inside the bucket (e.g. `local` or `production`) | — |
 
 An omitted `PUBLISHING_PROFILE` builds the apex site at `https://byoverhaul.com/`. Use `PUBLISHING_PROFILE=github-pages` to verify compatibility with `https://byoverhaul.github.io/me/`. Unknown names fail during Astro configuration.
 
