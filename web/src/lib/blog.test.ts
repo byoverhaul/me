@@ -1,11 +1,14 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import {
   BlogUnavailable,
+  buildBlogPostingJsonLd,
   formatListDate,
   formatLongDate,
   getPost,
   isPostSlug,
   listPosts,
+  loadBlogIndex,
+  loadBlogPost,
   postSocialImage,
 } from './blog'
 
@@ -56,6 +59,56 @@ describe('blog client', () => {
       throw new TypeError('fetch failed')
     }
     expect(listPosts(offline)).rejects.toBeInstanceOf(BlogUnavailable)
+  })
+
+  test('treats malformed 200 CMS responses as unavailable', async () => {
+    const invalidJson = async () => new Response('not-json', { status: 200 })
+    expect(listPosts(invalidJson)).rejects.toBeInstanceOf(BlogUnavailable)
+    expect(getPost('hello', invalidJson)).rejects.toBeInstanceOf(
+      BlogUnavailable,
+    )
+    expect(listPosts(fakeFetch(200, { posts: 'wrong' }))).rejects.toBeInstanceOf(
+      BlogUnavailable,
+    )
+    expect(
+      listPosts(fakeFetch(200, { posts: [{ slug: 'only-slug' }] })),
+    ).rejects.toBeInstanceOf(BlogUnavailable)
+    expect(getPost('hello', fakeFetch(200, post))).rejects.toBeInstanceOf(
+      BlogUnavailable,
+    )
+  })
+
+  test('applies standard cache, 404, and 503 response headers for blog pages', async () => {
+    const okResponse = { status: 200, headers: new Headers() }
+    const listed = await loadBlogIndex(okResponse, fakeFetch(200, { posts: [post] }))
+    expect(listed).toEqual([post])
+    expect(okResponse.headers.get('Cache-Control')).toBe('public, max-age=60')
+
+    const downResponse = { status: 200, headers: new Headers() }
+    const failed = await loadBlogIndex(downResponse, fakeFetch(503, {}))
+    expect(failed).toBeUndefined()
+    expect(downResponse.status).toBe(503)
+    expect(downResponse.headers.get('Cache-Control')).toBe('no-store')
+    expect(downResponse.headers.get('Retry-After')).toBe('60')
+
+    const missingResponse = { status: 200, headers: new Headers() }
+    const missing = await loadBlogPost('hello', missingResponse, fakeFetch(404, {}))
+    expect(missing).toEqual({ post: undefined, unavailable: false })
+    expect(missingResponse.status).toBe(404)
+    expect(missingResponse.headers.get('Cache-Control')).toBe('no-store')
+    expect(missingResponse.headers.get('Retry-After')).toBeNull()
+
+    const fullPost = { ...post, html: '<p>Hi</p>' }
+    const postResponse = { status: 200, headers: new Headers() }
+    const loaded = await loadBlogPost('hello', postResponse, fakeFetch(200, fullPost))
+    expect(loaded).toEqual({ post: fullPost, unavailable: false })
+    expect(postResponse.headers.get('Cache-Control')).toBe('public, max-age=60')
+
+    const jsonLd = buildBlogPostingJsonLd(fullPost, {
+      absoluteUrl: (path) => `https://byoverhaul.com/${path}`,
+    })
+    expect(jsonLd['@type']).toBe('BlogPosting')
+    expect(jsonLd.url).toBe('https://byoverhaul.com/blog/hello/')
   })
 
   test('validates slugs', () => {

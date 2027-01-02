@@ -1,6 +1,7 @@
+import { CMS_ENDPOINTS } from '../../lib/constants'
 import { adminFetch, byId, mountAdminShell } from '../admin-shell'
 
-const endpoint = '/admin/api/site-theme'
+const endpoint = CMS_ENDPOINTS.adminSiteTheme
 const loading = byId('theme-loading')
 const error = byId('theme-error')
 const retry = byId<HTMLButtonElement>('theme-retry')

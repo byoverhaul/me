@@ -22,6 +22,13 @@ import {
 } from 'lucide-react'
 import AdminIcon from '../AdminIcon.astro'
 import AdminWorkspace from '../AdminWorkspace.astro'
+import {
+  ALT_MAX_LENGTH,
+  CAPTION_MAX_LENGTH,
+  EXCERPT_MAX_LENGTH,
+  SLUG_MAX_LENGTH,
+  TITLE_MAX_LENGTH,
+} from '@/lib/constants'
 import { Input } from '../ui/input'
 import {
   InputGroup,
@@ -170,7 +177,7 @@ const toolbarGroups = [
           className="mb-6 min-h-0 resize-none overflow-hidden rounded-none border-0 bg-transparent p-0 text-[1.8125rem] leading-[1.15] font-[750] tracking-[-0.025em] shadow-none focus-visible:ring-0 min-[48rem]:text-[2.375rem]"
           name="title"
           rows={1}
-          maxLength={200}
+          maxLength={TITLE_MAX_LENGTH}
           placeholder="Post title"
           autoComplete="off"
           required
@@ -204,7 +211,7 @@ const toolbarGroups = [
             id="post-slug"
             className="pl-0!"
             name="slug"
-            maxLength={80}
+            maxLength={SLUG_MAX_LENGTH}
             autoComplete="off"
             spellCheck={false}
             aria-describedby="post-slug-hint"
@@ -223,7 +230,7 @@ const toolbarGroups = [
           id="post-excerpt"
           className="min-h-28"
           name="excerpt"
-          maxLength={300}
+          maxLength={EXCERPT_MAX_LENGTH}
           aria-describedby="post-excerpt-hint"
         />
         <p id="post-excerpt-hint" class="post-hint">
@@ -260,7 +267,7 @@ const toolbarGroups = [
           <Label htmlFor="post-cover-alt" className="mb-1.5">Cover alt text</Label>
           <Input
             id="post-cover-alt"
-            maxLength={300}
+            maxLength={ALT_MAX_LENGTH}
             autoComplete="off"
             placeholder="Describe the cover schematic"
           />
@@ -363,7 +370,7 @@ const toolbarGroups = [
         <Label htmlFor="image-alt" className="mb-1.5">Alt text</Label>
         <Input
           id="image-alt"
-          maxLength={300}
+          maxLength={ALT_MAX_LENGTH}
           autoComplete="off"
           placeholder="Describe what the diagram or image shows"
           required
@@ -375,7 +382,7 @@ const toolbarGroups = [
         </Label>
         <Input
           id="image-caption"
-          maxLength={300}
+          maxLength={CAPTION_MAX_LENGTH}
           autoComplete="off"
           placeholder="FIG. 01 · concise takeaway"
         />

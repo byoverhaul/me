@@ -1,4 +1,10 @@
 import { Editor } from '@tiptap/core'
+import {
+  CMS_ENDPOINTS,
+  SLUG_MAX_LENGTH,
+  SLUG_PATTERN,
+  WORDS_PER_MINUTE,
+} from '../../lib/constants'
 import { adminFetch, byId, mountAdminShell } from '../admin-shell'
 import { swapText } from '../motion'
 import { deleteBlogAsset, fetchAssetStorageStatus } from './asset-upload'
@@ -20,8 +26,7 @@ import {
 import { mountStatusActions } from './status-actions'
 import { mountToolbar } from './toolbar'
 
-const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
-const WORDS_PER_MINUTE = 220
+const SLUG = SLUG_PATTERN
 const savedTime = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' })
 
 const heading = byId('page-title')
@@ -68,7 +73,7 @@ function slugify(value: string) {
     .replace(/\p{M}/gu, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
-    .slice(0, 80)
+    .slice(0, SLUG_MAX_LENGTH)
     .replace(/^-+|-+$/g, '')
 }
 
@@ -207,7 +212,7 @@ async function save(): Promise<AdminPost | undefined> {
   setBusy('Saving…')
   try {
     const response = await adminFetch(
-      post ? `/admin/api/posts/${post.id}` : '/admin/api/posts',
+      post ? CMS_ENDPOINTS.adminPost(post.id) : CMS_ENDPOINTS.adminPosts,
       { method: post ? 'PUT' : 'POST', body: JSON.stringify(body) },
     )
     if (!response.ok) {
@@ -341,7 +346,7 @@ async function load() {
   let existing: AdminPost | undefined
   if (id) {
     try {
-      const response = await adminFetch(`/admin/api/posts/${id}`)
+      const response = await adminFetch(CMS_ENDPOINTS.adminPost(id))
       if (response.status === 404 || response.status === 400) {
         loadMessage.textContent = 'This post no longer exists.'
         retry.hidden = true

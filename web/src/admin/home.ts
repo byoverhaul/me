@@ -1,3 +1,4 @@
+import { ADMIN_ROUTES, CMS_ENDPOINTS } from '../lib/constants'
 import { adminFetch, byId, mountAdminShell } from './admin-shell'
 import { animateList, slideMarker } from './motion'
 import {
@@ -43,7 +44,7 @@ function readFilter() {
 }
 
 function editUrl(post: AdminPostSummary) {
-  return `/admin/posts/edit/?id=${post.id}`
+  return ADMIN_ROUTES.postEditById(post.id)
 }
 
 function showResume(panel: HTMLElement) {
@@ -76,7 +77,7 @@ function renderResume(all: AdminPostSummary[]) {
     resumeExcerpt.textContent =
       'A new post stays a draft that only you can see until you publish it.'
     resumeLink.textContent = 'Start a post'
-    resumeLink.href = '/admin/posts/edit/'
+    resumeLink.href = ADMIN_ROUTES.postEdit
     resumeDetail.textContent = ''
   }
   resumeExcerpt.hidden = !resumeExcerpt.textContent
@@ -123,7 +124,7 @@ async function loadPosts() {
   showResume(resumeLoading)
   posts.hidden = true
   try {
-    const response = await adminFetch('/admin/api/posts')
+    const response = await adminFetch(CMS_ENDPOINTS.adminPosts)
     if (!response.ok) throw new Error('Post list failed')
     list = (await response.json()) as PostList
     rowsById = new Map(list.posts.map((post) => [post.id, postRow(post)]))
@@ -140,7 +141,7 @@ async function loadPosts() {
 /** Shows what visitors see: the default theme when the saved one is unknown. */
 async function loadLiveTheme() {
   try {
-    const response = await adminFetch('/admin/api/site-theme')
+    const response = await adminFetch(CMS_ENDPOINTS.adminSiteTheme)
     if (!response.ok) throw new Error('Theme lookup failed')
     const { theme } = (await response.json()) as { theme: string | null }
     const find = (id?: string | null) =>

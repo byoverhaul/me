@@ -1,3 +1,4 @@
+import { CMS_ENDPOINTS, UPLOAD_TIMEOUT_MS } from '../../lib/constants'
 import { adminFetch } from '../admin-shell'
 import {
   ALL_IMAGE_MIME_TYPES,
@@ -29,11 +30,9 @@ export interface UploadBlogAssetOptions extends UploadValidationOptions {
   signal?: AbortSignal
 }
 
-const UPLOAD_TIMEOUT_MS = 30_000
-
 export async function fetchAssetStorageStatus(): Promise<AssetStorageStatusState> {
   try {
-    const response = await adminFetch('/admin/api/assets/status')
+    const response = await adminFetch(CMS_ENDPOINTS.adminAssetStatus)
     if (!response.ok) {
       return defaultStorageStatus(true)
     }
@@ -54,7 +53,7 @@ export async function uploadBlogAsset(
     ? AbortSignal.any([options.signal, timeoutSignal])
     : timeoutSignal
 
-  const response = await adminFetch('/admin/api/assets', {
+  const response = await adminFetch(CMS_ENDPOINTS.adminAssets, {
     method: 'POST',
     headers: { 'Content-Type': mimeType },
     body: file,
@@ -74,10 +73,10 @@ export async function uploadBlogAsset(
  */
 export async function deleteBlogAsset(id: string): Promise<boolean> {
   try {
-    const response = await adminFetch(
-      `/admin/api/assets/${encodeURIComponent(id)}`,
-      { method: 'DELETE', keepalive: true },
-    )
+    const response = await adminFetch(CMS_ENDPOINTS.adminAsset(id), {
+      method: 'DELETE',
+      keepalive: true,
+    })
     return response.ok
   } catch {
     return false

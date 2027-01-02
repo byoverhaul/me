@@ -1,3 +1,10 @@
+import {
+  GITHUB_ACTIVITY_TIMEOUT_MS,
+  MAX_CALENDAR_DAYS,
+  MAX_CONTRIBUTION_LEVEL,
+  MIN_CALENDAR_DAYS,
+} from './constants'
+
 const DAY = 86_400_000
 const WEEK = 7
 const WEEK_LABELS = ['', 'Mon', '', 'Wed', '', 'Fri', '']
@@ -41,8 +48,8 @@ function parseActivity(value: unknown): ContributionActivity {
   } = activity ?? {}
   if (
     !Array.isArray(days) ||
-    days.length < 365 ||
-    days.length > 373 ||
+    days.length < MIN_CALENDAR_DAYS ||
+    days.length > MAX_CALENDAR_DAYS ||
     ![totalContributions, currentStreak, longestStreak].every(isCount) ||
     typeof updatedAt !== 'string' ||
     !Number.isFinite(Date.parse(updatedAt)) ||
@@ -60,7 +67,7 @@ function parseActivity(value: unknown): ContributionActivity {
       (index > 0 && timestamp !== previous + DAY) ||
       !isCount(day.count) ||
       !isCount(day.level) ||
-      day.level > 4
+      day.level > MAX_CONTRIBUTION_LEVEL
     ) {
       throw new Error('Invalid daily contribution data.')
     }
@@ -234,7 +241,7 @@ export function mountGithubActivity(panel: HTMLElement) {
     try {
       const response = await fetch(endpoint, {
         credentials: 'omit',
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(GITHUB_ACTIVITY_TIMEOUT_MS),
       })
       if (!response.ok) throw new Error('GitHub contributions are unavailable.')
       const activity = parseActivity(await response.json())

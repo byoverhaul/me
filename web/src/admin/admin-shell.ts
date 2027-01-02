@@ -3,10 +3,18 @@
  * session check, and sign-out. A page marks its own content with
  * `data-admin-content`; the shell reveals it once the owner is verified.
  */
+import {
+  ADMIN_FETCH_TIMEOUT_MS,
+  ADMIN_ROUTES,
+  ADMIN_SESSION_TIMEOUT_MS,
+  CMS_ENDPOINTS,
+  HTTP_STATUS,
+  STORAGE_KEYS,
+} from '../lib/constants'
 import { mountColorModeSwitch } from './color-mode-switch'
 
-const signInUrl = '/admin/login/'
-const ownerKey = 'admin-owner'
+const signInUrl = ADMIN_ROUTES.login
+const ownerKey = STORAGE_KEYS.adminOwner
 
 /**
  * The last verified login in this tab, so the rail is complete as soon as a
@@ -102,11 +110,11 @@ export function mountAdminShell({ onReady }: AdminShellOptions = {}) {
     show(checking)
     let login: unknown
     try {
-      const response = await fetch('/admin/session', {
+      const response = await fetch(CMS_ENDPOINTS.adminSession, {
         cache: 'no-store',
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(ADMIN_SESSION_TIMEOUT_MS),
       })
-      if (response.status === 401) {
+      if (response.status === HTTP_STATUS.unauthorized) {
         navigation.setOwner('')
         location.replace(signInUrl)
         return
@@ -141,9 +149,12 @@ export function mountAdminShell({ onReady }: AdminShellOptions = {}) {
     try {
       const response = await fetch(signOut.action, {
         method: 'POST',
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(ADMIN_SESSION_TIMEOUT_MS),
       })
-      if (response.status !== 204 && response.status !== 401) {
+      if (
+        response.status !== HTTP_STATUS.noContent &&
+        response.status !== HTTP_STATUS.unauthorized
+      ) {
         throw new Error('Sign-out failed')
       }
       navigation.setOwner('')
@@ -165,13 +176,13 @@ export function mountAdminShell({ onReady }: AdminShellOptions = {}) {
 export async function adminFetch(path: string, init: RequestInit = {}) {
   const response = await fetch(path, {
     cache: 'no-store',
-    signal: AbortSignal.timeout(10_000),
+    signal: AbortSignal.timeout(ADMIN_FETCH_TIMEOUT_MS),
     ...init,
     headers: init.body
       ? { 'Content-Type': 'application/json', ...init.headers }
       : init.headers,
   })
-  if (response.status === 401) {
+  if (response.status === HTTP_STATUS.unauthorized) {
     location.replace(signInUrl)
     throw new Error('Signed out')
   }

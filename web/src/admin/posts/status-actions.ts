@@ -1,3 +1,4 @@
+import { CMS_ENDPOINTS } from '../../lib/constants'
 import { adminFetch, byId } from '../admin-shell'
 import type { MountedDateTimePicker } from './date-time-picker'
 import {
@@ -81,7 +82,7 @@ export function mountStatusActions(host: StatusActionHost) {
     let changed = false
     await host.exclusive(action.progress, async () => {
       try {
-        const response = await adminFetch(`/admin/api/posts/${saved.id}/status`, {
+        const response = await adminFetch(CMS_ENDPOINTS.adminPostStatus(saved.id), {
           method: 'PUT',
           body: JSON.stringify({ status: to, publishAt, updatedAt: saved.updatedAt }),
         })
@@ -182,7 +183,7 @@ export function mountStatusActions(host: StatusActionHost) {
     await host.exclusive('Deleting…', async () => {
       try {
         const query = new URLSearchParams({ updatedAt: post.updatedAt })
-        const response = await adminFetch(`/admin/api/posts/${post.id}?${query}`, {
+        const response = await adminFetch(`${CMS_ENDPOINTS.adminPost(post.id)}?${query}`, {
           method: 'DELETE',
         })
         if (!response.ok) {

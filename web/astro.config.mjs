@@ -3,11 +3,13 @@ import tailwindcss from '@tailwindcss/vite'
 import sitemap from '@astrojs/sitemap'
 import node from '@astrojs/node'
 import react from '@astrojs/react'
+import { DEFAULT_CMS_API_TARGET } from './src/lib/constants'
 import { createSitePublishing } from './src/lib/site-publishing'
 import { themePath } from './src/lib/site-theme'
 import { DEFAULT_SITE_THEME, SITE_THEMES } from './src/themes'
 
 const publishing = createSitePublishing()
+const cmsApiTarget = process.env.CMS_API_TARGET ?? DEFAULT_CMS_API_TARGET
 
 const adminRoutes = [
   { pattern: '/admin', entrypoint: './src/admin/Admin.astro' },
@@ -118,11 +120,10 @@ export default defineConfig({
         publishing.profile === 'apex'
           ? {
               '^/admin/(?:auth/github(?:/callback)?|session|logout)(?:\\?|$)':
-                process.env.CMS_API_TARGET ?? 'http://127.0.0.1:3000',
-              '^/admin/api/': process.env.CMS_API_TARGET ?? 'http://127.0.0.1:3000',
-              '^/api/assets/': process.env.CMS_API_TARGET ?? 'http://127.0.0.1:3000',
-              '^/api/github/contributions(?:\\?|$)':
-                process.env.CMS_API_TARGET ?? 'http://127.0.0.1:3000',
+                cmsApiTarget,
+              '^/admin/api/': cmsApiTarget,
+              '^/api/assets/': cmsApiTarget,
+              '^/api/github/contributions(?:\\?|$)': cmsApiTarget,
             }
           : undefined,
     },

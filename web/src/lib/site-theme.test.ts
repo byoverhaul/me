@@ -79,4 +79,28 @@ describe('live theme', () => {
     answerWith(() => Response.json({ theme: 'removed' }))
     expect(await live()).toBe(DEFAULT_SITE_THEME)
   })
+
+  test('deduplicates concurrent refreshes while a fetch is in flight', async () => {
+    let calls = 0
+    let resolveFetch!: (response: Response) => void
+    const live = createLiveSiteTheme(themes, () => {
+      calls++
+      return new Promise<Response>((resolve) => {
+        resolveFetch = resolve
+      })
+    })
+    setSystemTime(Date.now())
+
+    const first = live()
+    const second = live()
+    const third = live()
+    expect(calls).toBe(1)
+
+    resolveFetch(Response.json({ theme: 'redesign' }))
+    expect(await Promise.all([first, second, third])).toEqual([
+      'redesign',
+      'redesign',
+      'redesign',
+    ])
+  })
 })
