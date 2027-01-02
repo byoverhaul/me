@@ -1,10 +1,16 @@
 require('reflect-metadata')
 
 const assert = require('node:assert/strict')
+const { EventEmitter } = require('node:events')
 const { test } = require('node:test')
 const { OBJECT_STORAGE } = require('../dist/assets/object-storage')
 const { AssetsService } = require('../dist/assets/assets.service')
 const { AssetsRepository } = require('../dist/assets/assets.repository')
+const {
+  readRequestBytes,
+  RequestBodyAbortedError,
+  RequestBodyTimeoutError,
+} = require('../dist/assets/read-request-bytes')
 const { TtlCache } = require('../dist/assets/ttl-cache')
 const { origin, startCms } = require('./owner-session.cjs')
 
@@ -246,4 +252,43 @@ test('TtlCache delete during in-flight load does not resurrect stale entries', a
   })
   assert.equal(fresh, 'fresh-url')
   assert.equal(loads, 2)
+})
+
+test('readRequestBytes handles pre-allocation, premature close, pre-ended stream, and read timeout', async () => {
+  function fakeRequest(headers = {}) {
+    const req = new EventEmitter()
+    req.headers = headers
+    req.complete = false
+    req.readableEnded = false
+    req.destroyed = false
+    req.resume = () => {}
+    return req
+  }
+
+  // Pre-allocated single-buffer read
+  const pre = fakeRequest({ 'content-length': '6' })
+  const prePromise = readRequestBytes(pre, 16, 1000)
+  pre.emit('data', Buffer.from('ab'))
+  pre.emit('data', Buffer.from('cdef'))
+  pre.complete = true
+  pre.emit('end')
+  assert.equal(Buffer.from(await prePromise).toString('utf8'), 'abcdef')
+
+  // Already-ended request resolves without hanging
+  const ended = fakeRequest()
+  ended.readableEnded = true
+  assert.equal((await readRequestBytes(ended, 16, 1000)).byteLength, 0)
+
+  // Premature close without 'aborted' rejects with RequestBodyAbortedError
+  const closed = fakeRequest()
+  const closePromise = readRequestBytes(closed, 16, 1000)
+  closed.emit('close')
+  await assert.rejects(() => closePromise, RequestBodyAbortedError)
+
+  // Stalled body rejects with RequestBodyTimeoutError
+  const stalled = fakeRequest()
+  await assert.rejects(
+    () => readRequestBytes(stalled, 16, 40),
+    RequestBodyTimeoutError,
+  )
 })
