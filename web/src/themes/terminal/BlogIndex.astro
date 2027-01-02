@@ -4,13 +4,16 @@ import CommandHeading from '@/themes/terminal/components/CommandHeading.astro'
 import { name } from '@/lib/site'
 import { createSitePublishing } from '@/lib/site-publishing'
 import {
+  blogPageHref,
   formatListDate,
   formatReadingTime,
-  loadBlogIndex,
+  loadBlogIndexPage,
 } from '@/lib/blog'
 
 const publishing = createSitePublishing()
-const posts = await loadBlogIndex(Astro.response)
+const blogPath = publishing.publicPath('blog/')
+const blogPage = await loadBlogIndexPage(Astro.url, Astro.response)
+const posts = blogPage?.posts
 ---
 
 <BlogFrame
@@ -63,6 +66,39 @@ const posts = await loadBlogIndex(Astro.response)
           </li>
         ))}
       </ol>
+    )
+  }
+
+  {
+    blogPage && blogPage.totalPages > 1 && (
+      <nav
+        aria-label="Blog pagination"
+        class="mt-10 flex items-center justify-between gap-4 border-t border-hairline pt-6 text-sm text-ink-subtle"
+      >
+        {blogPage.hasPrev ? (
+          <a
+            href={blogPageHref(blogPath, blogPage.page - 1)}
+            class="inline-flex min-h-11 items-center border border-hairline-strong px-3 transition-colors hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            <span class="text-prompt">[</span>&nbsp;newer&nbsp;<span class="text-prompt">]</span>
+          </a>
+        ) : (
+          <span />
+        )}
+        <span class="text-xs tabular-nums">
+          Page {blogPage.page} of {blogPage.totalPages}
+        </span>
+        {blogPage.hasNext ? (
+          <a
+            href={blogPageHref(blogPath, blogPage.page + 1)}
+            class="inline-flex min-h-11 items-center border border-hairline-strong px-3 transition-colors hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            <span class="text-prompt">[</span>&nbsp;older&nbsp;<span class="text-prompt">]</span>
+          </a>
+        ) : (
+          <span />
+        )}
+      </nav>
     )
   }
 </BlogFrame>

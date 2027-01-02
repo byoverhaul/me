@@ -67,6 +67,10 @@ export const SOCIAL_CARD_MIME_TYPES: readonly string[] = [
   'image/jpeg',
 ]
 
+/** Pagination page sizes for public blog and admin post lists. */
+export const BLOG_INDEX_PAGE_SIZE = 20
+export const ADMIN_POSTS_PAGE_SIZE = 50
+
 /** GitHub contribution calendar bounds (52 full weeks plus partial week). */
 export const MIN_CALENDAR_DAYS = 365
 export const MAX_CALENDAR_DAYS = 373

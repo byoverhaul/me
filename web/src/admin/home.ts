@@ -1,4 +1,8 @@
-import { ADMIN_ROUTES, CMS_ENDPOINTS } from '../lib/constants'
+import {
+  ADMIN_POSTS_PAGE_SIZE,
+  ADMIN_ROUTES,
+  CMS_ENDPOINTS,
+} from '../lib/constants'
 import { adminFetch, byId, mountAdminShell } from './admin-shell'
 import { animateList, slideMarker } from './motion'
 import {
@@ -23,6 +27,8 @@ const posts = byId('posts')
 const rows = byId('post-rows')
 const rowTemplate = byId<HTMLTemplateElement>('post-row')
 const empty = byId('posts-empty')
+const moreWrap = byId('posts-more-wrap')
+const moreButton = byId<HTMLButtonElement>('posts-more')
 const filters = [
   ...document.querySelectorAll<HTMLButtonElement>('[data-filter]'),
 ]
@@ -33,10 +39,13 @@ const themePictures = [
   ...liveTheme.querySelectorAll<HTMLImageElement>('[data-live-theme]'),
 ]
 
-let list: PostList | undefined
-/** Kept between filters, so a post that stays in the list can move. */
-let rowsById = new Map<number, Element>()
+let loadedPosts: AdminPostSummary[] = []
+let counts: PostList['counts'] | undefined
+/** Kept across filters and pages so rows that stay visible can animate cleanly. */
+const rowsById = new Map<number, Element>()
 let filter: PostStatus | undefined = readFilter()
+let loadingMore = false
+let requestSerial = 0
 
 function readFilter() {
   const value = new URLSearchParams(location.search).get('status')
@@ -47,6 +56,27 @@ function editUrl(post: AdminPostSummary) {
   return ADMIN_ROUTES.postEditById(post.id)
 }
 
+function totalPosts(currentCounts: PostList['counts']) {
+  return Object.values(currentCounts).reduce((sum, count) => sum + count, 0)
+}
+
+function matchingTotal(currentCounts: PostList['counts']) {
+  return filter ? currentCounts[filter] : totalPosts(currentCounts)
+}
+
+function postsQuery(
+  status: PostStatus | undefined,
+  offset: number,
+  limit = ADMIN_POSTS_PAGE_SIZE,
+) {
+  const params = new URLSearchParams({
+    limit: String(limit),
+    offset: String(offset),
+  })
+  if (status) params.set('status', status)
+  return `${CMS_ENDPOINTS.adminPosts}?${params}`
+}
+
 function showResume(panel: HTMLElement) {
   for (const element of [resumeLoading, resumeContent, resumeError]) {
     element.hidden = element !== panel
@@ -54,24 +84,20 @@ function showResume(panel: HTMLElement) {
 }
 
 /** Offers the draft edited last, or a new post when nothing is in progress. */
-function renderResume(all: AdminPostSummary[]) {
-  const draft = all
-    .filter(({ status }) => status === 'draft')
-    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
-    .at(0)
-
-  if (draft) {
+function renderResume(latestDraft: AdminPostSummary | undefined, total: number) {
+  if (latestDraft) {
     heading.textContent = 'Pick up where you left off'
-    resumeTitle.textContent = draft.title
-    resumeExcerpt.textContent = draft.excerpt
+    resumeTitle.textContent = latestDraft.title
+    resumeExcerpt.textContent = latestDraft.excerpt
     resumeLink.textContent = 'Continue writing'
-    resumeLink.href = editUrl(draft)
-    const words = draft.wordCount === 1 ? '1 word' : `${draft.wordCount} words`
-    const { label } = postActivity(draft)
+    resumeLink.href = editUrl(latestDraft)
+    const words =
+      latestDraft.wordCount === 1 ? '1 word' : `${latestDraft.wordCount} words`
+    const { label } = postActivity(latestDraft)
     resumeDetail.textContent = `${words}, ${label[0].toLowerCase()}${label.slice(1)}`
   } else {
     heading.textContent = 'Your posts'
-    resumeTitle.textContent = all.length
+    resumeTitle.textContent = total
       ? 'No drafts in progress'
       : 'Write your first post'
     resumeExcerpt.textContent =
@@ -98,43 +124,97 @@ function postRow(post: AdminPostSummary) {
   return row
 }
 
-function renderPosts({ posts: all, counts }: PostList) {
+function renderPosts() {
+  if (!counts) return
+  const allCount = totalPosts(counts)
+  const visibleTotal = matchingTotal(counts)
   for (const button of filters) {
     const value = button.dataset.filter || undefined
     button.setAttribute('aria-pressed', String(value === filter))
     button.querySelector('span')!.textContent = String(
-      isPostStatus(value) ? counts[value] : all.length,
+      isPostStatus(value) ? counts[value] : allCount,
     )
   }
-  const visible = filter ? all.filter(({ status }) => status === filter) : all
   empty.textContent =
-    filter && visible.length === 0
+    filter && loadedPosts.length === 0
       ? `No ${STATUS_LABELS[filter].toLowerCase()} posts.`
       : ''
-  posts.hidden = all.length === 0
+  posts.hidden = allCount === 0
+  moreWrap.hidden = loadedPosts.length >= visibleTotal
   // Last, because it measures the rows where they end up.
   animateList(rows, () => {
-    rows.replaceChildren(...visible.map(({ id }) => rowsById.get(id)!))
-    rows.hidden = visible.length === 0
+    rows.replaceChildren(...loadedPosts.map(({ id }) => rowsById.get(id)!))
+    rows.hidden = loadedPosts.length === 0
   })
 }
 
-async function loadPosts() {
-  const restoreFocus = document.activeElement === retry
-  showResume(resumeLoading)
-  posts.hidden = true
+async function fetchPage(
+  status: PostStatus | undefined,
+  offset: number,
+  limit = ADMIN_POSTS_PAGE_SIZE,
+) {
+  const response = await adminFetch(postsQuery(status, offset, limit))
+  if (!response.ok) throw new Error('Post list failed')
+  return (await response.json()) as PostList
+}
+
+async function loadPosts(initial = true) {
+  const serial = ++requestSerial
+  const restoreFocus = initial && document.activeElement === retry
+  if (initial) {
+    showResume(resumeLoading)
+    posts.hidden = true
+  }
   try {
-    const response = await adminFetch(CMS_ENDPOINTS.adminPosts)
-    if (!response.ok) throw new Error('Post list failed')
-    list = (await response.json()) as PostList
-    rowsById = new Map(list.posts.map((post) => [post.id, postRow(post)]))
-    renderResume(list.posts)
-    showResume(resumeContent)
-    renderPosts(list)
+    const [page, draftPage] = await Promise.all([
+      fetchPage(filter, 0),
+      initial ? fetchPage('draft', 0, 1) : Promise.resolve(undefined),
+    ])
+    if (serial !== requestSerial) return
+    counts = page.counts
+    loadedPosts = page.posts
+    for (const post of page.posts) {
+      rowsById.set(post.id, postRow(post))
+    }
+    if (initial) {
+      const latestDraft = draftPage?.posts[0]
+      renderResume(latestDraft, totalPosts(page.counts))
+      showResume(resumeContent)
+    }
+    renderPosts()
     if (restoreFocus) resumeLink.focus()
   } catch {
-    showResume(resumeError)
-    if (restoreFocus) retry.focus()
+    if (serial !== requestSerial) return
+    if (initial) {
+      showResume(resumeError)
+      if (restoreFocus) retry.focus()
+    }
+  }
+}
+
+async function loadMorePosts() {
+  if (loadingMore || !counts) return
+  const serial = requestSerial
+  loadingMore = true
+  moreButton.disabled = true
+  moreButton.textContent = 'Loading…'
+  try {
+    const page = await fetchPage(filter, loadedPosts.length)
+    if (serial !== requestSerial) return
+    counts = page.counts
+    for (const post of page.posts) {
+      if (!rowsById.has(post.id)) {
+        rowsById.set(post.id, postRow(post))
+      }
+      loadedPosts.push(post)
+    }
+    renderPosts()
+  } catch {
+    // Keep existing rows visible so the owner can retry.
+  } finally {
+    loadingMore = false
+    moreButton.disabled = false
+    moreButton.textContent = 'Show more posts'
   }
 }
 
@@ -170,14 +250,15 @@ for (const button of filters) {
     if (filter) url.searchParams.set('status', filter)
     else url.searchParams.delete('status')
     history.replaceState(null, '', url)
-    if (list) renderPosts(list)
     if (previous) slideMarker(previous, button)
+    void loadPosts(false)
   })
 }
-retry.addEventListener('click', loadPosts)
+retry.addEventListener('click', () => void loadPosts(true))
+moreButton.addEventListener('click', () => void loadMorePosts())
 
 mountAdminShell({
   onReady: async () => {
-    await Promise.all([loadPosts(), loadLiveTheme()])
+    await Promise.all([loadPosts(true), loadLiveTheme()])
   },
 })

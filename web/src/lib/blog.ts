@@ -1,5 +1,6 @@
 import {
   BLOG_CACHE_CONTROL,
+  BLOG_INDEX_PAGE_SIZE,
   BLOG_REQUEST_TIMEOUT_MS,
   BLOG_RETRY_AFTER_SECONDS,
   CMS_ENDPOINTS,
@@ -41,6 +42,20 @@ export interface BlogPostSummary {
 export interface BlogPost extends BlogPostSummary {
   /** Server-rendered from validated editor JSON by the CMS. */
   html: string
+}
+
+export interface BlogListOptions {
+  limit?: number
+  offset?: number
+}
+
+export interface BlogPostPage {
+  posts: BlogPostSummary[]
+  total: number
+  page: number
+  totalPages: number
+  hasPrev: boolean
+  hasNext: boolean
 }
 
 /** The CMS could not be reached or answered with an error. */
@@ -140,8 +155,21 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
-export async function listPosts(fetchImpl: Fetch = fetch) {
-  const response = await request(CMS_ENDPOINTS.publicPosts, fetchImpl)
+function postsListPath(options?: BlogListOptions) {
+  if (!options || (options.limit === undefined && options.offset === undefined)) {
+    return CMS_ENDPOINTS.publicPosts
+  }
+  const params = new URLSearchParams()
+  if (options.limit !== undefined) params.set('limit', String(options.limit))
+  if (options.offset !== undefined) params.set('offset', String(options.offset))
+  return `${CMS_ENDPOINTS.publicPosts}?${params}`
+}
+
+async function fetchPostsEnvelope(
+  options: BlogListOptions | undefined,
+  fetchImpl: Fetch,
+): Promise<{ posts: BlogPostSummary[]; total: number }> {
+  const response = await request(postsListPath(options), fetchImpl)
   if (!response.ok) throw new BlogUnavailable(`CMS answered ${response.status}.`)
   const body = await readJson(response)
   if (
@@ -151,7 +179,53 @@ export async function listPosts(fetchImpl: Fetch = fetch) {
   ) {
     throw new BlogUnavailable('The CMS returned a malformed post list.')
   }
-  return body.posts
+  const total =
+    typeof body.total === 'number' &&
+    Number.isSafeInteger(body.total) &&
+    body.total >= body.posts.length
+      ? body.total
+      : body.posts.length
+  return { posts: body.posts, total }
+}
+
+export async function listPosts(
+  fetchImpl: Fetch = fetch,
+  options?: BlogListOptions,
+) {
+  const { posts } = await fetchPostsEnvelope(options, fetchImpl)
+  return posts
+}
+
+export function parsePageNumber(value: string | null | undefined): number {
+  if (!value || !/^[1-9]\d*$/.test(value)) return 1
+  const parsed = Number(value)
+  return Number.isSafeInteger(parsed) ? parsed : 1
+}
+
+export function blogPageHref(basePath: string, page: number) {
+  return page <= 1 ? basePath : `${basePath}?page=${page}`
+}
+
+export async function listPostsPage(
+  options: { page?: number; pageSize?: number } = {},
+  fetchImpl: Fetch = fetch,
+): Promise<BlogPostPage> {
+  const page = Math.max(1, Math.trunc(options.page ?? 1))
+  const pageSize = Math.max(1, Math.trunc(options.pageSize ?? BLOG_INDEX_PAGE_SIZE))
+  const offset = (page - 1) * pageSize
+  const { posts, total } = await fetchPostsEnvelope(
+    { limit: pageSize, offset },
+    fetchImpl,
+  )
+  const totalPages = Math.max(1, Math.ceil(total / pageSize))
+  return {
+    posts,
+    total,
+    page,
+    totalPages,
+    hasPrev: page > 1,
+    hasNext: page < totalPages,
+  }
 }
 
 /** The published post with this slug, or undefined when there is none. */
@@ -176,6 +250,27 @@ export async function loadBlogIndex(
     const posts = await listPosts(fetchImpl)
     response.headers.set('Cache-Control', BLOG_CACHE_CONTROL)
     return posts
+  } catch (error) {
+    if (!(error instanceof BlogUnavailable)) throw error
+    response.status = HTTP_STATUS.serviceUnavailable
+    response.headers.set('Cache-Control', NO_STORE_CACHE_CONTROL)
+    response.headers.set('Retry-After', BLOG_RETRY_AFTER_SECONDS)
+    return undefined
+  }
+}
+
+/** Loads one paginated page of the public blog index and sets standard headers. */
+export async function loadBlogIndexPage(
+  url: URL,
+  response: BlogResponseTarget,
+  fetchImpl: Fetch = fetch,
+  pageSize = BLOG_INDEX_PAGE_SIZE,
+): Promise<BlogPostPage | undefined> {
+  try {
+    const page = parsePageNumber(url.searchParams.get('page'))
+    const result = await listPostsPage({ page, pageSize }, fetchImpl)
+    response.headers.set('Cache-Control', BLOG_CACHE_CONTROL)
+    return result
   } catch (error) {
     if (!(error instanceof BlogUnavailable)) throw error
     response.status = HTTP_STATUS.serviceUnavailable

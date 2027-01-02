@@ -1,14 +1,18 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import {
   BlogUnavailable,
+  blogPageHref,
   buildBlogPostingJsonLd,
   formatListDate,
   formatLongDate,
   getPost,
   isPostSlug,
   listPosts,
+  listPostsPage,
   loadBlogIndex,
+  loadBlogIndexPage,
   loadBlogPost,
+  parsePageNumber,
   postSocialImage,
 } from './blog'
 
@@ -109,6 +113,45 @@ describe('blog client', () => {
     })
     expect(jsonLd['@type']).toBe('BlogPosting')
     expect(jsonLd.url).toBe('https://byoverhaul.com/blog/hello/')
+  })
+
+  test('paginates public posts and formats page links', async () => {
+    process.env.CMS_API_TARGET = 'http://api:3000'
+    const seen: string[] = []
+    expect(parsePageNumber(null)).toBe(1)
+    expect(parsePageNumber('0')).toBe(1)
+    expect(parsePageNumber('-2')).toBe(1)
+    expect(parsePageNumber('abc')).toBe(1)
+    expect(parsePageNumber('3')).toBe(3)
+    expect(blogPageHref('/blog/', 1)).toBe('/blog/')
+    expect(blogPageHref('/blog/', 2)).toBe('/blog/?page=2')
+
+    const page = await listPostsPage(
+      { page: 2, pageSize: 10 },
+      fakeFetch(200, { posts: [post], total: 25 }, seen),
+    )
+    expect(seen).toEqual(['http://api:3000/api/posts?limit=10&offset=10'])
+    expect(page).toEqual({
+      posts: [post],
+      total: 25,
+      page: 2,
+      totalPages: 3,
+      hasPrev: true,
+      hasNext: true,
+    })
+
+    const response = { status: 200, headers: new Headers() }
+    const loaded = await loadBlogIndexPage(
+      new URL('https://byoverhaul.com/blog/?page=2'),
+      response,
+      fakeFetch(200, { posts: [post], total: 21 }),
+      20,
+    )
+    expect(loaded?.page).toBe(2)
+    expect(loaded?.totalPages).toBe(2)
+    expect(loaded?.hasPrev).toBe(true)
+    expect(loaded?.hasNext).toBe(false)
+    expect(response.headers.get('Cache-Control')).toBe('public, max-age=60')
   })
 
   test('validates slugs', () => {
