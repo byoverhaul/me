@@ -1,3 +1,5 @@
+import { MODE_IMAGE_READY_TIMEOUT_MS, STORAGE_KEYS } from '@/lib/constants'
+
 const SKY = { day: '#cef5db', night: '#002837' }
 /** Everything drawn once per mode; the names match data/art.ts. */
 const ART = [
@@ -14,8 +16,6 @@ const ART = [
   'case',
   'keyboard',
 ]
-/** Longest wait for the other scene before switching anyway. */
-const PATIENCE = 1_200
 
 /** Fetches the other mode's art first, so night never falls on an empty field. */
 function ready(mode: keyof typeof SKY) {
@@ -31,7 +31,7 @@ function ready(mode: keyof typeof SKY) {
   })
   return Promise.race([
     Promise.all(loaded),
-    new Promise((resolve) => setTimeout(resolve, PATIENCE)),
+    new Promise((resolve) => setTimeout(resolve, MODE_IMAGE_READY_TIMEOUT_MS)),
   ])
 }
 
@@ -66,7 +66,7 @@ export function mountModeSwitch(button: HTMLButtonElement) {
     if (reducedMotion.matches || !document.startViewTransition) apply()
     else document.startViewTransition(apply)
     try {
-      localStorage.setItem('theme', night ? 'dark' : 'light')
+      localStorage.setItem(STORAGE_KEYS.theme, night ? 'dark' : 'light')
     } catch {
       // Storage can be blocked; the choice then lasts for this page.
     }

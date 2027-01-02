@@ -1,6 +1,11 @@
 /** Pixels per second the scooter tops out at, and how briskly it gets there. */
 const TOP_SPEED = 1_500
 const RESPONSE = 5.5
+const MAX_FRAME_STEP_SECONDS = 0.05
+const OWN_SCROLL_HOLD_MS = 900
+const POINTER_DWELL_MS = 90
+const SCROLL_SETTLE_MS = 80
+const SCROLL_EDGE_THRESHOLD_PX = 8
 
 /**
  * The rider drives to the shop you point at, focus, scroll to, or choose with
@@ -44,7 +49,7 @@ export function mountStreet(street: HTMLElement) {
 
   const drive = (now: number) => {
     // A long pause, such as a hidden tab, must not become one big jump.
-    const step = Math.min((now - last) / 1_000, 0.05)
+    const step = Math.min((now - last) / 1_000, MAX_FRAME_STEP_SECONDS)
     last = now
     const gap = target - x
     const wanted = Math.max(-TOP_SPEED, Math.min(TOP_SPEED, gap * RESPONSE))
@@ -93,7 +98,7 @@ export function mountStreet(street: HTMLElement) {
   // Scrolls that follow the rider must not send it anywhere else.
   let ownScrollEnds = 0
   const holdScroll = () => {
-    ownScrollEnds = performance.now() + 900
+    ownScrollEnds = performance.now() + OWN_SCROLL_HOLD_MS
   }
 
   const reveal = (index: number) => {
@@ -113,7 +118,7 @@ export function mountStreet(street: HTMLElement) {
     link.addEventListener('pointerenter', ({ pointerType }) => {
       if (pointerType !== 'mouse') return
       clearTimeout(dwell)
-      dwell = window.setTimeout(() => rideTo(index), 90)
+      dwell = window.setTimeout(() => rideTo(index), POINTER_DWELL_MS)
     })
     link.addEventListener('pointerleave', () => clearTimeout(dwell))
     link.addEventListener('focus', () => {
@@ -141,9 +146,10 @@ export function mountStreet(street: HTMLElement) {
       clearTimeout(settled)
       settled = window.setTimeout(() => {
         const view = scroller.getBoundingClientRect()
-        const atStart = scroller.scrollLeft < 8
+        const atStart = scroller.scrollLeft < SCROLL_EDGE_THRESHOLD_PX
         const atEnd =
-          scroller.scrollLeft > scroller.scrollWidth - scroller.clientWidth - 8
+          scroller.scrollLeft >
+          scroller.scrollWidth - scroller.clientWidth - SCROLL_EDGE_THRESHOLD_PX
         const middle = view.left + view.width / 2
         const gaps = shops.map((shop) => {
           const box = shop.querySelector('a')!.getBoundingClientRect()
@@ -156,7 +162,7 @@ export function mountStreet(street: HTMLElement) {
               ? shops.length - 1
               : gaps.indexOf(Math.min(...gaps)),
         )
-      }, 80)
+      }, SCROLL_SETTLE_MS)
     },
     { passive: true },
   )

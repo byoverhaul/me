@@ -4,6 +4,12 @@ import { BLINK, IDLE, TICK, TURN, WALK, WAVE } from './sprite'
 /** Art pixels per tick. */
 const SPEED = 3
 const EDGE = 22
+const DEFAULT_BUBBLE_DURATION_MS = 4_000
+const INITIAL_BUBBLE_DURATION_MS = 8_000
+const WAVE_INTERVAL_MS = 160
+const BLINK_DURATION_MS = 140
+const BLINK_MIN_DELAY_MS = 2_500
+const BLINK_DELAY_JITTER_MS = 3_000
 
 /** What the character says, one line per click. Keep every line true. */
 const LINES = [
@@ -80,7 +86,7 @@ export function mountWalker(stage: HTMLElement) {
     place()
   }
 
-  const say = (text: string, time = 4_000) => {
+  const say = (text: string, time = DEFAULT_BUBBLE_DURATION_MS) => {
     clearTimeout(quiet)
     bubble.textContent = text
     bubble.hidden = false
@@ -158,7 +164,7 @@ export function mountWalker(stage: HTMLElement) {
       }
       clearInterval(wave)
       show(IDLE)
-    }, 160)
+    }, WAVE_INTERVAL_MS)
   })
 
   const keys: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 }
@@ -196,11 +202,11 @@ export function mountWalker(stage: HTMLElement) {
           show(BLINK)
           setTimeout(() => {
             if (actor.style.getPropertyValue('--frame') === '1') show(IDLE)
-          }, 140)
+          }, BLINK_DURATION_MS)
         }
         scheduleBlink()
       },
-      2_500 + Math.random() * 3_000,
+      BLINK_MIN_DELAY_MS + Math.random() * BLINK_DELAY_JITTER_MS,
     )
   }
   placeAtStart()
@@ -212,5 +218,5 @@ export function mountWalker(stage: HTMLElement) {
     else scheduleBlink()
   })
 
-  say('Pick a spot on the path and I’ll walk there.', 8_000)
+  say('Pick a spot on the path and I’ll walk there.', INITIAL_BUBBLE_DURATION_MS)
 }

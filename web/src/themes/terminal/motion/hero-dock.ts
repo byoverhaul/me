@@ -2,6 +2,11 @@ import { mapRect, play, wait, type WindowActionHandler } from './hero-window'
 
 const DOCK_EASE = 'cubic-bezier(0.7, 0, 0.84, 0)'
 const UNDOCK_EASE = 'cubic-bezier(0.16, 1, 0.3, 1)'
+const SCROLL_END_FALLBACK_MS = 900
+const DOCK_DURATION_MS = 460
+const STOPPED_FADE_MS = 200
+const DOCK_HIGHLIGHT_MS = 700
+const UNDOCK_DURATION_MS = 520
 
 function isShown(element: Element | null): element is HTMLElement {
   return !!element && element.getClientRects().length > 0
@@ -20,7 +25,7 @@ async function scrollIntoView(element: HTMLElement, reduced: boolean) {
     new Promise((resolve) =>
       window.addEventListener('scrollend', resolve, { once: true }),
     ),
-    wait(900),
+    wait(SCROLL_END_FALLBACK_MS),
   ])
 }
 
@@ -63,12 +68,14 @@ export const minimizeTerminal: WindowActionHandler = async (win) => {
         { transform: 'none', opacity: 1 },
         { transform: mapRect(origin, target), opacity: 0 },
       ],
-      { duration: 460, easing: DOCK_EASE, fill: 'forwards' },
+      { duration: DOCK_DURATION_MS, easing: DOCK_EASE, fill: 'forwards' },
     )
     terminal.style.visibility = 'hidden'
     off.cancel()
     stopped.style.opacity = ''
-    stopped.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 })
+    stopped.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: STOPPED_FADE_MS,
+    })
     if (dock) {
       const tokens = getComputedStyle(document.documentElement)
       dock.animate(
@@ -79,7 +86,7 @@ export const minimizeTerminal: WindowActionHandler = async (win) => {
           },
           {},
         ],
-        { duration: 700, easing: 'ease-out' },
+        { duration: DOCK_HIGHLIGHT_MS, easing: 'ease-out' },
       )
     }
   } else {
@@ -106,7 +113,7 @@ export const minimizeTerminal: WindowActionHandler = async (win) => {
         { transform: mapRect(terminal.getBoundingClientRect(), source), opacity: 0 },
         { transform: 'none', opacity: 1 },
       ],
-      { duration: 520, easing: UNDOCK_EASE },
+      { duration: UNDOCK_DURATION_MS, easing: UNDOCK_EASE },
     )
   }
   dockTab?.setAttribute('hidden', '')

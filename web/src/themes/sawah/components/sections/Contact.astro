@@ -170,6 +170,8 @@ const address = socialLinks.email.replace('mailto:', '')
 </style>
 
 <script>
+  import { COPY_FEEDBACK_DURATION_MS } from '@/lib/constants'
+
   const button = document.querySelector<HTMLButtonElement>('[data-copy]')
   const label = button?.querySelector<HTMLElement>('[data-copy-label]')
   const status = document.querySelector<HTMLElement>('[data-copy-status]')
@@ -196,7 +198,7 @@ const address = socialLinks.email.replace('mailto:', '')
         label.textContent = idle
         status.textContent = ''
         delete button.dataset.copied
-      }, 4_000)
+      }, COPY_FEEDBACK_DURATION_MS)
     })
   }
 </script>

@@ -10,6 +10,8 @@
 </button>
 
 <script>
+  import { STORAGE_KEYS } from '@/lib/constants'
+
   const syncThemeToggles = () => {
     const dark = document.documentElement.classList.contains('dark')
 
@@ -28,7 +30,11 @@
     toggle.addEventListener('click', () => {
       const dark = !document.documentElement.classList.contains('dark')
       document.documentElement.classList.toggle('dark', dark)
-      localStorage.setItem('theme', dark ? 'dark' : 'light')
+      try {
+        localStorage.setItem(STORAGE_KEYS.theme, dark ? 'dark' : 'light')
+      } catch {
+        // Storage can be blocked; the choice then lasts for this page.
+      }
       syncThemeToggles()
     })
   })

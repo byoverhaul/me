@@ -1,5 +1,8 @@
 import { observePageMotion } from './page-motion'
 
+const TRANSITION_DURATION_MS = 300
+const ROTATION_INTERVAL_MS = 3_500
+
 export function mountTaglineRotator(rotator: HTMLElement) {
   const tagline = rotator.querySelector<HTMLElement>('[data-tagline]')
   const taglines: string[] = JSON.parse(rotator.dataset.taglines ?? '[]')
@@ -32,12 +35,12 @@ export function mountTaglineRotator(rotator: HTMLElement) {
         frameId = undefined
       })
       transitionId = undefined
-    }, 300)
+    }, TRANSITION_DURATION_MS)
   }
 
   observePageMotion(({ visible, reducedMotion }) => {
     if (visible && !reducedMotion) {
-      intervalId ??= window.setInterval(rotate, 3500)
+      intervalId ??= window.setInterval(rotate, ROTATION_INTERVAL_MS)
     } else {
       stop()
     }

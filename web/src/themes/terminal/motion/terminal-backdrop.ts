@@ -2,6 +2,18 @@ import { observePageMotion } from './page-motion'
 
 export type TerminalLine = { kind: 'cmd' | 'out' | 'ok'; text: string }
 
+const INITIAL_TYPE_DELAY_MS = 60
+const KEYSTROKE_MIN_MS = 38
+const KEYSTROKE_JITTER_MS = 70
+const COMMAND_COMPLETE_MIN_MS = 380
+const COMMAND_COMPLETE_JITTER_MS = 320
+const CLEAR_PAUSE_MS = 1_100
+const BEFORE_COMMAND_MIN_MS = 700
+const BEFORE_COMMAND_JITTER_MS = 900
+const OUTPUT_LINE_MIN_MS = 120
+const OUTPUT_LINE_JITTER_MS = 180
+const PLAYBACK_START_DELAY_MS = 400
+
 function createPlayback(
   root: HTMLElement,
   log: HTMLElement,
@@ -46,10 +58,16 @@ function createPlayback(
     const tick = () => {
       i += 1
       node.data = text.slice(0, i)
-      if (i < text.length) schedule(tick, 38 + Math.random() * 70)
-      else schedule(done, 380 + Math.random() * 320)
+      if (i < text.length) {
+        schedule(tick, KEYSTROKE_MIN_MS + Math.random() * KEYSTROKE_JITTER_MS)
+      } else {
+        schedule(
+          done,
+          COMMAND_COMPLETE_MIN_MS + Math.random() * COMMAND_COMPLETE_JITTER_MS,
+        )
+      }
     }
-    schedule(tick, 60)
+    schedule(tick, INITIAL_TYPE_DELAY_MS)
   }
 
   const next = () => {
@@ -61,7 +79,7 @@ function createPlayback(
       typeCommand(newLine(line), line.text, () => {
         if (!wipe) return next()
         log.replaceChildren(caret)
-        schedule(next, 1100)
+        schedule(next, CLEAR_PAUSE_MS)
       })
       return
     }
@@ -73,14 +91,16 @@ function createPlayback(
     const nextIsCmd = script[step % script.length].kind === 'cmd'
     schedule(
       next,
-      nextIsCmd ? 700 + Math.random() * 900 : 120 + Math.random() * 180,
+      nextIsCmd
+        ? BEFORE_COMMAND_MIN_MS + Math.random() * BEFORE_COMMAND_JITTER_MS
+        : OUTPUT_LINE_MIN_MS + Math.random() * OUTPUT_LINE_JITTER_MS,
     )
   }
 
   const start = () => {
     if (running) return
     running = true
-    schedule(next, 400)
+    schedule(next, PLAYBACK_START_DELAY_MS)
   }
 
   const stop = () => {

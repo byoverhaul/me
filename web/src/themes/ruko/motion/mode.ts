@@ -1,6 +1,6 @@
+import { MODE_IMAGE_READY_TIMEOUT_MS, STORAGE_KEYS } from '@/lib/constants'
+
 const SKY = { day: '#2aa9c8', night: '#0f0d43' }
-/** Longest wait for the other set of pictures before switching anyway. */
-const PATIENCE = 1_200
 
 /** Pictures of the mode being switched to that are in view now. */
 function incoming(night: boolean) {
@@ -28,7 +28,7 @@ function ready(night: boolean) {
   })
   return Promise.race([
     Promise.all(loaded),
-    new Promise((resolve) => setTimeout(resolve, PATIENCE)),
+    new Promise((resolve) => setTimeout(resolve, MODE_IMAGE_READY_TIMEOUT_MS)),
   ])
 }
 
@@ -57,7 +57,7 @@ export function mountModeSwitch(button: HTMLButtonElement) {
     if (reducedMotion.matches || !document.startViewTransition) apply()
     else document.startViewTransition(apply)
     try {
-      localStorage.setItem('theme', night ? 'dark' : 'light')
+      localStorage.setItem(STORAGE_KEYS.theme, night ? 'dark' : 'light')
     } catch {
       // Storage can be blocked; the choice then lasts for this page.
     }

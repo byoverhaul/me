@@ -292,6 +292,8 @@ const links = [
 </style>
 
 <script>
+  import { STORAGE_KEYS } from '@/lib/constants'
+
   const root = document.documentElement
   const header = document.querySelector<HTMLElement>('[data-header]')
   const menu = header?.querySelector<HTMLButtonElement>('[data-menu-toggle]')
@@ -326,7 +328,7 @@ const links = [
     const switchMode = () => {
       const light = root.classList.toggle('light')
       try {
-        localStorage.setItem('theme', light ? 'light' : 'dark')
+        localStorage.setItem(STORAGE_KEYS.theme, light ? 'light' : 'dark')
       } catch {
         // Storage can be blocked; the choice then lasts for this page.
       }

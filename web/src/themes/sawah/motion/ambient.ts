@@ -1,3 +1,5 @@
+import { STORAGE_KEYS } from '@/lib/constants'
+
 /**
  * Ambient motion is what loops on its own: birds, breeze, fireflies, the wave.
  * It lives inside [data-ambient] elements and only runs while one is in the
@@ -40,8 +42,8 @@ export function mountMotionSwitch(button: HTMLButtonElement) {
     const still = document.documentElement.classList.toggle('still')
     sync()
     try {
-      if (still) localStorage.setItem('motion', 'still')
-      else localStorage.removeItem('motion')
+      if (still) localStorage.setItem(STORAGE_KEYS.motion, 'still')
+      else localStorage.removeItem(STORAGE_KEYS.motion)
     } catch {
       // Storage can be blocked; the choice then lasts for this page.
     }

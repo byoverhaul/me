@@ -17,10 +17,17 @@ export function mountDataStreams(canvas: HTMLCanvasElement) {
 
   const COLUMN = 56 // rem, matches the content column cap
   const FRAME_MS = 1000 / 30
+  const MAX_FRAME_DELTA_MS = 100
   const FADE_S = 0.9
   const SCAN_DRAW = 0.45
   const SCAN_HOLD = 0.7
   const SCAN_FADE = 0.9
+  const STREAM_SPAWN_MIN_MS = 120
+  const STREAM_SPAWN_MAX_MS = 500
+  const SCAN_SPAWN_MIN_MS = 900
+  const SCAN_SPAWN_MAX_MS = 2_600
+  const INITIAL_SCAN_DELAY_MS = 1_200
+  const RESIZE_DEBOUNCE_MS = 150
 
   const wide = window.matchMedia('(min-width: 80rem)')
   const root = document.documentElement
@@ -194,17 +201,17 @@ export function mountDataStreams(canvas: HTMLCanvasElement) {
   const tick = (now: number) => {
     frame = window.requestAnimationFrame(tick)
     if (now - last < FRAME_MS) return
-    const dt = last ? Math.min(100, now - last) / 1000 : 0
+    const dt = last ? Math.min(MAX_FRAME_DELTA_MS, now - last) / 1000 : 0
     last = now
 
     if (now >= nextStream && streams.length < maxStreams()) {
       const stream = makeStream(false)
       if (stream) streams.push(stream)
-      nextStream = now + rand(120, 500)
+      nextStream = now + rand(STREAM_SPAWN_MIN_MS, STREAM_SPAWN_MAX_MS)
     }
     if (now >= nextScan && scans.length < 4) {
       spawnScan()
-      nextScan = now + rand(900, 2600)
+      nextScan = now + rand(SCAN_SPAWN_MIN_MS, SCAN_SPAWN_MAX_MS)
     }
 
     for (const stream of streams) {
@@ -232,7 +239,7 @@ export function mountDataStreams(canvas: HTMLCanvasElement) {
 
   const start = () => {
     if (frame !== undefined) return
-    nextScan = performance.now() + 1200
+    nextScan = performance.now() + INITIAL_SCAN_DELAY_MS
     frame = window.requestAnimationFrame(tick)
   }
 
@@ -281,7 +288,7 @@ export function mountDataStreams(canvas: HTMLCanvasElement) {
       return
     }
     window.clearTimeout(resizeTimer)
-    resizeTimer = window.setTimeout(layout, 150)
+    resizeTimer = window.setTimeout(layout, RESIZE_DEBOUNCE_MS)
   })
 
   new MutationObserver(() => {

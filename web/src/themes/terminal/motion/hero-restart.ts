@@ -1,6 +1,15 @@
 import { play, wait, type WindowActionHandler } from './hero-window'
 
 const TYPE_DELAY_MS = 70
+const PRE_EXIT_WAIT_MS = 220
+const CRT_OFF_DURATION_MS = 460
+const CRT_ON_DURATION_MS = 520
+const RESTART_SCHEDULE_OFFSET_MS = 260
+const RESTART_START_OFFSET_MS = 560
+const BOOT_WAIT_MS = 440
+const BOOT_WAIT_REDUCED_MS = 700
+const READY_WAIT_MS = 380
+const READY_WAIT_REDUCED_MS = 500
 const CRT_EASE_IN = 'cubic-bezier(0.7, 0, 0.84, 0)'
 const CRT_EASE_OUT = 'cubic-bezier(0.16, 1, 0.3, 1)'
 
@@ -75,9 +84,9 @@ export const restartTerminal: WindowActionHandler = async (win) => {
   const exitLine = await typeExit(transcript, reduced)
   let off: Animation | undefined
   if (!reduced) {
-    await wait(220)
+    await wait(PRE_EXIT_WAIT_MS)
     off = await play(terminal, crtOff, {
-      duration: 460,
+      duration: CRT_OFF_DURATION_MS,
       easing: CRT_EASE_IN,
       fill: 'forwards',
     })
@@ -91,10 +100,10 @@ export const restartTerminal: WindowActionHandler = async (win) => {
   const steps: [number, string, string?][] = [
     [0, 'portfolio.service: Main process exited, code=exited, status=0/SUCCESS'],
     [
-      260,
+      RESTART_SCHEDULE_OFFSET_MS,
       `portfolio.service: Scheduled restart job, restart counter is at ${restartCount}.`,
     ],
-    [560, 'Starting portfolio.service - ~/portfolio…'],
+    [RESTART_START_OFFSET_MS, 'Starting portfolio.service - ~/portfolio…'],
   ]
 
   log.replaceChildren()
@@ -103,7 +112,7 @@ export const restartTerminal: WindowActionHandler = async (win) => {
     if (!reduced) await wait(Math.max(0, at - (performance.now() - started)))
     logLine(log, at, text, tone)
   }
-  await wait(reduced ? 700 : 440)
+  await wait(reduced ? BOOT_WAIT_REDUCED_MS : BOOT_WAIT_MS)
 
   const elapsed = performance.now() - started
   logLine(
@@ -112,13 +121,16 @@ export const restartTerminal: WindowActionHandler = async (win) => {
     `✓ Started portfolio.service in ${(elapsed / 1000).toFixed(1)}s`,
     'text-primary',
   )
-  await wait(reduced ? 500 : 380)
+  await wait(reduced ? READY_WAIT_REDUCED_MS : READY_WAIT_MS)
 
   log.hidden = true
   log.replaceChildren()
   terminal.style.visibility = ''
   if (!reduced) {
-    await play(terminal, crtOn, { duration: 520, easing: CRT_EASE_OUT })
+    await play(terminal, crtOn, {
+      duration: CRT_ON_DURATION_MS,
+      easing: CRT_EASE_OUT,
+    })
   }
   win.announce('Terminal restarted.')
 }

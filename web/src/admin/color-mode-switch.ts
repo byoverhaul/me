@@ -1,7 +1,8 @@
+import { STORAGE_KEYS } from '../lib/constants'
 import { slideMarker } from './motion'
 
 /** Must match color-mode.js, which applies the saved mode on page load. */
-const storageKey = 'admin-color-mode'
+const storageKey = STORAGE_KEYS.adminColorMode
 
 function apply(mode: string | undefined) {
   if (mode === 'light' || mode === 'dark') {

@@ -67,6 +67,8 @@ export const GITHUB_ACTIVITY_TIMEOUT_MS = 10_000
 export const ADMIN_SESSION_TIMEOUT_MS = 8_000
 export const ADMIN_FETCH_TIMEOUT_MS = 10_000
 export const UPLOAD_TIMEOUT_MS = 30_000
+export const MODE_IMAGE_READY_TIMEOUT_MS = 1_200
+export const COPY_FEEDBACK_DURATION_MS = 4_000
 
 /** Blog post schema limits and reading-time rate (mirrors CMS validation). */
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
