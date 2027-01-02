@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common'
+import { MAX_OAUTH_CODE_LENGTH } from '../common/constants'
 import { CmsConfig } from './cms-config'
 import { GithubOAuth, type GithubAccount } from './github-oauth'
 import { FLOW_LIFETIME, SESSION_LIFETIME, Sessions } from './sessions'
@@ -43,7 +44,12 @@ export class OwnerAuth {
     previousSessionId,
   }: SignInCallback) {
     const verifier = this.sessions.finishSignIn(flowId, state)
-    if (!verifier || typeof code !== 'string' || !code || code.length > 1024) {
+    if (
+      !verifier ||
+      typeof code !== 'string' ||
+      !code ||
+      code.length > MAX_OAUTH_CODE_LENGTH
+    ) {
       return { status: 'incomplete' } as const
     }
 

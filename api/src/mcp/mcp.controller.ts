@@ -1,6 +1,7 @@
 import {
   All,
   Controller,
+  HttpStatus,
   Logger,
   Req,
   Res,
@@ -15,19 +16,30 @@ import {
 import type { Request, Response } from 'express'
 import { MAX_JSON_BODY_BYTES } from '../admin/cms-config'
 import { PublicRoute } from '../admin/owner.guard'
+import {
+  CACHE_CONTROL_EVENT_STREAM,
+  CACHE_CONTROL_NO_STORE,
+  CONTENT_TYPE_EVENT_STREAM,
+  CONTENT_TYPE_JSON,
+  HEADER_CACHE_CONTROL,
+  HEADER_CONTENT_TYPE,
+  JSON_RPC_INVALID_REQUEST,
+  JSON_RPC_PARSE_ERROR,
+  MCP_ROUTE,
+} from '../common/constants'
 import { BlogTools } from './blog-tools'
 import { McpTokenGuard } from './mcp-token.guard'
 
 function isJsonContentType(value: string | null) {
   return (
-    (value?.split(';', 1)[0].trim().toLowerCase() ?? '') === 'application/json'
+    (value?.split(';', 1)[0].trim().toLowerCase() ?? '') === CONTENT_TYPE_JSON
   )
 }
 
 function jsonRpcError(status: number, code: number, message: string) {
   return globalThis.Response.json(
     { jsonrpc: '2.0', error: { code, message }, id: null },
-    { status, headers: { 'cache-control': 'no-store' } },
+    { status, headers: { [HEADER_CACHE_CONTROL]: CACHE_CONTROL_NO_STORE } },
   )
 }
 
@@ -41,25 +53,29 @@ function wrapMcpHandler(handler: McpHttpHandler) {
       if (
         request.method.toUpperCase() === 'POST' &&
         parsedBody === undefined &&
-        isJsonContentType(request.headers.get('content-type'))
+        isJsonContentType(request.headers.get(HEADER_CONTENT_TYPE))
       ) {
         const raw = await request.text()
         if (raw.trim().length === 0) {
           return jsonRpcError(
-            400,
-            -32600,
+            HttpStatus.BAD_REQUEST,
+            JSON_RPC_INVALID_REQUEST,
             'Bad Request: the request body is not a valid JSON-RPC message',
           )
         }
         try {
           parsedBody = JSON.parse(raw)
         } catch {
-          return jsonRpcError(400, -32700, 'Parse error: Invalid JSON')
+          return jsonRpcError(
+            HttpStatus.BAD_REQUEST,
+            JSON_RPC_PARSE_ERROR,
+            'Parse error: Invalid JSON',
+          )
         }
         if (Array.isArray(parsedBody)) {
           return jsonRpcError(
-            400,
-            -32600,
+            HttpStatus.BAD_REQUEST,
+            JSON_RPC_INVALID_REQUEST,
             'Invalid Request: JSON-RPC batching is not supported.',
           )
         }
@@ -70,12 +86,12 @@ function wrapMcpHandler(handler: McpHttpHandler) {
       )
       const headers = new Headers(response.headers)
       const isEventStream = headers
-        .get('content-type')
+        .get(HEADER_CONTENT_TYPE)
         ?.toLowerCase()
-        .includes('text/event-stream')
+        .includes(CONTENT_TYPE_EVENT_STREAM)
       headers.set(
-        'cache-control',
-        isEventStream ? 'no-store, no-transform' : 'no-store',
+        HEADER_CACHE_CONTROL,
+        isEventStream ? CACHE_CONTROL_EVENT_STREAM : CACHE_CONTROL_NO_STORE,
       )
       return new globalThis.Response(response.body, {
         status: response.status,
@@ -86,7 +102,7 @@ function wrapMcpHandler(handler: McpHttpHandler) {
   }
 }
 
-@Controller('mcp')
+@Controller(MCP_ROUTE)
 @UseGuards(McpTokenGuard)
 export class McpController implements OnModuleDestroy {
   private readonly logger = new Logger(McpController.name)

@@ -9,6 +9,7 @@ import {
 import { McpServer } from '@modelcontextprotocol/server'
 import * as z from 'zod'
 import { CmsConfig } from '../admin/cms-config'
+import { ADMIN_POST_EDIT_PATH } from '../common/constants'
 import { Database } from '../database/database'
 import { InvalidPostContent } from '../posts/post-content'
 import {
@@ -310,7 +311,7 @@ export class BlogTools {
       wordCount: post.wordCount,
       publishedAt: post.publishedAt,
       updatedAt: post.updatedAt,
-      reviewUrl: `${this.config.origin}/admin/posts/edit/?id=${post.id}`,
+      reviewUrl: `${this.config.origin}${ADMIN_POST_EDIT_PATH}?id=${post.id}`,
     }
   }
 

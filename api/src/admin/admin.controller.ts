@@ -1,16 +1,31 @@
-import { Controller, Get, Post, Query, Req, Res } from '@nestjs/common'
+import {
+  Controller,
+  Get,
+  HttpStatus,
+  Post,
+  Query,
+  Req,
+  Res,
+} from '@nestjs/common'
 import type { CookieOptions, Request, Response } from 'express'
+import {
+  ADMIN_BASE_PATH,
+  ADMIN_HOME_PATH,
+  ADMIN_LOGIN_PATH,
+  HEADER_REFERRER_POLICY,
+  REFERRER_POLICY_NO_REFERRER,
+} from '../common/constants'
 import { FLOW_COOKIE, readCookie, SESSION_COOKIE } from './admin-cookies'
 import { CmsConfig } from './cms-config'
 import { OwnerAuth, type SignInError } from './owner-auth'
 import { PublicRoute, type OwnerRequest } from './owner.guard'
 
 function redirect(response: Response, location: string) {
-  response.status(303).location(location).end()
+  response.status(HttpStatus.SEE_OTHER).location(location).end()
 }
 
 function signInFailed(response: Response, error: SignInError) {
-  redirect(response, `/admin/login/?error=${error}`)
+  redirect(response, `${ADMIN_LOGIN_PATH}?error=${error}`)
 }
 
 @Controller('admin')
@@ -25,7 +40,7 @@ export class AdminController {
       httpOnly: true,
       secure: this.config.secureCookies,
       sameSite: 'lax',
-      path: '/admin',
+      path: ADMIN_BASE_PATH,
     }
   }
 
@@ -60,7 +75,7 @@ export class AdminController {
     @Query('state') state: unknown,
     @Query('code') code: unknown,
   ) {
-    response.set('Referrer-Policy', 'no-referrer')
+    response.set(HEADER_REFERRER_POLICY, REFERRER_POLICY_NO_REFERRER)
     response.clearCookie(FLOW_COOKIE, this.cookieOptions)
     const result = await this.auth.completeSignIn({
       flowId: readCookie(request.headers.cookie, FLOW_COOKIE),
@@ -77,13 +92,13 @@ export class AdminController {
       ...this.cookieOptions,
       maxAge: result.maxAge,
     })
-    redirect(response, '/admin/')
+    redirect(response, ADMIN_HOME_PATH)
   }
 
   @Post('logout')
   logout(@Req() request: OwnerRequest, @Res() response: Response) {
     this.auth.signOut(readCookie(request.headers.cookie, SESSION_COOKIE))
     response.clearCookie(SESSION_COOKIE, this.cookieOptions)
-    response.status(204).end()
+    response.status(HttpStatus.NO_CONTENT).end()
   }
 }

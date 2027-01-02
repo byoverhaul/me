@@ -1,3 +1,9 @@
+import {
+  CONTROL_OR_SPACE_PATTERN,
+  KEBAB_SLUG_PATTERN,
+  STORAGE_PREFIX_MAX_LENGTH,
+} from '../common/constants'
+
 export interface AssetStorageConfig {
   enabled: boolean
   /** Where the API reaches RustFS/S3 for PUT, HEAD, and DELETE. */
@@ -16,9 +22,7 @@ export const ASSET_STORAGE_CONFIG = Symbol('ASSET_STORAGE_CONFIG')
 
 const DEFAULT_REGION = 'us-east-1'
 const BUCKET_PATTERN = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/
-const PREFIX_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const REGION_PATTERN = /^[a-z0-9-]+$/
-const CONTROL_OR_SPACE = /[\s\p{Cc}]/u
 
 const STORAGE_ENV_KEYS = [
   'STORAGE_ENDPOINT',
@@ -122,7 +126,8 @@ export function readAssetStorageConfig(
   const objectPrefix = env.STORAGE_PREFIX?.trim() ?? ''
   if (
     objectPrefix &&
-    (objectPrefix.length > 64 || !PREFIX_PATTERN.test(objectPrefix))
+    (objectPrefix.length > STORAGE_PREFIX_MAX_LENGTH ||
+      !KEBAB_SLUG_PATTERN.test(objectPrefix))
   ) {
     throw new Error(
       'STORAGE_PREFIX must use lowercase letters, numbers, and single hyphens.',
@@ -164,7 +169,7 @@ function requireValue(value: string | undefined, name: string): string {
 
 function requireCredential(value: string | undefined, name: string): string {
   const trimmed = requireValue(value, name)
-  if (CONTROL_OR_SPACE.test(trimmed)) {
+  if (CONTROL_OR_SPACE_PATTERN.test(trimmed)) {
     throw new Error(`${name} must not contain whitespace or control characters.`)
   }
   return trimmed

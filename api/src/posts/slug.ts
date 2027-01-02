@@ -1,5 +1,6 @@
+import { KEBAB_SLUG_PATTERN } from '../common/constants'
+
 export const SLUG_MAX_LENGTH = 80
-const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 export function slugify(title: string) {
   return title
@@ -12,5 +13,5 @@ export function slugify(title: string) {
 }
 
 export function isValidSlug(value: string) {
-  return value.length <= SLUG_MAX_LENGTH && SLUG.test(value)
+  return value.length <= SLUG_MAX_LENGTH && KEBAB_SLUG_PATTERN.test(value)
 }

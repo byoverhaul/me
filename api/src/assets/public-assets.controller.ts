@@ -9,6 +9,12 @@ import {
 import type { Response } from 'express'
 import { PublicRoute } from '../admin/owner.guard'
 import {
+  HEADER_CACHE_CONTROL,
+  HEADER_X_CONTENT_TYPE_OPTIONS,
+  NOSNIFF,
+  PUBLIC_ASSETS_ROUTE,
+} from '../common/constants'
+import {
   ASSET_HEAD_REDIRECT_CACHE_CONTROL,
   ASSET_REDIRECT_CACHE_CONTROL,
   AssetsService,
@@ -18,7 +24,7 @@ import {
  * Public stable URLs for uploaded blog assets. Verifies the asset exists in
  * SQLite and redirects to a short-lived signed RustFS URL on the media origin.
  */
-@Controller('api/assets')
+@Controller(PUBLIC_ASSETS_ROUTE)
 export class PublicAssetsController {
   constructor(private readonly assets: AssetsService) {}
 
@@ -44,12 +50,12 @@ export class PublicAssetsController {
     // HEAD redirects sign a HEAD-only SigV4 URL; mark no-store so shared caches
     // cannot overwrite a cached GET redirect's Location header (RFC 9111 §4.3.5).
     response.setHeader(
-      'Cache-Control',
+      HEADER_CACHE_CONTROL,
       method === 'head'
         ? ASSET_HEAD_REDIRECT_CACHE_CONTROL
         : ASSET_REDIRECT_CACHE_CONTROL,
     )
-    response.setHeader('X-Content-Type-Options', 'nosniff')
+    response.setHeader(HEADER_X_CONTENT_TYPE_OPTIONS, NOSNIFF)
     return response.redirect(HttpStatus.FOUND, url)
   }
 }

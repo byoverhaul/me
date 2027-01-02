@@ -9,6 +9,10 @@ import {
 } from '@nestjs/common'
 import type { Request, Response } from 'express'
 import { CmsConfig } from '../admin/cms-config'
+import {
+  BEARER_TOKEN_PATTERN,
+  HEADER_WWW_AUTHENTICATE,
+} from '../common/constants'
 
 /** Machine access to `/mcp`, separate from the owner's browser session. */
 @Injectable()
@@ -26,9 +30,9 @@ export class McpTokenGuard implements CanActivate {
       throw new ForbiddenException()
     }
 
-    const match = /^Bearer ([^\s]+)$/i.exec(authorization)
+    const match = BEARER_TOKEN_PATTERN.exec(authorization)
     if (!match) {
-      http.getResponse<Response>().set('WWW-Authenticate', 'Bearer')
+      http.getResponse<Response>().set(HEADER_WWW_AUTHENTICATE, 'Bearer')
       throw new UnauthorizedException()
     }
     const actual = createHash('sha256').update(match[1]).digest()
@@ -37,7 +41,7 @@ export class McpTokenGuard implements CanActivate {
       if (timingSafeEqual(actual, hash)) matched = true
     }
     if (!matched) {
-      http.getResponse<Response>().set('WWW-Authenticate', 'Bearer')
+      http.getResponse<Response>().set(HEADER_WWW_AUTHENTICATE, 'Bearer')
       throw new UnauthorizedException()
     }
     return true

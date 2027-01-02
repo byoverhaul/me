@@ -2,12 +2,16 @@ import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { Database as SQLite } from 'bun:sqlite'
 import { Injectable, type OnModuleDestroy } from '@nestjs/common'
+import {
+  DEFAULT_DATABASE_PATH,
+  SQLITE_BUSY_TIMEOUT_MS,
+} from '../common/constants'
 import { MIGRATIONS } from './migrations'
 
 const MEMORY = ':memory:'
 
 function databasePath() {
-  return process.env.CMS_DATABASE_PATH?.trim() || 'data/cms.sqlite'
+  return process.env.CMS_DATABASE_PATH?.trim() || DEFAULT_DATABASE_PATH
 }
 
 function migrate(db: SQLite) {
@@ -42,7 +46,7 @@ export class Database implements OnModuleDestroy {
     this.connection = new SQLite(path, { create: true, strict: true })
     this.connection.exec('PRAGMA journal_mode = WAL')
     this.connection.exec('PRAGMA foreign_keys = ON')
-    this.connection.exec('PRAGMA busy_timeout = 5000')
+    this.connection.exec(`PRAGMA busy_timeout = ${SQLITE_BUSY_TIMEOUT_MS}`)
     migrate(this.connection)
   }
 

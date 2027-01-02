@@ -4,13 +4,28 @@ import type { NestExpressApplication } from '@nestjs/platform-express'
 import type { RequestHandler } from 'express'
 import { MAX_JSON_BODY_BYTES } from './admin/cms-config'
 import { AppModule } from './app.module'
+import {
+  ADMIN_BASE_PATH,
+  CACHE_CONTROL_NO_STORE,
+  CONTENT_TYPE_JSON,
+  HEADER_CACHE_CONTROL,
+  HEADER_REFERRER_POLICY,
+  HEADER_X_CONTENT_TYPE_OPTIONS,
+  HEADER_X_ROBOTS_TAG,
+  MCP_ROUTE,
+  NOINDEX,
+  NOSNIFF,
+  REFERRER_POLICY_SAME_ORIGIN,
+} from './common/constants'
+
+const MCP_BASE_PATH = `/${MCP_ROUTE}`
 
 const privateHeaders: RequestHandler = (_request, response, next) => {
   response.set({
-    'Cache-Control': 'no-store',
-    'Referrer-Policy': 'same-origin',
-    'X-Content-Type-Options': 'nosniff',
-    'X-Robots-Tag': 'noindex',
+    [HEADER_CACHE_CONTROL]: CACHE_CONTROL_NO_STORE,
+    [HEADER_REFERRER_POLICY]: REFERRER_POLICY_SAME_ORIGIN,
+    [HEADER_X_CONTENT_TYPE_OPTIONS]: NOSNIFF,
+    [HEADER_X_ROBOTS_TAG]: NOINDEX,
   })
   next()
 }
@@ -21,10 +36,12 @@ const privateHeaders: RequestHandler = (_request, response, next) => {
  */
 function isNonMcpJsonRequest(request: IncomingMessage) {
   const pathname = request.url?.split('?', 1)[0] ?? ''
-  if (pathname === '/mcp' || pathname.startsWith('/mcp/')) return false
+  if (pathname === MCP_BASE_PATH || pathname.startsWith(`${MCP_BASE_PATH}/`)) {
+    return false
+  }
   const contentType = request.headers['content-type'] ?? ''
   return (
-    contentType.split(';', 1)[0].trim().toLowerCase() === 'application/json'
+    contentType.split(';', 1)[0].trim().toLowerCase() === CONTENT_TYPE_JSON
   )
 }
 
@@ -40,7 +57,7 @@ export async function createApp(logger: false | undefined = undefined) {
     limit: MAX_JSON_BODY_BYTES,
     type: isNonMcpJsonRequest,
   })
-  app.use('/admin', privateHeaders)
-  app.use('/mcp', privateHeaders)
+  app.use(ADMIN_BASE_PATH, privateHeaders)
+  app.use(MCP_BASE_PATH, privateHeaders)
   return app
 }

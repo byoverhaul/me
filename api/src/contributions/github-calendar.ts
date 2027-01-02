@@ -1,3 +1,11 @@
+import {
+  CONTENT_TYPE_JSON,
+  GITHUB_API_GRAPHQL_URL,
+  GITHUB_REQUEST_TIMEOUT_MS,
+  MAX_CALENDAR_DAYS,
+  MIN_CALENDAR_DAYS,
+} from '../common/constants'
+
 const GITHUB_LOGIN = 'byoverhaul'
 const DAY = 86_400_000
 const LEVELS = [
@@ -64,16 +72,16 @@ function retryAt(headers: Headers) {
 }
 
 export async function fetchGitHubCalendar(token: string) {
-  const response = await fetch('https://api.github.com/graphql', {
+  const response = await fetch(GITHUB_API_GRAPHQL_URL, {
     method: 'POST',
     headers: {
-      Accept: 'application/json',
+      Accept: CONTENT_TYPE_JSON,
       Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
+      'Content-Type': CONTENT_TYPE_JSON,
     },
     body: JSON.stringify({ query, variables: { login: GITHUB_LOGIN } }),
     redirect: 'error',
-    signal: AbortSignal.timeout(8_000),
+    signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT_MS),
   })
   const blockedUntil = retryAt(response.headers)
 
@@ -131,7 +139,11 @@ function summarizeCalendar({
     },
   )
 
-  if (days.length < 365 || days.length > 373 || total !== totalContributions) {
+  if (
+    days.length < MIN_CALENDAR_DAYS ||
+    days.length > MAX_CALENDAR_DAYS ||
+    total !== totalContributions
+  ) {
     throw new Error('GitHub returned an incomplete contribution calendar.')
   }
 

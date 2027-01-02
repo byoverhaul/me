@@ -1,4 +1,8 @@
 import { Injectable } from '@nestjs/common'
+import {
+  ADMIN_AUTH_CALLBACK_PATH,
+  CONTROL_OR_SPACE_PATTERN,
+} from '../common/constants'
 
 function required(name: string) {
   const value = process.env[name]?.trim()
@@ -8,7 +12,7 @@ function required(name: string) {
 
 function readCredential(name: string) {
   const value = required(name)
-  if (/[\s\p{Cc}]/u.test(value)) {
+  if (CONTROL_OR_SPACE_PATTERN.test(value)) {
     throw new Error(`${name} must be a single GitHub OAuth credential.`)
   }
   return value
@@ -79,7 +83,7 @@ export class CmsConfig {
   private readonly url = readOrigin()
   readonly origin = this.url.origin
   readonly secureCookies = this.url.protocol === 'https:'
-  readonly callbackUrl = new URL('/admin/auth/github/callback', this.url).href
+  readonly callbackUrl = new URL(ADMIN_AUTH_CALLBACK_PATH, this.url).href
   readonly clientId = readCredential('CMS_GITHUB_CLIENT_ID')
   readonly clientSecret = readCredential('CMS_GITHUB_CLIENT_SECRET')
   readonly ownerId = readOwnerId()

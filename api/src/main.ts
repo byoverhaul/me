@@ -1,10 +1,13 @@
 import 'reflect-metadata'
 import { createApp } from './app'
+import { DEFAULT_API_HOST, parseListenPort } from './common/constants'
 
 async function bootstrap() {
+  const port = parseListenPort(process.env.PORT)
+  const host = process.env.HOST?.trim() || DEFAULT_API_HOST
   const app = await createApp()
   app.enableShutdownHooks()
-  await app.listen(3000, process.env.HOST ?? '127.0.0.1')
+  await app.listen(port, host)
 }
 
 bootstrap().catch((error: unknown) => {

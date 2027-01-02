@@ -1,5 +1,10 @@
 import { randomBytes } from 'node:crypto'
 import { Injectable } from '@nestjs/common'
+import {
+  MAX_ACTIVE_SESSIONS,
+  MAX_PENDING_OAUTH_FLOWS,
+  SESSION_TOKEN_BYTES,
+} from '../common/constants'
 import type { GithubAccount } from './github-oauth'
 
 export const FLOW_LIFETIME = 10 * 60 * 1000
@@ -19,7 +24,7 @@ interface Session extends Expiring {
 }
 
 function randomId() {
-  return randomBytes(32).toString('base64url')
+  return randomBytes(SESSION_TOKEN_BYTES).toString('base64url')
 }
 
 function removeExpired(entries: Map<string, Expiring>, now: number) {
@@ -37,7 +42,7 @@ export class Sessions {
     const now = Date.now()
     if (previousFlowId) this.pending.delete(previousFlowId)
     removeExpired(this.pending, now)
-    if (this.pending.size >= 1024) return undefined
+    if (this.pending.size >= MAX_PENDING_OAUTH_FLOWS) return undefined
 
     const id = randomId()
     const state = randomId()
@@ -62,7 +67,9 @@ export class Sessions {
     this.revoke(previousSessionId)
     removeExpired(this.active, now)
     const oldest = this.active.keys().next().value
-    if (this.active.size >= 32 && oldest) this.active.delete(oldest)
+    if (this.active.size >= MAX_ACTIVE_SESSIONS && oldest) {
+      this.active.delete(oldest)
+    }
 
     const id = randomId()
     this.active.set(id, { account, expiresAt: now + SESSION_LIFETIME })
