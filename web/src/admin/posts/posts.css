@@ -362,6 +362,61 @@
   .post-prosemirror .ProseMirror-selectednode {
     outline: 2px solid var(--primary);
   }
+  .post-prosemirror figure.ProseMirror-selectednode {
+    outline: none;
+  }
+  .ProseMirror-selectednode .post-image-frame {
+    outline: 2px solid var(--primary);
+  }
+
+  /* Image resizing */
+  .post-image-frame {
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+  }
+  .post-image-frame[data-sized] img {
+    width: 100%;
+  }
+  .post-image-handle {
+    position: absolute;
+    inset-block: 0;
+    right: -0.75rem;
+    display: grid;
+    width: 1.5rem;
+    place-items: center;
+    cursor: ew-resize;
+    opacity: 0;
+    touch-action: none;
+    transition: opacity var(--motion-fast);
+  }
+  .post-image-handle::before {
+    width: 0.5rem;
+    height: min(3rem, 60%);
+    border: 2px solid var(--surface-1);
+    border-radius: 999px;
+    background: var(--primary);
+    content: '';
+  }
+  .post-image-frame:hover .post-image-handle,
+  .ProseMirror-selectednode .post-image-handle,
+  .post-image-frame[data-resizing] .post-image-handle {
+    opacity: 1;
+  }
+  .post-image-size {
+    position: absolute;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: var(--surface-1);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .post-image-size[hidden] {
+    display: none;
+  }
   .post-prosemirror hr.ProseMirror-selectednode {
     outline-offset: 0.5rem;
   }

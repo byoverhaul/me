@@ -1,6 +1,8 @@
 import { Node } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import { uploadedAssetPath } from './asset-path'
+import { parseDisplayWidth } from './image-size'
+import { imageView } from './image-view'
 
 /**
  * Mirrors the CMS schema in `api/src/posts/post-extensions.ts`, which is
@@ -15,7 +17,13 @@ export function readUploadedImage(img: Element) {
   const height = Number(img.getAttribute('height'))
   if (!src || !Number.isInteger(width) || !Number.isInteger(height)) return false
   if (width <= 0 || height <= 0) return false
-  return { src, alt: img.getAttribute('alt') ?? '', width, height }
+  return {
+    src,
+    alt: img.getAttribute('alt') ?? '',
+    width,
+    height,
+    displayWidth: parseDisplayWidth(img.getAttribute('data-display-width')),
+  }
 }
 
 export const BlogImage = Node.create({
@@ -31,6 +39,7 @@ export const BlogImage = Node.create({
       width: { default: null },
       height: { default: null },
       caption: { default: '' },
+      displayWidth: { default: null },
     }
   },
 
@@ -72,6 +81,8 @@ export const BlogImage = Node.create({
     if (typeof HTMLAttributes.height === 'number') {
       imgAttrs.height = HTMLAttributes.height
     }
+    const displayWidth = parseDisplayWidth(HTMLAttributes.displayWidth)
+    if (displayWidth !== null) imgAttrs['data-display-width'] = displayWidth
     const caption =
       typeof HTMLAttributes.caption === 'string'
         ? HTMLAttributes.caption.trim()
@@ -86,6 +97,8 @@ export const BlogImage = Node.create({
     }
     return ['figure', { 'data-blog-image': '' }, ['img', imgAttrs]]
   },
+
+  addNodeView: () => imageView,
 })
 
 export const editorExtensions = [
