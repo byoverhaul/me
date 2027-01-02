@@ -168,7 +168,10 @@ services:
       - traefik.http.routers.me-mcp.tls=true
       - traefik.http.routers.me-mcp.tls.certresolver=letsencrypt
       - traefik.http.routers.me-mcp.service=me-cms
-      - traefik.http.routers.me-mcp.middlewares=me-cms-ratelimit
+      - traefik.http.routers.me-mcp.observability.accesslogs=false
+      - traefik.http.routers.me-mcp.middlewares=me-mcp-ratelimit
+      - traefik.http.middlewares.me-mcp-ratelimit.ratelimit.average=5
+      - traefik.http.middlewares.me-mcp-ratelimit.ratelimit.burst=10
       # Profile contributions use the site's rate limit, separate from CMS sign-in.
       - "traefik.http.routers.me-contributions.rule=Host(`byoverhaul.com`) && Path(`/api/github/contributions`)"
       - traefik.http.routers.me-contributions.entrypoints=websecure
