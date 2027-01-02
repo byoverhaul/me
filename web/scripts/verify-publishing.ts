@@ -236,7 +236,7 @@ async function verifyBuild(outDir: string, expected: ExpectedBuild) {
     `${profile} homepage`,
   )
   assertIncludes(home, `href="${asset('resume.pdf')}"`, `${profile} homepage`)
-  assertIncludes(home, `src="${asset('typefn/1.png')}"`, `${profile} homepage`)
+  assertIncludes(home, `src="${asset('typefn/1.webp')}"`, `${profile} homepage`)
   assertIncludes(
     home,
     `<link rel="sitemap" type="application/xml" href="${asset('sitemap-index.xml')}">`,
