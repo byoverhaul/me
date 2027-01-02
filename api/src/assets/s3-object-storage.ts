@@ -24,6 +24,7 @@ const DEFAULT_TIMEOUTS_MS = {
 const MAX_ATTEMPTS = 2
 
 const UNAVAILABLE_ERROR_CODES = new Set([
+  'ECONNABORTED',
   'ECONNREFUSED',
   'ECONNRESET',
   'EHOSTUNREACH',
@@ -32,6 +33,9 @@ const UNAVAILABLE_ERROR_CODES = new Set([
   'EAI_AGAIN',
   'ETIMEDOUT',
   'EPIPE',
+  'ERR_SOCKET_CLOSED',
+  'UND_ERR_CONNECT_TIMEOUT',
+  'UND_ERR_SOCKET',
 ])
 
 /**
@@ -49,12 +53,17 @@ export class S3ObjectStorage implements ObjectStorage, OnModuleDestroy {
     timeouts = DEFAULT_TIMEOUTS_MS,
   ) {
     this.client = createClient(config, config.endpoint, timeouts)
-    this.signer = createClient(config, config.publicEndpoint, timeouts)
+    this.signer =
+      config.publicEndpoint === config.endpoint
+        ? this.client
+        : createClient(config, config.publicEndpoint, timeouts)
   }
 
   onModuleDestroy(): void {
     this.client.destroy()
-    this.signer.destroy()
+    if (this.signer !== this.client) {
+      this.signer.destroy()
+    }
   }
 
   async put(input: PutObjectInput): Promise<void> {
@@ -117,7 +126,7 @@ export class S3ObjectStorage implements ObjectStorage, OnModuleDestroy {
     try {
       return await action()
     } catch (error) {
-      if (isTransportUnavailable(error)) {
+      if (isStorageUnavailable(error)) {
         throw new ObjectStorageUnavailableError(undefined, { cause: error })
       }
       throw error
@@ -162,7 +171,7 @@ function isNotFound(error: unknown): boolean {
   return value.name === 'NotFound' || value.$metadata?.httpStatusCode === 404
 }
 
-function isTransportUnavailable(error: unknown): boolean {
+function isStorageUnavailable(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false
   const value = error as {
     name?: string
@@ -170,7 +179,10 @@ function isTransportUnavailable(error: unknown): boolean {
     cause?: unknown
     $metadata?: { httpStatusCode?: number }
   }
-  if (value.$metadata?.httpStatusCode !== undefined) return false
+  const status = value.$metadata?.httpStatusCode
+  if (status !== undefined) {
+    return status === 429 || (status >= 500 && status <= 599)
+  }
   if (value.name === 'TimeoutError' || value.name === 'AbortError') return true
   if (
     typeof value.code === 'string' &&
@@ -178,5 +190,5 @@ function isTransportUnavailable(error: unknown): boolean {
   ) {
     return true
   }
-  return value.cause ? isTransportUnavailable(value.cause) : false
+  return value.cause ? isStorageUnavailable(value.cause) : false
 }

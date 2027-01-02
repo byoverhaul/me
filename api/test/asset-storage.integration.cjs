@@ -1,10 +1,14 @@
 require('reflect-metadata')
 
 const assert = require('node:assert/strict')
+const http = require('node:http')
 const { test } = require('node:test')
 const {
   readAssetStorageConfig,
 } = require('../dist/assets/asset-storage.config')
+const {
+  ObjectStorageUnavailableError,
+} = require('../dist/assets/object-storage')
 const { S3ObjectStorage } = require('../dist/assets/s3-object-storage')
 const {
   blogAssetObjectKey,
@@ -128,6 +132,55 @@ test('S3ObjectStorage signs path-style GET and HEAD URLs against publicEndpoint'
     headUrl.searchParams.get('X-Amz-Signature') ?? '',
     /^[0-9a-f]{64}$/,
   )
+})
+
+test('S3ObjectStorage maps 5xx/429 and timeouts to ObjectStorageUnavailableError, but preserves 403', async (t) => {
+  let mode = '502'
+  const server = http.createServer((_req, res) => {
+    if (mode === 'stall') return
+    const status = Number(mode)
+    res.writeHead(status, { 'Content-Type': 'application/xml' })
+    res.end(`<Error><Code>Err${status}</Code></Error>`)
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => server.close())
+  const { port } = server.address()
+  const origin = `http://127.0.0.1:${port}`
+
+  // Same endpoint & publicEndpoint verifies shared client/signer lifecycle too.
+  const config = readAssetStorageConfig({
+    STORAGE_ENDPOINT: origin,
+    STORAGE_ACCESS_KEY_ID: 'key',
+    STORAGE_SECRET_ACCESS_KEY: 'secret',
+    STORAGE_BUCKET: 'me-dev',
+  })
+  const storage = new S3ObjectStorage(config, { connection: 300, response: 250 })
+  t.after(() => storage.onModuleDestroy())
+
+  const samplePut = {
+    key: 'assets/blog/test.png',
+    bytes: new Uint8Array([1, 2, 3]),
+    mimeType: 'image/png',
+    cacheControl: 'public, max-age=31536000, immutable',
+  }
+
+  for (const status of ['502', '503', '429', 'stall']) {
+    mode = status
+    await assert.rejects(
+      () => storage.put(samplePut),
+      ObjectStorageUnavailableError,
+      `Expected mode ${status} to map to ObjectStorageUnavailableError`,
+    )
+  }
+
+  mode = '403'
+  await assert.rejects(
+    () => storage.put(samplePut),
+    (error) => !(error instanceof ObjectStorageUnavailableError),
+  )
+
+  const signed = new URL(await storage.presignGet(samplePut.key, 60))
+  assert.equal(signed.origin, origin)
 })
 
 test('parses valid asset content paths and rejects malformed ones', () => {
