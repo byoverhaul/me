@@ -26,6 +26,8 @@ import { isValidSlug, SLUG_MAX_LENGTH } from '../posts/slug'
 
 const SERVER_NAME = 'byoverhaul-blog'
 const SERVER_VERSION = '1.0.0'
+const LIST_POSTS_DEFAULT_LIMIT = 50
+const LIST_POSTS_MAX_LIMIT = 100
 const SLUG_DESCRIPTION = `URL slug: lowercase letters, numbers, and single hyphens, up to ${SLUG_MAX_LENGTH} characters.`
 
 const INSTRUCTIONS = `Write drafts for the blog. You cannot publish, schedule, or delete posts: the owner reviews every draft and decides. After saving a draft, give the owner its reviewUrl.
@@ -73,15 +75,34 @@ export class BlogTools {
     server.registerTool(
       'list_posts',
       {
-        description: 'List blog posts without their body.',
-        inputSchema: z.object({ status: z.enum(POST_STATUSES).optional() }),
+        description:
+          'List blog posts without their body, newest first. Use limit and offset to paginate.',
+        inputSchema: z.object({
+          status: z.enum(POST_STATUSES).optional(),
+          limit: z
+            .number()
+            .int()
+            .min(1)
+            .max(LIST_POSTS_MAX_LIMIT)
+            .optional()
+            .describe(
+              `Maximum number of posts to return (default ${LIST_POSTS_DEFAULT_LIMIT}, max ${LIST_POSTS_MAX_LIMIT}).`,
+            ),
+          offset: z
+            .number()
+            .int()
+            .min(0)
+            .optional()
+            .describe('Number of matching posts to skip (default 0).'),
+        }),
         annotations: { readOnlyHint: true, openWorldHint: false },
       },
-      ({ status }) =>
+      ({ status, limit = LIST_POSTS_DEFAULT_LIMIT, offset = 0 }) =>
         this.run('list_posts', () =>
           this.posts
             .list(status)
-            .posts.map(({ id, title, slug, excerpt, status, publishedAt }) => ({
+            .posts.slice(offset, offset + limit)
+            .map(({ id, title, slug, excerpt, status, publishedAt }) => ({
               id,
               title,
               slug,
@@ -219,6 +240,7 @@ export class BlogTools {
       slug: post.slug,
       excerpt: post.excerpt,
       status: post.status,
+      slugLocked: post.slugLocked,
       wordCount: post.wordCount,
       publishedAt: post.publishedAt,
       updatedAt: post.updatedAt,

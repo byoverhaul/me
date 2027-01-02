@@ -218,8 +218,38 @@ test('saves a draft the public blog does not show', async () => {
   const read = await call('get_post', { id: draft.id })
   assert.equal(read.markdown, '## Why\n\nBecause **it works**.')
   assert.equal(read.bodyEditable, true)
+  assert.equal(read.slugLocked, false)
   assert.equal((await call('list_posts', { status: 'draft' })).length, 1)
   assert.equal((await call('list_posts', { status: 'published' })).length, 0)
+})
+
+test('paginates list_posts and surfaces slugLocked on unpublished posts', async () => {
+  const first = await createDraft({ title: 'First' })
+  const second = await createDraft({ title: 'Second' })
+  const third = await createDraft({ title: 'Third' })
+
+  const page1 = await call('list_posts', { limit: 2, offset: 0 })
+  const page2 = await call('list_posts', { limit: 2, offset: 2 })
+  assert.deepEqual(
+    page1.map((post) => post.id),
+    [third.id, second.id],
+  )
+  assert.deepEqual(
+    page2.map((post) => post.id),
+    [first.id],
+  )
+
+  const published = posts.changeStatus(first.id, {
+    status: 'published',
+    updatedAt: first.updatedAt,
+  })
+  const returned = posts.changeStatus(first.id, {
+    status: 'draft',
+    updatedAt: published.updatedAt,
+  })
+  const read = await call('get_post', { id: returned.id })
+  assert.equal(read.status, 'draft')
+  assert.equal(read.slugLocked, true)
 })
 
 test('updates only the given fields and rejects stale edits', async () => {
