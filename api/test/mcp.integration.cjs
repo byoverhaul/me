@@ -200,6 +200,10 @@ test('is disabled without a token hash and rejects a malformed one', async () =>
     }
     process.env.CMS_MCP_TOKEN_SHA256 = TOKEN
     await assert.rejects(startCms(), /CMS_MCP_TOKEN_SHA256/)
+    process.env.CMS_MCP_TOKEN_SHA256 = createHash('sha256')
+      .update('')
+      .digest('hex')
+    await assert.rejects(startCms(), /empty token/)
   } finally {
     process.env.CMS_MCP_TOKEN_SHA256 = hash
   }

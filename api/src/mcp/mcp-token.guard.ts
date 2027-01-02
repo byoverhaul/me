@@ -26,8 +26,12 @@ export class McpTokenGuard implements CanActivate {
       throw new ForbiddenException()
     }
 
-    const token = /^Bearer ([^\s]+)$/i.exec(authorization)?.[1] ?? ''
-    const actual = createHash('sha256').update(token).digest()
+    const match = /^Bearer ([^\s]+)$/i.exec(authorization)
+    if (!match) {
+      http.getResponse<Response>().set('WWW-Authenticate', 'Bearer')
+      throw new UnauthorizedException()
+    }
+    const actual = createHash('sha256').update(match[1]).digest()
     if (!timingSafeEqual(actual, expected)) {
       http.getResponse<Response>().set('WWW-Authenticate', 'Bearer')
       throw new UnauthorizedException()

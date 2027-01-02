@@ -40,12 +40,20 @@ function readOwnerId() {
   return id
 }
 
+const EMPTY_TOKEN_SHA256 =
+  'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
+
 /** SHA-256 of the agent token. Without it `/mcp` is disabled. */
 function readMcpTokenHash() {
   const value = process.env.CMS_MCP_TOKEN_SHA256?.trim()
   if (!value) return null
   if (!/^[0-9a-f]{64}$/i.test(value)) {
     throw new Error('CMS_MCP_TOKEN_SHA256 must be a SHA-256 hash in hex.')
+  }
+  if (value.toLowerCase() === EMPTY_TOKEN_SHA256) {
+    throw new Error(
+      'CMS_MCP_TOKEN_SHA256 must not be the hash of an empty token.',
+    )
   }
   return Buffer.from(value, 'hex')
 }
