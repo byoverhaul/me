@@ -117,8 +117,12 @@ test('validates input', async () => {
     [{ title: 'x', slug: 'Bad Slug' }, /Slug must use/],
     [{ title: 'x'.repeat(201) }, /200 characters/],
     [
-      { title: 'x', content: { type: 'doc', content: [{ type: 'image' }] } },
+      { title: 'x', content: { type: 'doc', content: [{ type: 'iframe' }] } },
       /does not support/,
+    ],
+    [
+      { title: 'x', content: { type: 'doc', content: [{ type: 'image' }] } },
+      /uploaded through the editor/,
     ],
     [
       {

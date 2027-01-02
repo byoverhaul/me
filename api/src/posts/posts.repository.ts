@@ -14,6 +14,9 @@ interface PostRow {
   status: PostStatus
   published_at: string | null
   first_published_at: string | null
+  cover_asset_id: string | null
+  cover_alt: string
+  og_asset_id: string | null
   created_at: string
   updated_at: string
 }
@@ -30,6 +33,9 @@ function toPost(row: PostRow): Post {
     status: row.status,
     publishedAt: row.published_at,
     firstPublishedAt: row.first_published_at,
+    coverAssetId: row.cover_asset_id,
+    coverAlt: row.cover_alt,
+    ogAssetId: row.og_asset_id,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }
@@ -46,13 +52,17 @@ function toParams(post: NewPost) {
     status: post.status,
     published_at: post.publishedAt,
     first_published_at: post.firstPublishedAt,
+    cover_asset_id: post.coverAssetId,
+    cover_alt: post.coverAlt,
+    og_asset_id: post.ogAssetId,
     created_at: post.createdAt,
     updated_at: post.updatedAt,
   }
 }
 
 const COLUMNS = `slug, title, excerpt, content_json, content_html, word_count,
-  status, published_at, first_published_at, created_at, updated_at`
+  status, published_at, first_published_at, cover_asset_id, cover_alt,
+  og_asset_id, created_at, updated_at`
 
 /** SQL access for posts. Business rules live in `PostsService`. */
 @Injectable()
@@ -115,7 +125,8 @@ export class PostsRepository {
       .query<PostRow, ReturnType<typeof toParams>>(
         `INSERT INTO posts (${COLUMNS}) VALUES ($slug, $title, $excerpt,
           $content_json, $content_html, $word_count, $status, $published_at,
-          $first_published_at, $created_at, $updated_at)
+          $first_published_at, $cover_asset_id, $cover_alt, $og_asset_id,
+          $created_at, $updated_at)
          RETURNING *`,
       )
       .get(toParams(post))!
@@ -132,7 +143,8 @@ export class PostsRepository {
         `UPDATE posts SET slug = $slug, title = $title, excerpt = $excerpt,
           content_json = $content_json, content_html = $content_html,
           word_count = $word_count, status = $status, published_at = $published_at,
-          first_published_at = $first_published_at, updated_at = $updated_at
+          first_published_at = $first_published_at, cover_asset_id = $cover_asset_id,
+          cover_alt = $cover_alt, og_asset_id = $og_asset_id, updated_at = $updated_at
          WHERE id = $id AND updated_at = $expected
          RETURNING *`,
       )

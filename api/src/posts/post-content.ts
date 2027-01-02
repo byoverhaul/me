@@ -2,6 +2,10 @@ import { getSchema, type JSONContent } from '@tiptap/core'
 import { Node, type Mark } from '@tiptap/pm/model'
 import { renderToHTMLString } from '@tiptap/static-renderer/pm/html-string'
 import {
+  ASSET_MAX_DIMENSION,
+  parseAssetContentPath,
+} from '../assets/asset-inspector'
+import {
   HEADING_LEVELS,
   LINK_PROTOCOLS,
   postExtensions,
@@ -10,6 +14,8 @@ import {
 const schema = getSchema(postExtensions)
 const WORDS_PER_MINUTE = 220
 const EXCERPT_LENGTH = 160
+const IMAGE_ALT_MAX_LENGTH = 300
+const IMAGE_CAPTION_MAX_LENGTH = 300
 const SAFE_HREF = new RegExp(
   `^(?:(?:${LINK_PROTOCOLS.join('|')}):|/(?!/)|#)`,
   'i',
@@ -22,10 +28,21 @@ export interface RenderedPostContent {
   html: string
   text: string
   wordCount: number
+  assetIds: string[]
+}
+
+function isValidDimension(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= 1 &&
+    value <= ASSET_MAX_DIMENSION
+  )
 }
 
 /** Attribute rules ProseMirror's schema cannot express on its own. */
-function assertSupportedAttributes(doc: Node) {
+function assertSupportedAttributes(doc: Node): string[] {
+  const assetIds = new Set<string>()
   doc.descendants((node) => {
     if (
       node.type.name === 'heading' &&
@@ -34,6 +51,39 @@ function assertSupportedAttributes(doc: Node) {
       throw new InvalidPostContent(
         'Headings must be level 2, 3, or 4. The post title is the only level 1 heading.',
       )
+    }
+    if (node.type.name === 'image') {
+      const src: unknown = node.attrs.src
+      const assetId = typeof src === 'string' ? parseAssetContentPath(src) : null
+      if (!assetId) {
+        throw new InvalidPostContent(
+          'Images must be uploaded through the editor.',
+        )
+      }
+      if (
+        !isValidDimension(node.attrs.width) ||
+        !isValidDimension(node.attrs.height)
+      ) {
+        throw new InvalidPostContent(
+          `Images must specify integer width and height up to ${ASSET_MAX_DIMENSION}px.`,
+        )
+      }
+      const alt: unknown = node.attrs.alt
+      if (typeof alt !== 'string' || alt.trim().length > IMAGE_ALT_MAX_LENGTH) {
+        throw new InvalidPostContent(
+          `Image alt text must be ${IMAGE_ALT_MAX_LENGTH} characters or fewer.`,
+        )
+      }
+      const caption: unknown = node.attrs.caption
+      if (
+        typeof caption !== 'string' ||
+        caption.trim().length > IMAGE_CAPTION_MAX_LENGTH
+      ) {
+        throw new InvalidPostContent(
+          `Image caption must be ${IMAGE_CAPTION_MAX_LENGTH} characters or fewer.`,
+        )
+      }
+      assetIds.add(assetId)
     }
     node.marks.forEach((mark: Mark) => {
       if (mark.type.name !== 'link') return
@@ -45,6 +95,7 @@ function assertSupportedAttributes(doc: Node) {
       }
     })
   })
+  return [...assetIds]
 }
 
 function parse(input: unknown) {
@@ -91,13 +142,14 @@ export function excerptFrom(text: string) {
  */
 export function renderPostContent(input: unknown): RenderedPostContent {
   const doc = parse(input)
-  assertSupportedAttributes(doc)
+  const assetIds = assertSupportedAttributes(doc)
   const text = doc.textBetween(0, doc.content.size, '\n\n', '\n')
   return {
     json: doc.toJSON() as JSONContent,
     html: renderToHTMLString({ extensions: postExtensions, content: doc }),
     text,
     wordCount: countWords(text),
+    assetIds,
   }
 }
 

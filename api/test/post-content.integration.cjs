@@ -35,6 +35,7 @@ test('pins the StarterKit schema shared with the admin editor', () => {
     'hardBreak',
     'heading',
     'horizontalRule',
+    'image',
     'listItem',
     'orderedList',
     'paragraph',
@@ -50,7 +51,8 @@ test('pins the StarterKit schema shared with the admin editor', () => {
   ])
 })
 
-test('renders escaped HTML and counts words', () => {
+test('renders escaped HTML, images with figures, and counts words', () => {
+  const assetId = '01950000-0000-7000-8000-000000000001'
   const result = renderPostContent(
     doc(
       { type: 'heading', attrs: { level: 2 }, content: [text('Why <script>')] },
@@ -59,22 +61,36 @@ test('renders escaped HTML and counts words', () => {
         text('fast', [{ type: 'bold' }]),
         text(' matters.'),
       ),
+      {
+        type: 'image',
+        attrs: {
+          src: `/api/assets/${assetId}/content`,
+          alt: 'Architecture <diagram>',
+          width: 736,
+          height: 414,
+          caption: 'FIG. 01 · <flow>',
+        },
+      },
     ),
   )
   assert.equal(
     result.html,
-    '<h2>Why &lt;script&gt;</h2><p>Shipping <strong>fast</strong> matters.</p>',
+    `<h2>Why &lt;script&gt;</h2><p>Shipping <strong>fast</strong> matters.</p><figure data-blog-image=""><img src="/api/assets/${assetId}/content" alt="Architecture &lt;diagram&gt;" loading="lazy" decoding="async" width="736" height="414"/><figcaption>FIG. 01 · &lt;flow&gt;</figcaption></figure>`,
   )
   assert.equal(result.wordCount, 5)
+  assert.deepEqual(result.assetIds, [assetId])
   assert.equal(result.json.type, 'doc')
 })
 
 test('rejects documents outside the schema', () => {
+  const validSrc = '/api/assets/01950000-0000-7000-8000-000000000001/content'
   for (const input of [
     null,
     'text',
     { type: 'paragraph' },
-    doc({ type: 'image', attrs: { src: 'x' } }),
+    doc({ type: 'image', attrs: { src: 'https://evil.test/x.png', width: 100, height: 100 } }),
+    doc({ type: 'image', attrs: { src: validSrc, width: 0, height: 100 } }),
+    doc({ type: 'image', attrs: { src: validSrc, width: 5000, height: 100 } }),
     doc({ type: 'heading', attrs: { level: 1 }, content: [text('Title')] }),
     doc(paragraph({ type: 'paragraph' })),
   ]) {

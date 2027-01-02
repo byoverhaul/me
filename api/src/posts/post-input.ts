@@ -1,15 +1,20 @@
 import { BadRequestException } from '@nestjs/common'
+import { isAssetId } from '../assets/asset-inspector'
 import { isPostStatus, type PostStatus } from './post-status'
 import { isValidSlug, SLUG_MAX_LENGTH } from './slug'
 
 export const TITLE_MAX_LENGTH = 200
 export const EXCERPT_MAX_LENGTH = 300
+export const COVER_ALT_MAX_LENGTH = 300
 
 export interface PostDraftInput {
   title: string
   slug?: string
   excerpt: string
   content?: unknown
+  coverAssetId: string | null
+  coverAlt: string
+  ogAssetId: string | null
 }
 
 export interface PostUpdateInput extends PostDraftInput {
@@ -53,6 +58,14 @@ function slug(value: unknown) {
   return value
 }
 
+function assetId(value: unknown, field: string): string | null {
+  if (value === undefined || value === null || value === '') return null
+  if (typeof value !== 'string' || !isAssetId(value)) {
+    throw new BadRequestException(`${field} must be a valid asset ID.`)
+  }
+  return value
+}
+
 function timestamp(value: unknown, field: string) {
   if (typeof value !== 'string' || Number.isNaN(Date.parse(value))) {
     throw new BadRequestException(`${field} must be an ISO 8601 date and time.`)
@@ -66,11 +79,17 @@ export function updatedAtToken(value: unknown) {
 
 export function parseDraft(body: unknown): PostDraftInput {
   const input = asObject(body)
+  const coverAssetId = assetId(input.coverAssetId, 'coverAssetId')
   return {
     title: text(input.title, 'Title', TITLE_MAX_LENGTH),
     slug: slug(input.slug),
     excerpt: text(input.excerpt, 'Excerpt', EXCERPT_MAX_LENGTH),
     content: input.content,
+    coverAssetId,
+    coverAlt: coverAssetId
+      ? text(input.coverAlt, 'Cover alt text', COVER_ALT_MAX_LENGTH)
+      : '',
+    ogAssetId: assetId(input.ogAssetId, 'ogAssetId'),
   }
 }
 

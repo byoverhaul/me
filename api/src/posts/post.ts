@@ -13,6 +13,9 @@ export interface Post {
   status: PostStatus
   publishedAt: string | null
   firstPublishedAt: string | null
+  coverAssetId: string | null
+  coverAlt: string
+  ogAssetId: string | null
   createdAt: string
   updatedAt: string
 }

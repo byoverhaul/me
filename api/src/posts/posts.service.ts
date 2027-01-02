@@ -4,6 +4,17 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common'
+import {
+  assetContentPath,
+  OG_ASSET_MIME_TYPES,
+  type AssetMimeType,
+} from '../assets/asset-inspector'
+import {
+  AssetsRepository,
+  type AssetRecord,
+  type PostAssetRef,
+} from '../assets/assets.repository'
+import { ASSET_GRACE_MS } from '../assets/assets.service'
 import type { Post } from './post'
 import {
   EMPTY_DOCUMENT,
@@ -30,8 +41,57 @@ import { slugify } from './slug'
 const STALE_POST =
   'This post changed in another tab. Reload to see the latest version.'
 
+export interface PostAssetMedia {
+  id: string
+  src: string
+  mimeType: AssetMimeType
+  width: number
+  height: number
+}
+
+export interface PostCoverMedia extends PostAssetMedia {
+  alt: string
+}
+
+function hydrateCover(
+  post: Post,
+  assets: Map<string, AssetRecord>,
+): PostCoverMedia | null {
+  if (!post.coverAssetId) return null
+  const asset = assets.get(post.coverAssetId)
+  if (!asset) return null
+  return {
+    id: asset.id,
+    src: assetContentPath(asset.id),
+    alt: post.coverAlt,
+    mimeType: asset.mimeType,
+    width: asset.width,
+    height: asset.height,
+  }
+}
+
+function hydrateOg(
+  post: Post,
+  assets: Map<string, AssetRecord>,
+): PostAssetMedia | null {
+  if (!post.ogAssetId) return null
+  const asset = assets.get(post.ogAssetId)
+  if (!asset) return null
+  return {
+    id: asset.id,
+    src: assetContentPath(asset.id),
+    mimeType: asset.mimeType,
+    width: asset.width,
+    height: asset.height,
+  }
+}
+
 /** A post as the admin sees it: scheduling resolved, with allowed actions. */
-export function toAdminPost(post: Post, now = new Date()) {
+export function toAdminPost(
+  post: Post,
+  now = new Date(),
+  assets = new Map<string, AssetRecord>(),
+) {
   const status = effectiveStatus(post.status, post.publishedAt, now)
   return {
     id: post.id,
@@ -46,13 +106,19 @@ export function toAdminPost(post: Post, now = new Date()) {
     slugLocked: isPublic(post, now),
     nextStatuses: nextStatuses(status),
     deletable: canDelete(status),
+    coverImage: hydrateCover(post, assets),
+    ogImage: hydrateOg(post, assets),
     createdAt: post.createdAt,
     updatedAt: post.updatedAt,
   }
 }
 
-export function toAdminSummary(post: Post, now = new Date()) {
-  const { content: _content, ...summary } = toAdminPost(post, now)
+export function toAdminSummary(
+  post: Post,
+  now = new Date(),
+  assets = new Map<string, AssetRecord>(),
+) {
+  const { content: _content, ...summary } = toAdminPost(post, now, assets)
   return summary
 }
 
@@ -94,11 +160,16 @@ function render(content: unknown) {
 
 @Injectable()
 export class PostsService {
-  constructor(private readonly posts: PostsRepository) {}
+  constructor(
+    private readonly posts: PostsRepository,
+    private readonly assets: AssetsRepository,
+  ) {}
 
   list(filter?: PostStatus) {
     const now = new Date()
-    const posts = this.posts.all().map((post) => toAdminSummary(post, now))
+    const rows = this.posts.all()
+    const mediaMap = this.loadMediaAssets(rows)
+    const posts = rows.map((post) => toAdminSummary(post, now, mediaMap))
     const counts = Object.fromEntries(
       POST_STATUSES.map((status) => [
         status,
@@ -112,31 +183,45 @@ export class PostsService {
   }
 
   get(id: number) {
-    return toAdminPost(this.require(id))
+    const post = this.require(id)
+    return toAdminPost(post, new Date(), this.loadMediaAssets([post]))
   }
 
   create(input: PostDraftInput) {
     const title = this.requireTitle(input.title)
     const content = render(input.content)
+    const refs = this.validateAssetRefs(
+      content.assetIds,
+      input.coverAssetId,
+      input.ogAssetId,
+    )
     const slug = input.slug ?? this.availableSlug(slugify(title) || 'post')
     this.assertSlugFree(slug)
 
-    const now = new Date().toISOString()
-    return toAdminPost(
-      this.posts.insert({
-        slug,
-        title,
-        excerpt: input.excerpt,
-        content: content.json,
-        html: content.html,
-        wordCount: content.wordCount,
-        status: 'draft',
-        publishedAt: null,
-        firstPublishedAt: null,
-        createdAt: now,
-        updatedAt: now,
-      }),
+    const now = new Date()
+    const nowIso = now.toISOString()
+    const created = this.posts.insert({
+      slug,
+      title,
+      excerpt: input.excerpt,
+      content: content.json,
+      html: content.html,
+      wordCount: content.wordCount,
+      status: 'draft',
+      publishedAt: null,
+      firstPublishedAt: null,
+      coverAssetId: input.coverAssetId,
+      coverAlt: input.coverAlt,
+      ogAssetId: input.ogAssetId,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    })
+    this.assets.syncPostAssets(
+      created.id,
+      refs,
+      new Date(now.getTime() + ASSET_GRACE_MS).toISOString(),
     )
+    return toAdminPost(created, now, this.loadMediaAssets([created]))
   }
 
   update(id: number, input: PostUpdateInput) {
@@ -153,8 +238,13 @@ export class PostsService {
       this.assertSlugFree(slug, id)
     }
     const content = render(input.content)
+    const refs = this.validateAssetRefs(
+      content.assetIds,
+      input.coverAssetId,
+      input.ogAssetId,
+    )
 
-    return this.save(
+    const saved = this.save(
       {
         ...current,
         title,
@@ -163,10 +253,19 @@ export class PostsService {
         content: content.json,
         html: content.html,
         wordCount: content.wordCount,
+        coverAssetId: input.coverAssetId,
+        coverAlt: input.coverAlt,
+        ogAssetId: input.ogAssetId,
       },
       input.updatedAt,
       now,
     )
+    this.assets.syncPostAssets(
+      saved.id,
+      refs,
+      new Date(now.getTime() + ASSET_GRACE_MS).toISOString(),
+    )
+    return toAdminPost(saved, now, this.loadMediaAssets([saved]))
   }
 
   changeStatus(id: number, input: StatusChangeInput) {
@@ -178,11 +277,12 @@ export class PostsService {
       )
     }
 
-    return this.save(
+    const saved = this.save(
       { ...current, ...this.statusFields(current, input, now) },
       input.updatedAt,
       now,
     )
+    return toAdminPost(saved, now, this.loadMediaAssets([saved]))
   }
 
   delete(id: number, updatedAt: string) {
@@ -193,8 +293,52 @@ export class PostsService {
         'Unpublish or archive this post before deleting it.',
       )
     }
+    const attached = this.assets.assetIdsForPost(id)
     if (!this.posts.delete(id, updatedAt))
       throw new ConflictException(STALE_POST)
+    const graceUntil = new Date(Date.now() + ASSET_GRACE_MS).toISOString()
+    this.assets.releaseUnreferencedAssets(attached, graceUntil)
+  }
+
+  private validateAssetRefs(
+    inlineIds: readonly string[],
+    coverAssetId: string | null,
+    ogAssetId: string | null,
+  ): PostAssetRef[] {
+    const refs: PostAssetRef[] = inlineIds.map((assetId) => ({
+      assetId,
+      role: 'inline',
+    }))
+    if (coverAssetId) refs.push({ assetId: coverAssetId, role: 'cover' })
+    if (ogAssetId) refs.push({ assetId: ogAssetId, role: 'og' })
+    if (refs.length === 0) return refs
+
+    const found = this.assets.findMany(refs.map((ref) => ref.assetId))
+    for (const ref of refs) {
+      if (!found.has(ref.assetId)) {
+        throw new BadRequestException(
+          'One or more referenced assets do not exist.',
+        )
+      }
+    }
+    if (ogAssetId) {
+      const ogAsset = found.get(ogAssetId)!
+      if (!(OG_ASSET_MIME_TYPES as readonly string[]).includes(ogAsset.mimeType)) {
+        throw new BadRequestException(
+          'Social card (OG) images must be PNG or JPEG.',
+        )
+      }
+    }
+    return refs
+  }
+
+  private loadMediaAssets(posts: readonly Post[]) {
+    const ids: string[] = []
+    for (const post of posts) {
+      if (post.coverAssetId) ids.push(post.coverAssetId)
+      if (post.ogAssetId) ids.push(post.ogAssetId)
+    }
+    return this.assets.findMany(ids)
   }
 
   private statusFields(
@@ -242,13 +386,13 @@ export class PostsService {
     }
   }
 
-  private save(post: Post, expectedUpdatedAt: string, now: Date) {
+  private save(post: Post, expectedUpdatedAt: string, now: Date): Post {
     const saved = this.posts.update(
       { ...post, updatedAt: nextTimestamp(post.updatedAt, now) },
       expectedUpdatedAt,
     )
     if (!saved) throw new ConflictException(STALE_POST)
-    return toAdminPost(saved, now)
+    return saved
   }
 
   private require(id: number) {

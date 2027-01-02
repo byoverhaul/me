@@ -6,11 +6,18 @@ import {
   Param,
 } from '@nestjs/common'
 import { PublicRoute } from '../admin/owner.guard'
+import { assetContentPath } from '../assets/asset-inspector'
+import {
+  AssetsRepository,
+  type AssetRecord,
+} from '../assets/assets.repository'
 import type { Post } from './post'
 import { excerptFrom, plainText, readingMinutes } from './post-content'
 import { PostsRepository } from './posts.repository'
 
-function toSummary(post: Post) {
+function toSummary(post: Post, assets: Map<string, AssetRecord>) {
+  const cover = post.coverAssetId ? assets.get(post.coverAssetId) : undefined
+  const og = post.ogAssetId ? assets.get(post.ogAssetId) : undefined
   return {
     slug: post.slug,
     title: post.title,
@@ -18,6 +25,23 @@ function toSummary(post: Post) {
     publishedAt: post.publishedAt!,
     updatedAt: post.updatedAt,
     readingMinutes: readingMinutes(post.wordCount),
+    coverImage: cover
+      ? {
+          src: assetContentPath(cover.id),
+          alt: post.coverAlt,
+          mimeType: cover.mimeType,
+          width: cover.width,
+          height: cover.height,
+        }
+      : null,
+    ogImage: og
+      ? {
+          src: assetContentPath(og.id),
+          mimeType: og.mimeType,
+          width: og.width,
+          height: og.height,
+        }
+      : null,
   }
 }
 
@@ -27,13 +51,23 @@ function toSummary(post: Post) {
  */
 @Controller('api/posts')
 export class PublicPostsController {
-  constructor(private readonly posts: PostsRepository) {}
+  constructor(
+    private readonly posts: PostsRepository,
+    private readonly assets: AssetsRepository,
+  ) {}
 
   @Get()
   @PublicRoute()
   @Header('Cache-Control', 'no-store')
   list() {
-    return { posts: this.posts.public(new Date().toISOString()).map(toSummary) }
+    const rows = this.posts.public(new Date().toISOString())
+    const ids = rows.flatMap((post) =>
+      [post.coverAssetId, post.ogAssetId].filter((id): id is string =>
+        Boolean(id),
+      ),
+    )
+    const assets = this.assets.findMany(ids)
+    return { posts: rows.map((post) => toSummary(post, assets)) }
   }
 
   @Get(':slug')
@@ -48,6 +82,10 @@ export class PublicPostsController {
       post.publishedAt !== null &&
       post.publishedAt <= now
     if (!live) throw new NotFoundException('No published post has this slug.')
-    return { ...toSummary(post), html: post.html }
+    const ids = [post.coverAssetId, post.ogAssetId].filter(
+      (id): id is string => Boolean(id),
+    )
+    const assets = this.assets.findMany(ids)
+    return { ...toSummary(post, assets), html: post.html }
   }
 }
