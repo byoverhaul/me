@@ -1,7 +1,7 @@
 import { Editor } from '@tiptap/core'
 import { adminFetch, byId, mountAdminShell } from '../admin-shell'
 import { swapText } from '../motion'
-import { fetchAssetStorageStatus } from './asset-upload'
+import { deleteBlogAsset, fetchAssetStorageStatus } from './asset-upload'
 import { editorExtensions } from './editor-extensions'
 import { mountImageDialog } from './image-dialog'
 import { countSkippedImages, transferredImages } from './image-transfer'
@@ -13,6 +13,10 @@ import {
   STATUS_LABELS,
   type AdminPost,
 } from './post-types'
+import {
+  collectPostAssetIds,
+  createSessionAssetTracker,
+} from './session-assets'
 import { mountStatusActions } from './status-actions'
 import { mountToolbar } from './toolbar'
 
@@ -50,9 +54,13 @@ let savedAt: Date | undefined
 let slugEdited = false
 let busy = false
 
+const sessionAssets = createSessionAssetTracker(deleteBlogAsset)
 const linkDialog = mountLinkDialog(() => editor)
-const imageDialog = mountImageDialog(() => editor)
-const postMedia = mountPostMedia(updateProgress)
+const imageDialog = mountImageDialog(
+  () => editor,
+  (id) => sessionAssets.trackUpload(id),
+)
+const postMedia = mountPostMedia(updateProgress, sessionAssets)
 
 function slugify(value: string) {
   return value
@@ -207,6 +215,19 @@ async function save(): Promise<AdminPost | undefined> {
       return undefined
     }
     const saved = (await response.json()) as AdminPost
+    const currentMedia = postMedia.values()
+    sessionAssets.reconcileSaved(
+      collectPostAssetIds(
+        saved.content,
+        saved.coverImage?.id,
+        saved.ogImage?.id,
+      ),
+      collectPostAssetIds(
+        editor.getJSON(),
+        currentMedia.coverAssetId,
+        currentMedia.ogAssetId,
+      ),
+    )
     if (!post) history.replaceState(null, '', `?id=${saved.id}`)
     // Edits made while the request was in flight stay unsaved.
     const unchanged = snapshot() === requestSnapshot
@@ -241,6 +262,7 @@ const statusActions = mountStatusActions({
   apply: showPost,
   showError: showFormError,
   discard() {
+    sessionAssets.discardAll()
     savedSnapshot = snapshot()
   },
 })
@@ -344,6 +366,7 @@ async function load() {
   slug.value = existing?.slug ?? ''
   excerpt.value = existing?.excerpt ?? ''
   postMedia.load(existing)
+  sessionAssets.reset()
   slugEdited = Boolean(existing)
   savedSnapshot = snapshot()
   if (existing) showPost(existing)

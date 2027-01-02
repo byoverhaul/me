@@ -67,3 +67,19 @@ export async function uploadBlogAsset(
   }
   return (await response.json()) as UploadedAsset
 }
+
+/**
+ * Best-effort delete for an unreferenced upload discarded in the editor.
+ * Uses `keepalive` so cleanup still completes across immediate navigation.
+ */
+export async function deleteBlogAsset(id: string): Promise<boolean> {
+  try {
+    const response = await adminFetch(
+      `/admin/api/assets/${encodeURIComponent(id)}`,
+      { method: 'DELETE', keepalive: true },
+    )
+    return response.ok
+  } catch {
+    return false
+  }
+}

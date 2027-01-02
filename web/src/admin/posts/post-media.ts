@@ -14,6 +14,8 @@ import type {
   PostCoverMedia,
 } from './post-types'
 
+import type { SessionAssetTracker } from './session-assets'
+
 export interface PostMediaValues {
   coverAssetId: string | null
   coverAlt: string
@@ -21,7 +23,13 @@ export interface PostMediaValues {
 }
 
 /** Manages the post cover image and Open Graph card controls in the sidebar. */
-export function mountPostMedia(onChange: () => void) {
+export function mountPostMedia(
+  onChange: () => void,
+  sessionAssets?: Pick<
+    SessionAssetTracker,
+    'trackUpload' | 'discardIfUnsaved' | 'discardOrphan'
+  >,
+) {
   const coverInput = byId<HTMLInputElement>('cover-file')
   const coverUpload = byId<HTMLButtonElement>('cover-upload')
   const coverRemove = byId<HTMLButtonElement>('cover-remove')
@@ -138,7 +146,12 @@ export function mountPostMedia(onChange: () => void) {
         maxBytesByType: storageStatus.maxBytes,
         signal: controller.signal,
       })
-      if (generation !== coverGeneration) return
+      if (generation !== coverGeneration) {
+        sessionAssets?.discardOrphan(uploaded.id)
+        return
+      }
+      const previousId = cover?.id
+      sessionAssets?.trackUpload(uploaded.id)
       cover = {
         id: uploaded.id,
         src: uploaded.src,
@@ -147,6 +160,7 @@ export function mountPostMedia(onChange: () => void) {
         width: uploaded.width,
         height: uploaded.height,
       }
+      sessionAssets?.discardIfUnsaved(previousId)
       onChange()
     } catch (error) {
       if (generation !== coverGeneration || controller.signal.aborted) return
@@ -165,10 +179,12 @@ export function mountPostMedia(onChange: () => void) {
 
   coverRemove.addEventListener('click', () => {
     cancelCoverUpload()
+    const previousId = cover?.id
     cover = null
     coverAltInput.value = ''
     showError(coverError, '')
     renderCover()
+    sessionAssets?.discardIfUnsaved(previousId)
     onChange()
   })
 
@@ -202,7 +218,12 @@ export function mountPostMedia(onChange: () => void) {
         maxBytesByType: storageStatus.maxBytes,
         signal: controller.signal,
       })
-      if (generation !== ogGeneration) return
+      if (generation !== ogGeneration) {
+        sessionAssets?.discardOrphan(uploaded.id)
+        return
+      }
+      const previousId = og?.id
+      sessionAssets?.trackUpload(uploaded.id)
       og = {
         id: uploaded.id,
         src: uploaded.src,
@@ -210,6 +231,7 @@ export function mountPostMedia(onChange: () => void) {
         width: uploaded.width,
         height: uploaded.height,
       }
+      sessionAssets?.discardIfUnsaved(previousId)
       onChange()
     } catch (error) {
       if (generation !== ogGeneration || controller.signal.aborted) return
@@ -228,9 +250,11 @@ export function mountPostMedia(onChange: () => void) {
 
   ogRemove.addEventListener('click', () => {
     cancelOgUpload()
+    const previousId = og?.id
     og = null
     showError(ogError, '')
     renderOg()
+    sessionAssets?.discardIfUnsaved(previousId)
     onChange()
   })
 

@@ -49,7 +49,10 @@ function insertImage(editor: Editor, attrs: SelectedImage, at?: number) {
 }
 
 /** Modal for uploading a new blog figure or editing an existing selected figure. */
-export function mountImageDialog(getEditor: () => Editor | undefined) {
+export function mountImageDialog(
+  getEditor: () => Editor | undefined,
+  onUpload?: (assetId: string) => void,
+) {
   const dialog = byId<HTMLDialogElement>('image-dialog')
   const title = byId('image-dialog-title')
   const form = dialog.querySelector('form')!
@@ -188,6 +191,7 @@ export function mountImageDialog(getEditor: () => Editor | undefined) {
       submit.textContent = 'Uploading…'
       try {
         const uploaded = await uploadBlogAsset(file, uploadRules())
+        onUpload?.(uploaded.id)
         attrs = {
           src: uploaded.src,
           alt,
