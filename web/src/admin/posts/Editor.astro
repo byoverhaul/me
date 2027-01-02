@@ -30,7 +30,9 @@ import {
   InputGroupText,
 } from '../ui/input-group'
 import { Label } from '../ui/label'
+import { NativeSelect, NativeSelectOption } from '../ui/native-select'
 import { Textarea } from '../ui/textarea'
+import { CODE_LANGUAGES } from './code-languages'
 import stylesheet from './posts.css?url'
 import { MAX_DISPLAY_WIDTH, MIN_DISPLAY_WIDTH } from './image-size'
 
@@ -123,15 +125,36 @@ const toolbarGroups = [
           toolbarGroups.map((group) => (
             <div class="post-toolbar-group">
               {group.map(({ action, label, keys, icon }) => (
-                <button
-                  type="button"
-                  class="post-tool"
-                  data-action={action}
-                  aria-label={label}
-                  title={keys ? `${label} (${keys})` : label}
-                >
-                  <AdminIcon icon={icon} />
-                </button>
+                <>
+                  <button
+                    type="button"
+                    class="post-tool"
+                    data-action={action}
+                    aria-label={label}
+                    title={keys ? `${label} (${keys})` : label}
+                  >
+                    <AdminIcon icon={icon} />
+                  </button>
+                  {action === 'codeBlock' && (
+                    <NativeSelect
+                      id="code-language"
+                      className="hover:bg-accent h-10 w-30 border-transparent bg-transparent pr-7 pl-2 shadow-none max-[48rem]:h-11"
+                      aria-label="Code block language"
+                      title="Code block language"
+                      autoComplete="off"
+                      defaultValue="none"
+                    >
+                      <NativeSelectOption value="none" hidden>
+                        Language
+                      </NativeSelectOption>
+                      <NativeSelectOption value="other" hidden />
+                      <NativeSelectOption value="">Plain text</NativeSelectOption>
+                      {CODE_LANGUAGES.map(({ value, label }) => (
+                        <NativeSelectOption value={value}>{label}</NativeSelectOption>
+                      ))}
+                    </NativeSelect>
+                  )}
+                </>
               ))}
             </div>
           ))

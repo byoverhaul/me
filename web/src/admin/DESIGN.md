@@ -61,6 +61,9 @@ nothing smaller except the avatar initials.
   `admin.css`. Use them for every field, and add more with
   `bunx --bun shadcn@latest add <name>` from `web/`. Controls are 2.75rem tall
   with 1rem text.
+- **Code language picker** ([`language-picker.ts`](posts/language-picker.ts)): a
+  native select beside the code block button. Outside a code block it reads
+  "Language", and a choice starts one.
 - **Date time picker**
   ([`date-time-picker.tsx`](posts/date-time-picker.tsx)): a shadcn Calendar and
   time Input in the schedule panel. It loads when scheduling starts.

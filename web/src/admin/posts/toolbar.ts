@@ -1,4 +1,5 @@
 import type { Editor } from '@tiptap/core'
+import { mountLanguagePicker } from './language-picker'
 
 interface ToolbarAction {
   run: (editor: Editor) => void
@@ -70,13 +71,18 @@ export function mountToolbar(
   }
 
   const buttons = [...toolbar.querySelectorAll<HTMLButtonElement>('[data-action]')]
+  const picker = toolbar.querySelector<HTMLSelectElement>('#code-language')!
+  const syncPicker = mountLanguagePicker(picker, editor)
+  const controls = [
+    ...toolbar.querySelectorAll<HTMLElement>('[data-action], #code-language'),
+  ]
   let current = 0
 
-  function focusButton(index: number) {
-    buttons[current].tabIndex = -1
-    current = (index + buttons.length) % buttons.length
-    buttons[current].tabIndex = 0
-    buttons[current].focus()
+  /** Makes one control the toolbar's tab stop. */
+  function setCurrent(index: number) {
+    controls[current].tabIndex = -1
+    current = (index + controls.length) % controls.length
+    controls[current].tabIndex = 0
   }
 
   function sync() {
@@ -89,15 +95,19 @@ export function mountToolbar(
       const enabled = action.enabled?.(editor) ?? true
       button.setAttribute('aria-disabled', String(!enabled))
     }
+    syncPicker()
   }
 
-  buttons.forEach((button, index) => {
-    button.tabIndex = index === 0 ? 0 : -1
+  controls.forEach((control, index) => {
+    control.tabIndex = index === 0 ? 0 : -1
+  })
+  picker.addEventListener('focus', () => setCurrent(controls.indexOf(picker)))
+  buttons.forEach((button) => {
     // Keep the editor's focus and selection when a button is clicked.
     button.addEventListener('mousedown', (event) => event.preventDefault())
     button.addEventListener('click', () => {
       if (button.getAttribute('aria-disabled') === 'true') return
-      current = index
+      setCurrent(controls.indexOf(button))
       actions[button.dataset.action!].run(editor)
     })
   })
@@ -107,11 +117,12 @@ export function mountToolbar(
       ArrowRight: current + 1,
       ArrowLeft: current - 1,
       Home: 0,
-      End: buttons.length - 1,
+      End: controls.length - 1,
     }
     if (!(event.key in moves)) return
     event.preventDefault()
-    focusButton(moves[event.key])
+    setCurrent(moves[event.key])
+    controls[current].focus()
   })
 
   editor.on('transaction', sync)

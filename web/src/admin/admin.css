@@ -125,7 +125,7 @@
  * shadcn components only need their form controls without browser styles.
  */
 @layer base {
-  :where([data-slot], [data-slot] *):where(button, input, textarea) {
+  :where([data-slot], [data-slot] *):where(button, input, select, textarea) {
     margin: 0;
     padding: 0;
     border: 0 solid;

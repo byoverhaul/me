@@ -95,7 +95,9 @@ SVG hygiene), stored in self-hosted RustFS, and served via signed redirects from
 drop image files into the post to add them; each one asks for alt text before it
 uploads. Images inside pasted web content are left out, because posts can only use
 uploaded images. Drag the right edge of an image to resize it, or
-set its width in the image dialog. If you add Tiptap
+set its width in the image dialog. Pick a code block's language beside its
+toolbar button, or type it after the opening backticks, as in ` ```ts `; the
+`sawah` theme colors code that names one. If you add Tiptap
 extensions, add them to both
 [`api/src/posts/post-extensions.ts`](api/src/posts/post-extensions.ts) and
 [`web/src/admin/posts/editor-extensions.ts`](web/src/admin/posts/editor-extensions.ts).

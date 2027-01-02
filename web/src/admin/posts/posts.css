@@ -224,7 +224,7 @@
     border-left: 1px solid var(--hairline);
   }
   .post-tool {
-    width: 2.5rem;
+    width: 2.25rem;
     min-height: 2.5rem;
     padding: 0;
     border-color: transparent;
@@ -586,9 +586,6 @@
     }
     .post-sheet {
       margin-right: 1.75rem;
-    }
-    .post-tool {
-      width: 2.25rem;
     }
     .post-details {
       position: static;
