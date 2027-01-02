@@ -24,6 +24,16 @@
   --accent-fill: #6fb5fb;
   --on-accent: #0b1825;
   --screen-brightness: 1.5;
+  --syntax-text: var(--ink);
+  --syntax-comment: #a9afb6;
+  --syntax-keyword: var(--accent);
+  --syntax-string: #a9d8b0;
+  --syntax-number: #f0b98d;
+  --syntax-type: #86d6d0;
+  --syntax-function: #d3c0ff;
+  --syntax-property: #c3d0e6;
+  --syntax-added: #a9d8b0;
+  --syntax-removed: #ffa9a0;
 
   --font: 'Mona Sans Variable', ui-sans-serif, system-ui, sans-serif;
   --font-code: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
@@ -59,6 +69,16 @@
   --accent-fill: #2a7acb;
   --on-accent: #ffffff;
   --screen-brightness: 1;
+  --syntax-text: var(--ink);
+  --syntax-comment: #4b5056;
+  --syntax-keyword: var(--accent);
+  --syntax-string: #1f5a33;
+  --syntax-number: #8a3a10;
+  --syntax-type: #0d5a5c;
+  --syntax-function: #5b3b9c;
+  --syntax-property: #3a4a66;
+  --syntax-added: #1f5a33;
+  --syntax-removed: #982a22;
 }
 
 *,

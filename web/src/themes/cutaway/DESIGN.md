@@ -37,6 +37,11 @@ Tokens live in `styles/theme.css`, each with a dark and a light value.
 
 Text pairs meet WCAG AA on the ground and on every plate face, in both modes.
 
+Code is the one exception to the single accent. A block that names its language
+is colored like an editor: `shared/syntax.css` maps the markup from
+`lib/highlight.ts` to the `--syntax-*` tokens, with the blue accent on keywords
+and muted tints for the rest. Each keeps at least 4.5:1 on `--plate-shade`.
+
 ## Type
 
 Mona Sans, self-hosted, in one family. Headings are 600 with tight tracking; body
