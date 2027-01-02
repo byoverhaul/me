@@ -1,0 +1,205 @@
+require('reflect-metadata')
+
+const assert = require('node:assert/strict')
+const { test } = require('node:test')
+const {
+  readAssetStorageConfig,
+} = require('../dist/assets/asset-storage.config')
+const { S3ObjectStorage } = require('../dist/assets/s3-object-storage')
+const {
+  blogAssetObjectKey,
+  inspectAsset,
+  InvalidAssetError,
+  parseAssetContentPath,
+} = require('../dist/assets/asset-inspector')
+
+const BASE_ENV = {
+  CMS_ORIGIN: 'https://byoverhaul.com',
+  STORAGE_ENDPOINT: 'http://127.0.0.1:9000',
+  STORAGE_PUBLIC_ENDPOINT: 'https://media.byoverhaul.com',
+  STORAGE_ACCESS_KEY_ID: 'me-prod-api',
+  STORAGE_SECRET_ACCESS_KEY: 'super-secret-value',
+  STORAGE_BUCKET: 'me-prod',
+  STORAGE_PREFIX: 'production',
+}
+
+test('disables storage cleanly when no STORAGE_* variables are set', () => {
+  const config = readAssetStorageConfig({ CMS_ORIGIN: 'https://byoverhaul.com' })
+  assert.equal(config.enabled, false)
+  assert.equal(config.region, 'us-east-1')
+})
+
+test('reads a complete storage configuration and defaults region and public endpoint', () => {
+  const config = readAssetStorageConfig({
+    CMS_ORIGIN: 'http://127.0.0.1:4321',
+    STORAGE_ENDPOINT: 'http://127.0.0.1:9000',
+    STORAGE_ACCESS_KEY_ID: 'me-dev-api',
+    STORAGE_SECRET_ACCESS_KEY: 'secret',
+    STORAGE_BUCKET: 'me-dev',
+    STORAGE_PREFIX: 'local',
+  })
+  assert.equal(config.enabled, true)
+  assert.equal(config.publicEndpoint, 'http://127.0.0.1:9000')
+  assert.equal(config.region, 'us-east-1')
+})
+
+test('rejects partial or invalid storage configurations', () => {
+  assert.throws(
+    () => readAssetStorageConfig({ STORAGE_PREFIX: 'local' }),
+    /STORAGE_ENDPOINT/,
+  )
+  assert.throws(
+    () =>
+      readAssetStorageConfig({
+        ...BASE_ENV,
+        STORAGE_PUBLIC_ENDPOINT: 'http://media.byoverhaul.com',
+      }),
+    /must use HTTPS/,
+  )
+  assert.throws(
+    () =>
+      readAssetStorageConfig({
+        ...BASE_ENV,
+        STORAGE_ENDPOINT: 'http://127.0.0.1:9000/extra-path',
+      }),
+    /origin without a path/,
+  )
+  assert.throws(
+    () => readAssetStorageConfig({ ...BASE_ENV, STORAGE_BUCKET: 'Bad_Bucket' }),
+    /STORAGE_BUCKET/,
+  )
+  assert.throws(
+    () => readAssetStorageConfig({ ...BASE_ENV, STORAGE_PREFIX: 'bad/prefix' }),
+    /STORAGE_PREFIX/,
+  )
+  assert.throws(
+    () =>
+      readAssetStorageConfig({
+        ...BASE_ENV,
+        STORAGE_SECRET_ACCESS_KEY: 'has space',
+      }),
+    /whitespace/,
+  )
+})
+
+test('S3ObjectStorage signs path-style GET and HEAD URLs against publicEndpoint', async (t) => {
+  const config = readAssetStorageConfig(BASE_ENV)
+  const storage = new S3ObjectStorage(config)
+  t.after(() => storage.onModuleDestroy())
+
+  const key = blogAssetObjectKey(
+    config.objectPrefix,
+    '01950000-0000-7000-8000-000000000001',
+    'image/svg+xml',
+  )
+  assert.equal(
+    key,
+    'assets/production/blog/01950000-0000-7000-8000-000000000001.svg',
+  )
+
+  const getUrl = new URL(await storage.presignGet(key, 3600))
+  assert.equal(getUrl.origin, 'https://media.byoverhaul.com')
+  assert.equal(getUrl.pathname, `/${config.bucket}/${key}`)
+  assert.match(getUrl.searchParams.get('X-Amz-Signature') ?? '', /^[0-9a-f]{64}$/)
+  assert.equal(getUrl.searchParams.get('X-Amz-Expires'), '3600')
+
+  const headUrl = new URL(await storage.presignHead(key, 300))
+  assert.equal(headUrl.origin, 'https://media.byoverhaul.com')
+  assert.equal(headUrl.pathname, `/${config.bucket}/${key}`)
+  assert.match(
+    headUrl.searchParams.get('X-Amz-Signature') ?? '',
+    /^[0-9a-f]{64}$/,
+  )
+})
+
+test('parses valid asset content paths and rejects malformed ones', () => {
+  const id = '01950000-0000-7000-8000-000000000001'
+  assert.equal(parseAssetContentPath(`/api/assets/${id}/content`), id)
+  assert.equal(parseAssetContentPath('/api/assets/not-a-uuid/content'), null)
+  assert.equal(parseAssetContentPath('https://evil.test/img.png'), null)
+})
+
+test('inspects valid PNG, WebP (VP8X/VP8L), JPEG, and Fieldbook SVG files', () => {
+  // Minimal PNG header (1200x630)
+  const png = new Uint8Array(24)
+  png.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52])
+  const pngView = new DataView(png.buffer)
+  pngView.setUint32(16, 1200)
+  pngView.setUint32(20, 630)
+  assert.deepEqual(inspectAsset(png, 'image/png'), {
+    mimeType: 'image/png',
+    width: 1200,
+    height: 630,
+    byteSize: 24,
+  })
+
+  // Minimal WebP VP8X header (1472x736)
+  const webp = new Uint8Array(30)
+  webp.set(Buffer.from('RIFF\x16\x00\x00\x00WEBPVP8X', 'binary'))
+  const w = 1472 - 1
+  const h = 736 - 1
+  webp[24] = w & 0xff
+  webp[25] = (w >> 8) & 0xff
+  webp[26] = (w >> 16) & 0xff
+  webp[27] = h & 0xff
+  webp[28] = (h >> 8) & 0xff
+  webp[29] = (h >> 16) & 0xff
+  assert.deepEqual(inspectAsset(webp, 'image/webp'), {
+    mimeType: 'image/webp',
+    width: 1472,
+    height: 736,
+    byteSize: 30,
+  })
+
+  // Minimal JPEG with SOF0 (800x600)
+  const jpeg = new Uint8Array([
+    0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x02, 0x58, 0x03, 0x20, 0x01,
+    0x00, 0xff, 0xd9,
+  ])
+  assert.deepEqual(inspectAsset(jpeg, 'image/jpeg'), {
+    mimeType: 'image/jpeg',
+    width: 800,
+    height: 600,
+    byteSize: jpeg.byteLength,
+  })
+
+  // Fieldbook animated SVG with CSS @keyframes and internal #dots pattern
+  const svg = Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 736 414" width="736" height="414">
+      <defs><pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="0.9"/></pattern></defs>
+      <style>@media (prefers-reduced-motion: no-preference) { .flow { animation: fb 2.8s linear infinite; } } @keyframes fb { to { stroke-dashoffset: -20; } }</style>
+      <rect width="736" height="414" fill="#FAF7F2"/>
+      <rect width="700" height="350" fill="url(#dots)"/>
+    </svg>`,
+  )
+  assert.deepEqual(inspectAsset(svg, 'image/svg+xml'), {
+    mimeType: 'image/svg+xml',
+    width: 736,
+    height: 414,
+    byteSize: svg.byteLength,
+  })
+})
+
+test('rejects spoofed files and unsafe SVG payloads', () => {
+  const pngAsJpeg = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+  assert.throws(() => inspectAsset(pngAsJpeg, 'image/jpeg'), InvalidAssetError)
+  assert.throws(() => inspectAsset(new Uint8Array(), 'image/png'), InvalidAssetError)
+
+  const unsafeSvgs = [
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><script>alert(1)</script></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" onload="alert(1)"></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><foreignObject><div>hi</div></foreignObject></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><a href="javascript:alert(1)"></a></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><image href="https://evil.test/x.png"/></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><style>@import url("https://fonts.googleapis.com/css");</style></svg>',
+    '<!DOCTYPE svg [<!ENTITY xxe SYSTEM "file:///etc/passwd">]><svg viewBox="0 0 10 10"></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10"/></svg>',
+  ]
+  for (const payload of unsafeSvgs) {
+    assert.throws(
+      () => inspectAsset(Buffer.from(payload), 'image/svg+xml'),
+      InvalidAssetError,
+      `Expected SVG to be rejected: ${payload}`,
+    )
+  }
+})
