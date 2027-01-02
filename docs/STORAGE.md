@@ -49,15 +49,25 @@ Readers / OG  ──▶ GET /api/assets/:id/content   │
      UUID v4 URL so editor previews work without extra auth hops. Do not share
      draft preview asset URLs externally if immediate revocation is required, as
      `GET` redirects remain browser-cacheable for 50 minutes.
-4. **Atomic lifecycle & orphan cleanup:** New uploads insert in `uploading`
-   state, become `ready` only after `PutObject` succeeds, and move to `deleting`
-   immediately on failure. Post create/update/delete and `post_assets` reference
-   sync run inside single SQLite transactions. Unattached uploads and assets
-   detached from edited or deleted posts enter a 7-day grace window
-   (`assets.expires_at`). An hourly sweeper atomically claims expired
-   unreferenced rows into `deleting` before calling RustFS `DeleteObject`,
-   eliminating concurrent-attach races and deferring failed keys with 1-hour
-   backoff so a single failing object cannot starve the queue.
+4. **Atomic lifecycle & immediate/orphan cleanup:** New uploads insert in
+   `uploading` state, become `ready` only after `PutObject` succeeds, and move
+   to `deleting` immediately on failure. Post create/update/delete and
+   `post_assets` reference sync run inside single SQLite transactions.
+   - **Detached on save or post delete:** Removing an asset from a post and
+     saving—or deleting the post—marks any newly unreferenced asset due
+     immediately and purges it from RustFS and SQLite right after the
+     transaction commits (best-effort, so a RustFS outage never fails a post
+     save or delete).
+   - **Discarded before save:** `DELETE /admin/api/assets/:id` (owner-only,
+     same-origin) immediately deletes an unreferenced upload discarded in the
+     editor and refuses still-referenced assets with `409 Conflict`, protecting
+     saved/published posts from unsaved edits.
+   - **Abandoned uploads & retry sweeper:** Unattached uploads that are never
+     explicitly discarded keep a 7-day grace window (`assets.expires_at`). A
+     startup and hourly sweeper atomically claims expired rows into `deleting`
+     with a 5-minute lease before calling RustFS `DeleteObject`, eliminating
+     concurrent-attach and duplicate-claim races and deferring failed keys with
+     1-hour backoff so a single failing object cannot starve the queue.
 
 ## Production VPS Configuration (`~/me/.env`)
 
