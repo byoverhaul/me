@@ -53,4 +53,11 @@ export const MIGRATIONS: readonly string[] = [
     CHECK (state IN ('uploading', 'ready', 'deleting'));
   CREATE INDEX assets_state_expires_at ON assets (state, expires_at)
     WHERE expires_at IS NOT NULL;`,
+  `CREATE TABLE mcp_idempotency_keys (
+    key TEXT PRIMARY KEY,
+    post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+    request_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX mcp_idempotency_keys_post_id ON mcp_idempotency_keys (post_id);`,
 ]

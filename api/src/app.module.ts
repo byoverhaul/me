@@ -24,6 +24,7 @@ import { GitHubActivity } from './contributions/github-activity'
 import { GitHubActivityController } from './contributions/github-activity.controller'
 import { HealthController } from './health.controller'
 import { BlogTools } from './mcp/blog-tools'
+import { IdempotencyRepository } from './mcp/idempotency.repository'
 import { McpController } from './mcp/mcp.controller'
 import { AdminPostsController } from './posts/admin-posts.controller'
 import { PublicPostsController } from './posts/public-posts.controller'
@@ -71,6 +72,7 @@ import { SiteThemeRepository } from './site-theme/site-theme.repository'
     PostsRepository,
     PostsService,
     SiteThemeRepository,
+    IdempotencyRepository,
     BlogTools,
     { provide: APP_GUARD, useClass: OwnerGuard },
   ],

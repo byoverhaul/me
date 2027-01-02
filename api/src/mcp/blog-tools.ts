@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import {
   BadRequestException,
   ConflictException,
@@ -8,6 +9,7 @@ import {
 import { McpServer } from '@modelcontextprotocol/server'
 import * as z from 'zod'
 import { CmsConfig } from '../admin/cms-config'
+import { Database } from '../database/database'
 import { InvalidPostContent } from '../posts/post-content'
 import {
   EXCERPT_MAX_LENGTH,
@@ -23,11 +25,14 @@ import {
 import { POST_STATUSES } from '../posts/post-status'
 import { PostsService } from '../posts/posts.service'
 import { isValidSlug, SLUG_MAX_LENGTH } from '../posts/slug'
+import { IdempotencyRepository } from './idempotency.repository'
 
 const SERVER_NAME = 'byoverhaul-blog'
 const SERVER_VERSION = '1.0.0'
 const LIST_POSTS_DEFAULT_LIMIT = 50
 const LIST_POSTS_MAX_LIMIT = 100
+const IDEMPOTENCY_KEY_MAX_LENGTH = 128
+const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9._:-]+$/
 const SLUG_DESCRIPTION = `URL slug: lowercase letters, numbers, and single hyphens, up to ${SLUG_MAX_LENGTH} characters.`
 
 const INSTRUCTIONS = `Write drafts for the blog. You cannot publish, schedule, or delete posts: the owner reviews every draft and decides. After saving a draft, give the owner its reviewUrl.
@@ -60,6 +65,8 @@ export class BlogTools {
   constructor(
     private readonly posts: PostsService,
     private readonly config: CmsConfig,
+    private readonly database: Database,
+    private readonly idempotency: IdempotencyRepository,
   ) {}
 
   /** Requests are stateless, so each one gets its own server. */
@@ -146,6 +153,12 @@ export class BlogTools {
             .string()
             .optional()
             .describe(`${SLUG_DESCRIPTION} Made from the title when omitted.`),
+          idempotencyKey: z
+            .string()
+            .optional()
+            .describe(
+              `Optional client key (up to ${IDEMPOTENCY_KEY_MAX_LENGTH} characters: letters, numbers, ., _, :, -) so retries return the same draft instead of creating a duplicate.`,
+            ),
         }),
         annotations: {
           destructiveHint: false,
@@ -153,12 +166,8 @@ export class BlogTools {
           openWorldHint: false,
         },
       },
-      ({ markdown, ...fields }) =>
-        this.run('create_draft', () => {
-          const draft = parseDraft(fields)
-          draft.content = markdownToPostJson(markdown)
-          return this.describe(this.posts.create(draft))
-        }),
+      (input) =>
+        this.run('create_draft', () => this.describe(this.createDraft(input))),
     )
 
     server.registerTool(
@@ -187,6 +196,61 @@ export class BlogTools {
     )
 
     return server
+  }
+
+  private createDraft({
+    markdown,
+    idempotencyKey,
+    ...fields
+  }: {
+    title: string
+    markdown: string
+    excerpt?: string
+    slug?: string
+    idempotencyKey?: string
+  }) {
+    if (
+      idempotencyKey !== undefined &&
+      (idempotencyKey.length === 0 ||
+        idempotencyKey.length > IDEMPOTENCY_KEY_MAX_LENGTH ||
+        !IDEMPOTENCY_KEY_PATTERN.test(idempotencyKey))
+    ) {
+      throw new BadRequestException(
+        `idempotencyKey must use letters, numbers, ., _, :, or -, up to ${IDEMPOTENCY_KEY_MAX_LENGTH} characters.`,
+      )
+    }
+    const draft = parseDraft(fields)
+    if (idempotencyKey === undefined) {
+      draft.content = markdownToPostJson(markdown)
+      return this.posts.create(draft)
+    }
+
+    const requestHash = hashCreateDraftRequest({
+      title: draft.title,
+      slug: draft.slug,
+      excerpt: draft.excerpt,
+      markdown,
+    })
+    return this.database.transaction(() => {
+      const existing = this.idempotency.find(idempotencyKey)
+      if (existing) {
+        if (existing.requestHash !== requestHash) {
+          throw new ConflictException(
+            'This idempotencyKey was already used for a different draft.',
+          )
+        }
+        return this.posts.get(existing.postId)
+      }
+      draft.content = markdownToPostJson(markdown)
+      const created = this.posts.create(draft)
+      this.idempotency.insert({
+        key: idempotencyKey,
+        postId: created.id,
+        requestHash,
+        createdAt: created.createdAt,
+      })
+      return created
+    })
   }
 
   private updateDraft(input: {
@@ -271,6 +335,24 @@ export class BlogTools {
       return { ...text('The CMS could not complete this.'), isError: true }
     }
   }
+}
+
+function hashCreateDraftRequest(input: {
+  title: string
+  slug?: string
+  excerpt: string
+  markdown: string
+}) {
+  return createHash('sha256')
+    .update(
+      JSON.stringify([
+        input.title,
+        input.slug ?? '',
+        input.excerpt,
+        input.markdown,
+      ]),
+    )
+    .digest('hex')
 }
 
 function text(value: string) {

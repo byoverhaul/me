@@ -252,6 +252,43 @@ test('paginates list_posts and surfaces slugLocked on unpublished posts', async 
   assert.equal(read.slugLocked, true)
 })
 
+test('deduplicates create_draft retries by idempotencyKey and rejects mismatched payloads', async () => {
+  const first = await createDraft({
+    title: 'Retryable draft',
+    markdown: 'Same body.',
+    idempotencyKey: 'agent-run:2027-01-02:1',
+  })
+  const retry = await createDraft({
+    title: 'Retryable draft',
+    markdown: 'Same body.',
+    idempotencyKey: 'agent-run:2027-01-02:1',
+  })
+  assert.equal(retry.id, first.id)
+  assert.equal(posts.list().posts.length, 1)
+
+  const conflict = await createDraft({
+    title: 'Different draft',
+    markdown: 'Same body.',
+    idempotencyKey: 'agent-run:2027-01-02:1',
+  })
+  assert.match(conflict.error, /already used for a different draft/)
+  assert.equal(posts.list().posts.length, 1)
+
+  const badKey = await createDraft({
+    idempotencyKey: 'has spaces',
+  })
+  assert.match(badKey.error, /idempotencyKey/)
+
+  posts.delete(first.id, first.updatedAt)
+  const recreated = await createDraft({
+    title: 'Reused after delete',
+    markdown: 'Fresh body.',
+    idempotencyKey: 'agent-run:2027-01-02:1',
+  })
+  assert.equal(recreated.title, 'Reused after delete')
+  assert.equal(posts.get(recreated.id).title, 'Reused after delete')
+})
+
 test('updates only the given fields and rejects stale edits', async () => {
   const draft = await createDraft({ excerpt: 'Keep me' })
   const updated = await call('update_draft', {
