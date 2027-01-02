@@ -161,6 +161,14 @@ services:
       - traefik.http.routers.me-cms.middlewares=me-cms-ratelimit
       - traefik.http.middlewares.me-cms-ratelimit.ratelimit.average=5
       - traefik.http.middlewares.me-cms-ratelimit.ratelimit.burst=10
+      # AI agents save drafts here with their own token; the API returns 404 without one configured.
+      - "traefik.http.routers.me-mcp.rule=Host(`byoverhaul.com`) && Path(`/mcp`)"
+      - traefik.http.routers.me-mcp.priority=100
+      - traefik.http.routers.me-mcp.entrypoints=websecure
+      - traefik.http.routers.me-mcp.tls=true
+      - traefik.http.routers.me-mcp.tls.certresolver=letsencrypt
+      - traefik.http.routers.me-mcp.service=me-cms
+      - traefik.http.routers.me-mcp.middlewares=me-cms-ratelimit
       # Profile contributions use the site's rate limit, separate from CMS sign-in.
       - "traefik.http.routers.me-contributions.rule=Host(`byoverhaul.com`) && Path(`/api/github/contributions`)"
       - traefik.http.routers.me-contributions.entrypoints=websecure

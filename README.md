@@ -103,6 +103,41 @@ Public `/blog/` pages render on demand in the apex profile, so publishing needs
 no rebuild. With `bun dev`, Astro renders them itself and reads posts from
 `CMS_API_TARGET`. The GitHub Pages profile has no blog.
 
+### AI drafts over MCP
+
+AI agents can save blog drafts through the [MCP](https://modelcontextprotocol.io)
+endpoint at `/mcp`. They can list and read posts, create drafts, and edit
+drafts. They cannot publish, schedule, or delete, and cannot change a post that
+is not a draft. Review each draft in `/admin/`, then edit, schedule, or publish
+it there.
+
+Agents write Markdown with the formatting the editor supports. Tables, images,
+task lists, and HTML are rejected with an explanation. Add images in the admin;
+after that, agents can still edit the draft's title, slug, and excerpt but not
+its body.
+
+1. Generate a token and its hash:
+
+   ```bash
+   token=$(openssl rand -hex 32)
+   echo "Token: $token"
+   printf %s "$token" | sha256sum | cut -d' ' -f1
+   ```
+
+2. Set `CMS_MCP_TOKEN_SHA256` to the hash in `.env` and recreate the API. Keep
+   the token itself in your password manager. To revoke it, replace or clear the
+   hash.
+3. Connect an agent, for example Claude Code. Locally, use
+   `http://127.0.0.1:3000/mcp` with `bun run dev:api`.
+
+   ```bash
+   claude mcp add --scope user --transport http byoverhaul-blog \
+     https://byoverhaul.com/mcp --header "Authorization: Bearer $token"
+   ```
+
+The token can read every post, including unpublished ones. Clients that only
+support OAuth sign-in cannot connect.
+
 ## Site themes
 
 The site can hold several complete designs and switch between them without a
@@ -152,6 +187,7 @@ cp .env.example .env
 | `CMS_GITHUB_CLIENT_ID` | Client ID of the GitHub OAuth app | — |
 | `CMS_GITHUB_CLIENT_SECRET` | Client secret of the GitHub OAuth app | — |
 | `CMS_GITHUB_OWNER_ID` | Numeric ID of the single GitHub account allowed to sign in | — |
+| `CMS_MCP_TOKEN_SHA256` | SHA-256 of the token AI agents use to save drafts through `/mcp` (empty disables it) | — |
 | `CMS_API_TARGET` | Internal API origin for the Astro development proxy and the blog server | `http://127.0.0.1:3000` |
 | `CMS_DATABASE_PATH` | SQLite file for blog posts when the API runs outside Docker | `data/cms.sqlite` in `api/` |
 | `GITHUB_CONTRIBUTIONS_TOKEN` | Optional fine-grained GitHub token with public repository read access for the contribution calendar | — |

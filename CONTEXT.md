@@ -24,6 +24,10 @@ The live theme is the one site theme visitors see, chosen by the owner in the ad
 
 A post is one blog article written in the admin editor. Its content is stored as Tiptap JSON, validated against the StarterKit schema, and rendered to HTML by the CMS on every save. The public blog prints only that server-rendered HTML.
 
+## Agent draft
+
+An agent draft is a post an AI agent saved through the CMS's MCP endpoint. It is an ordinary draft: agents can create and edit drafts, and only the owner can publish, schedule, archive, or delete a post.
+
 ## Post status
 
 A post status is `draft`, `scheduled`, `published`, or `archived`. Drafts and archived posts are hidden from the blog; published posts are listed newest first. Allowed transitions are fixed in `api/src/posts/post-status.ts`, and only drafts and archived posts can be deleted.
