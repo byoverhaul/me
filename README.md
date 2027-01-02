@@ -91,7 +91,9 @@ the HTML that readers get. In-article diagrams/images, post covers, and Open
 Graph cards are uploaded through `/admin/api/assets`, verified (including strict
 SVG hygiene), stored in self-hosted RustFS, and served via signed redirects from
 `/api/assets/:id/content`. See [docs/STORAGE.md](docs/STORAGE.md) and
-[docs/BLOG_ASSET_DESIGN.md](docs/BLOG_ASSET_DESIGN.md). If you add Tiptap
+[docs/BLOG_ASSET_DESIGN.md](docs/BLOG_ASSET_DESIGN.md). In the editor, paste or
+drop image files into the post to add them; each one asks for alt text before it
+uploads. If you add Tiptap
 extensions, add them to both
 [`api/src/posts/post-extensions.ts`](api/src/posts/post-extensions.ts) and
 [`web/src/admin/posts/editor-extensions.ts`](web/src/admin/posts/editor-extensions.ts).

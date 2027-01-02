@@ -4,6 +4,7 @@ import { swapText } from '../motion'
 import { fetchAssetStorageStatus } from './asset-upload'
 import { editorExtensions } from './editor-extensions'
 import { mountImageDialog } from './image-dialog'
+import { transferredImages } from './image-transfer'
 import { mountLinkDialog } from './link-dialog'
 import { mountPostMedia } from './post-media'
 import {
@@ -262,6 +263,21 @@ function createEditor(document: AdminPost['content'] | undefined) {
           return true
         }
         return false
+      },
+      handlePaste(_view, event) {
+        const images = transferredImages(event.clipboardData)
+        if (images.length === 0) return false
+        imageDialog.openFiles(images)
+        return true
+      },
+      handleDrop(view, event) {
+        // A block dragged within the editor moves as usual.
+        if (view.dragging) return false
+        const images = transferredImages(event.dataTransfer)
+        if (images.length === 0) return false
+        const target = { left: event.clientX, top: event.clientY }
+        imageDialog.openFiles(images, view.posAtCoords(target)?.pos)
+        return true
       },
     },
     onUpdate: updateProgress,

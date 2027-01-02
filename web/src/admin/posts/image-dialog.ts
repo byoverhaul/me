@@ -1,4 +1,6 @@
 import type { Editor } from '@tiptap/core'
+import { GapCursor } from '@tiptap/pm/gapcursor'
+import { NodeSelection, TextSelection } from '@tiptap/pm/state'
 import { byId } from '../admin-shell'
 import {
   ALL_IMAGE_MIME_TYPES,
@@ -16,6 +18,32 @@ interface SelectedImage {
   width: number
   height: number
   caption: string
+}
+
+/**
+ * Inserts a figure at `at`, or at the cursor. A selected block is kept and the
+ * figure goes after it, so images pasted in a row never replace each other.
+ * The cursor ends up after the figure, so typing does not replace it.
+ */
+function insertImage(editor: Editor, attrs: SelectedImage, at?: number) {
+  const { selection } = editor.state
+  const position =
+    at ?? (selection instanceof NodeSelection ? selection.to : undefined)
+  const image = { type: 'image', attrs }
+  const chain = editor.chain().focus()
+  if (position === undefined) chain.insertContent(image).run()
+  else chain.insertContentAt(position, image).run()
+
+  const { doc, selection: inserted, tr } = editor.state
+  if (!(inserted instanceof NodeSelection)) return
+  const after = doc.resolve(inserted.to)
+  editor.view.dispatch(
+    tr.setSelection(
+      after.nodeAfter?.isTextblock
+        ? TextSelection.create(doc, inserted.to + 1)
+        : new GapCursor(after),
+    ),
+  )
 }
 
 /** Modal for uploading a new blog figure or editing an existing selected figure. */
@@ -36,6 +64,10 @@ export function mountImageDialog(getEditor: () => Editor | undefined) {
   let editing: SelectedImage | null = null
   let uploading = false
   let previewUrl = ''
+  /** Pasted or dropped files still to add, the one on screen first. */
+  let queue: File[] = []
+  let queueTotal = 0
+  let insertAt: number | undefined
   let storageStatus: AssetStorageStatusState = {
     ...defaultStorageStatus(),
     enabled: true,
@@ -43,6 +75,7 @@ export function mountImageDialog(getEditor: () => Editor | undefined) {
 
   function close() {
     if (uploading) return
+    queue = []
     dialog.close()
     getEditor()?.view.focus()
   }
@@ -167,13 +200,12 @@ export function mountImageDialog(getEditor: () => Editor | undefined) {
     if (editing) {
       editor.chain().focus().updateAttributes('image', attrs).run()
     } else {
-      editor
-        .chain()
-        .focus()
-        .insertContent({ type: 'image', attrs })
-        .run()
+      insertImage(editor, attrs, insertAt)
+      insertAt = undefined
     }
-    close()
+    queue.shift()
+    if (queue.length > 0) showQueuedFile()
+    else close()
   })
 
   remove.addEventListener('click', () => {
@@ -191,6 +223,37 @@ export function mountImageDialog(getEditor: () => Editor | undefined) {
     close()
   })
 
+  function prepare(image: SelectedImage | null) {
+    editing = image
+    fileInput.value = ''
+    showPreview(image?.src ?? '', image?.alt)
+    title.textContent = image ? 'Edit image' : 'Insert image'
+    submit.textContent = image ? 'Save image' : 'Insert image'
+    submit.disabled = !storageStatus.enabled && !image
+    altInput.value = image?.alt ?? ''
+    captionInput.value = image?.caption ?? ''
+    remove.hidden = !image
+    showError(
+      !storageStatus.enabled && !image
+        ? storageUnavailableMessage(storageStatus)
+        : '',
+    )
+  }
+
+  function showQueuedFile() {
+    const file = queue[0]
+    if (!file) return
+    prepare(null)
+    if (queueTotal > 1) {
+      title.textContent = `Insert image ${queueTotal - queue.length + 1} of ${queueTotal}`
+    }
+    const transfer = new DataTransfer()
+    transfer.items.add(file)
+    fileInput.files = transfer.files
+    if (storageStatus.enabled) showChosenFile()
+    altInput.focus()
+  }
+
   return {
     setStorageStatus(status: AssetStorageStatusState) {
       storageStatus = status
@@ -199,32 +262,21 @@ export function mountImageDialog(getEditor: () => Editor | undefined) {
     open() {
       const editor = getEditor()
       if (!editor) return
-      editing = readSelectedImage(editor)
-      fileInput.value = ''
-      showError(
-        !storageStatus.enabled && !editing
-          ? storageUnavailableMessage(storageStatus)
-          : '',
-      )
-      if (editing) {
-        title.textContent = 'Edit image'
-        submit.textContent = 'Save image'
-        showPreview(editing.src, editing.alt)
-        altInput.value = editing.alt
-        captionInput.value = editing.caption
-        remove.hidden = false
-      } else {
-        title.textContent = 'Insert image'
-        submit.textContent = 'Insert image'
-        showPreview('')
-        altInput.value = ''
-        captionInput.value = ''
-        remove.hidden = true
-      }
-      submit.disabled = !storageStatus.enabled && !editing
+      queue = []
+      insertAt = undefined
+      prepare(readSelectedImage(editor))
       dialog.showModal()
       if (editing) altInput.focus()
       else fileInput.focus()
+    },
+    /** Opens with pasted or dropped files, asking for alt text one at a time. */
+    openFiles(files: File[], at?: number) {
+      if (dialog.open || files.length === 0) return
+      queue = [...files]
+      queueTotal = files.length
+      insertAt = at
+      dialog.showModal()
+      showQueuedFile()
     },
   }
 }
