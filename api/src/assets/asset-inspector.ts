@@ -137,8 +137,8 @@ function inspectPng(bytes: Uint8Array): { width: number; height: number } {
     throw new InvalidAssetError('File bytes do not match a valid PNG image.')
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-  // First chunk must be IHDR (0x49484452).
-  if (view.getUint32(12) !== 0x49484452) {
+  // First chunk must be a 13-byte IHDR (0x49484452).
+  if (view.getUint32(8) !== 13 || view.getUint32(12) !== 0x49484452) {
     throw new InvalidAssetError('PNG header is malformed.')
   }
   return { width: view.getUint32(16), height: view.getUint32(20) }
@@ -146,21 +146,34 @@ function inspectPng(bytes: Uint8Array): { width: number; height: number } {
 
 function inspectWebp(bytes: Uint8Array): { width: number; height: number } {
   if (
-    bytes.byteLength < 30 ||
+    bytes.byteLength < 25 ||
     ascii(bytes, 0, 4) !== 'RIFF' ||
     ascii(bytes, 8, 12) !== 'WEBP'
   ) {
     throw new InvalidAssetError('File bytes do not match a valid WebP image.')
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const riffSize = view.getUint32(4, true)
+  if (riffSize < 12 || riffSize + 8 > bytes.byteLength) {
+    throw new InvalidAssetError('WebP RIFF header length is malformed.')
+  }
   const chunk = ascii(bytes, 12, 16)
   if (chunk === 'VP8X') {
+    if (bytes.byteLength < 30 || view.getUint32(16, true) !== 10) {
+      throw new InvalidAssetError('WebP VP8X header is malformed.')
+    }
     const width = 1 + (bytes[24] | (bytes[25] << 8) | (bytes[26] << 16))
     const height = 1 + (bytes[27] | (bytes[28] << 8) | (bytes[29] << 16))
     return { width, height }
   }
   if (chunk === 'VP8 ') {
-    if (bytes[23] !== 0x9d || bytes[24] !== 0x01 || bytes[25] !== 0x2a) {
+    if (
+      bytes.byteLength < 30 ||
+      (bytes[20] & 1) !== 0 ||
+      bytes[23] !== 0x9d ||
+      bytes[24] !== 0x01 ||
+      bytes[25] !== 0x2a
+    ) {
       throw new InvalidAssetError('WebP VP8 bitstream header is malformed.')
     }
     const width = view.getUint16(26, true) & 0x3fff
@@ -185,7 +198,9 @@ function inspectJpeg(bytes: Uint8Array): { width: number; height: number } {
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   let offset = 2
-  while (offset + 4 <= bytes.byteLength) {
+  let orientation = 1
+
+  while (offset + 2 <= bytes.byteLength) {
     if (bytes[offset] !== 0xff) {
       throw new InvalidAssetError('JPEG marker stream is malformed.')
     }
@@ -193,14 +208,27 @@ function inspectJpeg(bytes: Uint8Array): { width: number; height: number } {
     if (offset >= bytes.byteLength) break
     const marker = bytes[offset]
     offset += 1
+
+    // Stop before image scan data (SOS) or at end of image (EOI).
+    if (marker === 0xd9 || marker === 0xda) {
+      break
+    }
     // Standalone markers without length payload.
-    if (marker === 0xd8 || marker === 0xd9 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+    if (
+      marker === 0xd8 ||
+      marker === 0x01 ||
+      (marker >= 0xd0 && marker <= 0xd7)
+    ) {
       continue
     }
     if (offset + 2 > bytes.byteLength) break
     const length = view.getUint16(offset)
     if (length < 2 || offset + length > bytes.byteLength) {
       throw new InvalidAssetError('JPEG segment length is invalid.')
+    }
+    if (marker === 0xe1 && orientation === 1) {
+      const parsed = readExifOrientation(bytes, offset + 2, length - 2)
+      if (parsed !== undefined) orientation = parsed
     }
     // Start Of Frame markers (baseline, extended, progressive, etc.) except DHT/DAC/JPG.
     const isSof =
@@ -210,30 +238,124 @@ function inspectJpeg(bytes: Uint8Array): { width: number; height: number } {
       marker !== 0xc8 &&
       marker !== 0xcc
     if (isSof) {
-      if (length < 7) {
+      if (length < 8) {
         throw new InvalidAssetError('JPEG frame header is truncated.')
       }
       const height = view.getUint16(offset + 3)
       const width = view.getUint16(offset + 5)
-      return { width, height }
+      return orientation >= 5 && orientation <= 8
+        ? { width: height, height: width }
+        : { width, height }
     }
     offset += length
   }
   throw new InvalidAssetError('JPEG image dimensions could not be found.')
 }
 
-const FORBIDDEN_SVG_DECL = /<!(?:DOCTYPE|ENTITY)\b/i
-const FORBIDDEN_SVG_TAGS =
-  /<\s*(?:[a-z0-9_-]+:)?(?:script|foreignobject|iframe|object|embed|applet|base|meta|link|animate|animatemotion|animatetransform|set|handler|listener)\b/i
-const SVG_EVENT_HANDLER = /\bon[a-z]+\s*=/i
-const DANGEROUS_URI_SCHEME =
-  /(?:javascript|vbscript)\s*:|data\s*:\s*(?:text\/html|application\/)/i
-const EXTERNAL_REF_ATTR =
-  /\b(?:(?:xlink:)?href|src|action)\s*=\s*(?:"\s*(?:https?:|\/\/)|'\s*(?:https?:|\/\/))/i
-const EXTERNAL_CSS_URL =
-  /url\(\s*['"]?\s*(?:https?:|\/\/)|@import\b/i
-const ROOT_SVG_OPEN =
-  /^(?:\uFEFF)?(?:\s|<!--[\s\S]*?-->|<\?xml[\s\S]*?\?>)*<svg\b([^>]*)>/i
+function readExifOrientation(
+  bytes: Uint8Array,
+  start: number,
+  length: number,
+): number | undefined {
+  if (length < 14 || ascii(bytes, start, start + 6) !== 'Exif\0\0') {
+    return undefined
+  }
+  const tiff = start + 6
+  const tiffLen = length - 6
+  const endian = ascii(bytes, tiff, tiff + 2)
+  if (endian !== 'II' && endian !== 'MM') return undefined
+  const little = endian === 'II'
+  const view = new DataView(bytes.buffer, bytes.byteOffset + tiff, tiffLen)
+  if (view.getUint16(2, little) !== 42) return undefined
+  const ifdOffset = view.getUint32(4, little)
+  if (ifdOffset + 2 > tiffLen) return undefined
+  const entries = view.getUint16(ifdOffset, little)
+  for (let i = 0; i < entries; i += 1) {
+    const entryOffset = ifdOffset + 2 + i * 12
+    if (entryOffset + 12 > tiffLen) break
+    if (view.getUint16(entryOffset, little) === 0x0112) {
+      const value = view.getUint16(entryOffset + 8, little)
+      return value >= 1 && value <= 8 ? value : undefined
+    }
+  }
+  return undefined
+}
+
+const ALLOWED_SVG_ELEMENTS = new Set([
+  'svg',
+  'g',
+  'defs',
+  'symbol',
+  'use',
+  'title',
+  'desc',
+  'metadata',
+  'style',
+  'rect',
+  'circle',
+  'ellipse',
+  'line',
+  'polyline',
+  'polygon',
+  'path',
+  'text',
+  'tspan',
+  'textpath',
+  'marker',
+  'pattern',
+  'clippath',
+  'mask',
+  'lineargradient',
+  'radialgradient',
+  'stop',
+  'filter',
+  'feblend',
+  'fecolormatrix',
+  'fecomponenttransfer',
+  'fecomposite',
+  'feconvolvematrix',
+  'fediffuselighting',
+  'fedisplacementmap',
+  'fedistantlight',
+  'fedropshadow',
+  'feflood',
+  'fefunca',
+  'fefuncb',
+  'fefuncg',
+  'fefuncr',
+  'fegaussianblur',
+  'femerge',
+  'femergenode',
+  'femorphology',
+  'feoffset',
+  'fepointlight',
+  'fespecularlighting',
+  'fespotlight',
+  'fetile',
+  'feturbulence',
+  'switch',
+  'view',
+])
+
+const URI_ATTRIBUTES = new Set([
+  'href',
+  'src',
+  'action',
+  'formaction',
+  'poster',
+  'data',
+])
+
+const FRAGMENT_REF_PATTERN = /^#[A-Za-z_][A-Za-z0-9_.:-]*$/
+const EVENT_HANDLER_ATTR = /^on[a-z]/i
+const XML_NAME_CHAR = /[A-Za-z0-9_.:-]/
+const NAMED_XML_ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+}
 
 function inspectSvg(bytes: Uint8Array): { width: number; height: number } {
   for (const byte of bytes) {
@@ -247,46 +369,13 @@ function inspectSvg(bytes: Uint8Array): { width: number; height: number } {
   } catch {
     throw new InvalidAssetError('SVG file must be valid UTF-8 text.')
   }
-
-  const rootMatch = ROOT_SVG_OPEN.exec(source)
-  if (!rootMatch || !/<\/svg\s*>\s*$/i.test(source)) {
-    throw new InvalidAssetError(
-      'File must be a standalone <svg> document.',
-    )
-  }
-  if (FORBIDDEN_SVG_DECL.test(source)) {
-    throw new InvalidAssetError(
-      'SVG files must not contain DOCTYPE or XML ENTITY declarations.',
-    )
-  }
-  if (FORBIDDEN_SVG_TAGS.test(source)) {
-    throw new InvalidAssetError(
-      'SVG contains disallowed elements (scripts, foreignObject, embeds, or SMIL animations).',
-    )
-  }
-  if (SVG_EVENT_HANDLER.test(source)) {
-    throw new InvalidAssetError(
-      'SVG must not contain inline event handler attributes.',
-    )
-  }
-  if (DANGEROUS_URI_SCHEME.test(source)) {
-    throw new InvalidAssetError(
-      'SVG contains a disallowed URI scheme.',
-    )
-  }
-  if (EXTERNAL_REF_ATTR.test(source) || EXTERNAL_CSS_URL.test(source)) {
-    throw new InvalidAssetError(
-      'SVG must be self-contained with no external http(s) references or @import rules.',
-    )
+  if (source.startsWith('\uFEFF')) {
+    source = source.slice(1)
   }
 
-  const rootAttrs = rootMatch[1]
-  const viewBox = readAttr(rootAttrs, 'viewBox')
-  const rawWidth = readAttr(rootAttrs, 'width')
-  const rawHeight = readAttr(rootAttrs, 'height')
-
-  const parsedWidth = parseSvgLength(rawWidth)
-  const parsedHeight = parseSvgLength(rawHeight)
+  const rootAttrs = validateSvgDocument(source)
+  const parsedWidth = parseSvgLength(rootAttrs.get('width'))
+  const parsedHeight = parseSvgLength(rootAttrs.get('height'))
   if (parsedWidth && parsedHeight) {
     return {
       width: Math.round(parsedWidth),
@@ -294,6 +383,7 @@ function inspectSvg(bytes: Uint8Array): { width: number; height: number } {
     }
   }
 
+  const viewBox = rootAttrs.get('viewbox')
   if (viewBox) {
     const parts = viewBox
       .trim()
@@ -317,12 +407,322 @@ function inspectSvg(bytes: Uint8Array): { width: number; height: number } {
   )
 }
 
-function readAttr(attrs: string, name: string): string | undefined {
-  const match = new RegExp(
-    `(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`,
-    'i',
-  ).exec(attrs)
-  return match?.[1] ?? match?.[2]
+/**
+ * Single-pass XML/SVG tokenizer and allowlist validator. Decodes XML entities
+ * and CSS escapes before checking URI/style safety, and only checks attribute
+ * names (never text node content) for `on*` handlers.
+ */
+function validateSvgDocument(source: string): Map<string, string> {
+  const length = source.length
+  const stack: string[] = []
+  let rootAttrs: Map<string, string> | undefined
+  let rootClosed = false
+  let inStyle = false
+  let styleBuffer = ''
+  let i = 0
+
+  while (i < length) {
+    const nextLt = source.indexOf('<', i)
+    if (nextLt === -1) {
+      const trailing = source.slice(i)
+      if (!rootClosed || trailing.trim() !== '') {
+        throw new InvalidAssetError('File must be a standalone <svg> document.')
+      }
+      break
+    }
+
+    if (nextLt > i) {
+      const text = source.slice(i, nextLt)
+      if (!rootAttrs || rootClosed) {
+        if (text.trim() !== '') {
+          throw new InvalidAssetError(
+            'File must be a standalone <svg> document.',
+          )
+        }
+      } else if (inStyle) {
+        styleBuffer += decodeXmlEntities(text)
+      }
+      i = nextLt
+    }
+
+    // Comment: <!-- ... -->
+    if (source.startsWith('<!--', i)) {
+      const end = source.indexOf('-->', i + 4)
+      if (end === -1) {
+        throw new InvalidAssetError('SVG contains an unclosed XML comment.')
+      }
+      i = end + 3
+      continue
+    }
+
+    // CDATA: <![CDATA[ ... ]]>
+    if (source.startsWith('<![CDATA[', i)) {
+      if (!rootAttrs || rootClosed) {
+        throw new InvalidAssetError('SVG contains misplaced CDATA content.')
+      }
+      const end = source.indexOf(']]>', i + 9)
+      if (end === -1) {
+        throw new InvalidAssetError('SVG contains an unclosed CDATA section.')
+      }
+      if (inStyle) {
+        styleBuffer += source.slice(i + 9, end)
+      }
+      i = end + 3
+      continue
+    }
+
+    // Reject DOCTYPE, ENTITY, and any other <!...> declaration
+    if (source.startsWith('<!', i)) {
+      throw new InvalidAssetError(
+        'SVG files must not contain DOCTYPE or XML ENTITY declarations.',
+      )
+    }
+
+    // Processing instructions: allow only <?xml ...?> prolog before <svg>
+    if (source.startsWith('<?', i)) {
+      const end = source.indexOf('?>', i + 2)
+      if (end === -1) {
+        throw new InvalidAssetError(
+          'SVG contains an unclosed XML processing instruction.',
+        )
+      }
+      const piBody = source.slice(i + 2, end)
+      const piTarget = /^([A-Za-z_][A-Za-z0-9_.:-]*)(?:\s|$)/.exec(piBody)?.[1]
+      if (rootAttrs || piTarget?.toLowerCase() !== 'xml') {
+        throw new InvalidAssetError(
+          'SVG contains a disallowed XML processing instruction.',
+        )
+      }
+      i = end + 2
+      continue
+    }
+
+    // Closing tag: </name>
+    if (source.startsWith('</', i)) {
+      const end = source.indexOf('>', i + 2)
+      if (end === -1) {
+        throw new InvalidAssetError('SVG contains an unclosed closing tag.')
+      }
+      const rawName = source.slice(i + 2, end).trim()
+      const localName = xmlLocalName(rawName)
+      const expected = stack.pop()
+      if (!expected || expected !== localName) {
+        throw new InvalidAssetError('SVG has mismatched closing tags.')
+      }
+      if (localName === 'style') {
+        assertSafeCss(styleBuffer)
+        styleBuffer = ''
+        inStyle = false
+      }
+      if (stack.length === 0) {
+        rootClosed = true
+      }
+      i = end + 1
+      continue
+    }
+
+    // Opening or self-closing tag
+    if (rootClosed) {
+      throw new InvalidAssetError('File must be a standalone <svg> document.')
+    }
+    const parsed = parseOpenTag(source, i)
+    if (!rootAttrs) {
+      if (parsed.localName !== 'svg') {
+        throw new InvalidAssetError('File must be a standalone <svg> document.')
+      }
+      rootAttrs = parsed.attrs
+    }
+    if (!ALLOWED_SVG_ELEMENTS.has(parsed.localName)) {
+      throw new InvalidAssetError(
+        `SVG contains disallowed element <${parsed.localName}>.`,
+      )
+    }
+    validateSvgAttributes(parsed.attrs)
+
+    if (!parsed.selfClosing) {
+      stack.push(parsed.localName)
+      if (parsed.localName === 'style') {
+        inStyle = true
+        styleBuffer = ''
+      }
+    } else if (stack.length === 0) {
+      rootClosed = true
+    }
+    i = parsed.nextIndex
+  }
+
+  if (!rootAttrs || !rootClosed || stack.length !== 0) {
+    throw new InvalidAssetError('File must be a standalone <svg> document.')
+  }
+  return rootAttrs
+}
+
+function parseOpenTag(
+  source: string,
+  start: number,
+): {
+  localName: string
+  attrs: Map<string, string>
+  selfClosing: boolean
+  nextIndex: number
+} {
+  const length = source.length
+  let i = start + 1
+  const nameStart = i
+  while (i < length && XML_NAME_CHAR.test(source[i])) i += 1
+  if (i === nameStart) {
+    throw new InvalidAssetError('SVG contains a malformed tag.')
+  }
+  const rawName = source.slice(nameStart, i)
+  const localName = xmlLocalName(rawName)
+  const attrs = new Map<string, string>()
+
+  while (i < length) {
+    while (i < length && /\s/.test(source[i])) i += 1
+    if (i >= length) {
+      throw new InvalidAssetError('SVG contains an unclosed opening tag.')
+    }
+    if (source[i] === '>') {
+      return { localName, attrs, selfClosing: false, nextIndex: i + 1 }
+    }
+    if (source[i] === '/' && source[i + 1] === '>') {
+      return { localName, attrs, selfClosing: true, nextIndex: i + 2 }
+    }
+
+    const attrStart = i
+    while (i < length && XML_NAME_CHAR.test(source[i])) i += 1
+    if (i === attrStart) {
+      throw new InvalidAssetError('SVG contains a malformed attribute name.')
+    }
+    const rawAttrName = source.slice(attrStart, i).toLowerCase()
+    const attrLocal = xmlLocalName(rawAttrName)
+
+    while (i < length && /\s/.test(source[i])) i += 1
+    if (source[i] !== '=') {
+      throw new InvalidAssetError('SVG attributes must use quoted values.')
+    }
+    i += 1
+    while (i < length && /\s/.test(source[i])) i += 1
+    const quote = source[i]
+    if (quote !== '"' && quote !== "'") {
+      throw new InvalidAssetError('SVG attributes must use quoted values.')
+    }
+    i += 1
+    const valStart = i
+    const valEnd = source.indexOf(quote, valStart)
+    if (valEnd === -1) {
+      throw new InvalidAssetError('SVG contains an unclosed attribute value.')
+    }
+    const decoded = decodeXmlEntities(source.slice(valStart, valEnd))
+    if (rawAttrName === 'xml:base') {
+      throw new InvalidAssetError('SVG must not set xml:base.')
+    }
+    if (EVENT_HANDLER_ATTR.test(attrLocal)) {
+      throw new InvalidAssetError(
+        'SVG must not contain inline event handler attributes.',
+      )
+    }
+    attrs.set(attrLocal, decoded)
+    i = valEnd + 1
+  }
+
+  throw new InvalidAssetError('SVG contains an unclosed opening tag.')
+}
+
+function validateSvgAttributes(attrs: Map<string, string>): void {
+  for (const [name, value] of attrs) {
+    if (URI_ATTRIBUTES.has(name)) {
+      const normalized = value.replace(/[\u0000-\u0020]+/g, '')
+      if (!FRAGMENT_REF_PATTERN.test(normalized)) {
+        throw new InvalidAssetError(
+          'SVG URI attributes may only reference internal #fragment IDs.',
+        )
+      }
+      continue
+    }
+    if (name === 'style') {
+      assertSafeCss(value)
+      continue
+    }
+    // Presentation attributes (fill, stroke, filter, clip-path, mask, marker-*)
+    // may reference internal definitions via url(#id), never external/data URIs.
+    if (/url\s*\(/i.test(value)) {
+      assertSafeCssUrls(value)
+    }
+  }
+}
+
+function decodeXmlEntities(raw: string): string {
+  return raw.replace(/&(#x[0-9a-fA-F]+|#[0-9]+|[A-Za-z][A-Za-z0-9._-]*);/g, (_m, ref: string) => {
+    if (ref.startsWith('#x') || ref.startsWith('#X')) {
+      const code = Number.parseInt(ref.slice(2), 16)
+      if (!Number.isFinite(code) || code <= 0 || code > 0x10ffff) {
+        throw new InvalidAssetError('SVG contains an invalid character reference.')
+      }
+      return String.fromCodePoint(code)
+    }
+    if (ref.startsWith('#')) {
+      const code = Number.parseInt(ref.slice(1), 10)
+      if (!Number.isFinite(code) || code <= 0 || code > 0x10ffff) {
+        throw new InvalidAssetError('SVG contains an invalid character reference.')
+      }
+      return String.fromCodePoint(code)
+    }
+    const resolved = NAMED_XML_ENTITIES[ref]
+    if (resolved === undefined) {
+      throw new InvalidAssetError('SVG contains an unsupported XML entity.')
+    }
+    return resolved
+  })
+}
+
+function decodeCssEscapes(css: string): string {
+  const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  return withoutComments.replace(
+    /\\([0-9a-fA-F]{1,6})\s?|\\([^\r\n\f0-9a-fA-F])/g,
+    (_m, hex: string | undefined, literal: string | undefined) => {
+      if (literal !== undefined) return literal
+      const code = Number.parseInt(hex!, 16)
+      if (!Number.isFinite(code) || code <= 0 || code > 0x10ffff) return ''
+      return String.fromCodePoint(code)
+    },
+  )
+}
+
+function assertSafeCss(css: string): void {
+  const decoded = decodeCssEscapes(css)
+  if (/@import\b/i.test(decoded)) {
+    throw new InvalidAssetError(
+      'SVG must be self-contained with no external @import rules.',
+    )
+  }
+  if (/(?:expression\s*\(|behavior\s*:|-moz-binding\s*:)/i.test(decoded)) {
+    throw new InvalidAssetError('SVG contains disallowed CSS expressions.')
+  }
+  assertSafeCssUrls(decoded)
+}
+
+function assertSafeCssUrls(text: string): void {
+  const urlPattern = /url\s*\(([^)]*)\)/gi
+  let match: RegExpExecArray | null
+  while ((match = urlPattern.exec(text)) !== null) {
+    const inner = match[1].trim().replace(/^['"]|['"]$/g, '').trim()
+    if (!FRAGMENT_REF_PATTERN.test(inner)) {
+      throw new InvalidAssetError(
+        'SVG CSS url() values may only reference internal #fragment IDs.',
+      )
+    }
+  }
+  // Reject unclosed url( tokens that could hide an external URL from the regex above.
+  const stripped = text.replace(urlPattern, '')
+  if (/url\s*\(/i.test(stripped)) {
+    throw new InvalidAssetError('SVG contains a malformed CSS url() value.')
+  }
+}
+
+function xmlLocalName(raw: string): string {
+  const colon = raw.lastIndexOf(':')
+  return (colon === -1 ? raw : raw.slice(colon + 1)).toLowerCase()
 }
 
 function parseSvgLength(value: string | undefined): number | undefined {
