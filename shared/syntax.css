@@ -1,0 +1,94 @@
+/*
+ * Syntax colors for code blocks marked up by web/src/lib/highlight.ts. A theme
+ * that imports this defines every --syntax-* token against its own code panel.
+ * What is not listed here keeps the block's text color.
+ */
+pre :is(.hljs-comment, .hljs-quote) {
+  color: var(--syntax-comment);
+}
+
+pre
+  :is(
+    .hljs-keyword,
+    .hljs-meta,
+    .hljs-doctag,
+    .hljs-name,
+    .hljs-section,
+    .hljs-selector-tag,
+    .hljs-template-tag,
+    .hljs-variable.language_
+  ) {
+  color: var(--syntax-keyword);
+}
+
+pre :is(.hljs-string, .hljs-regexp, .hljs-symbol, .hljs-link, .hljs-code) {
+  color: var(--syntax-string);
+}
+
+pre
+  :is(
+    .hljs-number,
+    .hljs-literal,
+    .hljs-bullet,
+    .hljs-variable.constant_,
+    .hljs-char.escape_
+  ) {
+  color: var(--syntax-number);
+}
+
+pre :is(.hljs-type, .hljs-built_in, .hljs-title.class_) {
+  color: var(--syntax-type);
+}
+
+pre
+  :is(
+    .hljs-title,
+    .hljs-selector-class,
+    .hljs-selector-id,
+    .hljs-selector-pseudo
+  ) {
+  color: var(--syntax-function);
+}
+
+pre
+  :is(
+    .hljs-attr,
+    .hljs-attribute,
+    .hljs-property,
+    .hljs-selector-attr,
+    .hljs-template-variable,
+    .hljs-variable
+  ) {
+  color: var(--syntax-property);
+}
+
+pre .hljs-addition {
+  color: var(--syntax-added);
+}
+
+pre .hljs-deletion {
+  color: var(--syntax-removed);
+}
+
+/* Code inside a template string is code again. */
+pre .hljs-subst {
+  color: var(--syntax-text);
+}
+
+pre .hljs-emphasis {
+  font-style: italic;
+}
+
+pre .hljs-strong {
+  font-weight: 700;
+}
+
+/* A hunk header must not read as a removed line. */
+pre .language-diff .hljs-meta {
+  color: var(--syntax-comment);
+}
+
+/* JSON marks true, false, and null as keywords inside a literal. */
+pre .hljs-literal .hljs-keyword {
+  color: inherit;
+}

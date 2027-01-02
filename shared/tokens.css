@@ -20,6 +20,16 @@
   --success: #1f8f3c;
   --sb-track: #f1eeee;
   --sb-thumb: #1f8f3c;
+  --syntax-text: var(--ink);
+  --syntax-comment: #646262;
+  --syntax-keyword: #b3261e;
+  --syntax-string: #7a5200;
+  --syntax-number: #7a3fb0;
+  --syntax-type: #0b6a62;
+  --syntax-function: #0a5cad;
+  --syntax-property: #3d5478;
+  --syntax-added: #187a32;
+  --syntax-removed: #b3261e;
 }
 
 .dark {
@@ -44,4 +54,14 @@
   --success: #3fb950;
   --sb-track: #201d1d;
   --sb-thumb: #3fb950;
+  --syntax-text: var(--ink);
+  --syntax-comment: #9a9898;
+  --syntax-keyword: #ff9086;
+  --syntax-string: #ffd47a;
+  --syntax-number: #d9a8ff;
+  --syntax-type: #7fd8cc;
+  --syntax-function: #8cc4ff;
+  --syntax-property: #b9c9e8;
+  --syntax-added: #56d364;
+  --syntax-removed: #ff9086;
 }

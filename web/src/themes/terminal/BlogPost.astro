@@ -10,6 +10,7 @@ import {
   loadBlogPost,
   postSocialImage,
 } from '@/lib/blog'
+import { highlightCode } from '@/lib/highlight'
 
 const publishing = createSitePublishing()
 const { post, unavailable } = await loadBlogPost(
@@ -66,7 +67,7 @@ const jsonLd = post && buildBlogPostingJsonLd(post, publishing, socialImage)
             />
           </figure>
         )}
-        <div class="prose-post" set:html={post.html} />
+        <div class="prose-post" set:html={highlightCode(post.html)} />
         <footer class="mt-16 border-t border-hairline pt-6">
           <a
             href={blogPath}

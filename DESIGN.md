@@ -300,3 +300,5 @@ Blog posts use one colour per status, always paired with the status word and a c
 ### Post Prose
 
 Article text is styled by `shared/prose.css`. It keeps JetBrains Mono at 1rem with 1.8 leading and a 68ch measure. Headings 2–4 carry their Markdown level (`##`) as a prompt-coloured prefix, so the Command Leads Rule continues inside articles. Code blocks and quotes use square, hairline-bordered panels; links use ink with a strong-hairline underline and turn Operational Green on hover.
+
+A code block that names its language is colored like an editor. `shared/syntax.css` maps the markup from `web/src/lib/highlight.ts` to the `--syntax-*` tokens in `shared/tokens.css`: red keywords, amber strings, violet numbers, teal types, blue functions, and grey comments. Green appears only on added lines of a diff, so the One Signal Rule holds. Every syntax color keeps at least 4.5:1 on `--surface-1` in both modes.
