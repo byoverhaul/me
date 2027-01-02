@@ -14,6 +14,39 @@ export const STATUS_LABELS: Record<PostStatus, string> = {
   archived: 'Archived',
 }
 
+export type AssetMimeType =
+  | 'image/svg+xml'
+  | 'image/webp'
+  | 'image/png'
+  | 'image/jpeg'
+
+export interface UploadedAsset {
+  id: string
+  src: string
+  mimeType: AssetMimeType
+  byteSize: number
+  width: number
+  height: number
+}
+
+export interface AssetStorageStatus {
+  enabled: boolean
+  acceptedMimeTypes: AssetMimeType[]
+  maxBytes: Record<AssetMimeType, number>
+}
+
+export interface PostAssetMedia {
+  id: string
+  src: string
+  mimeType: AssetMimeType
+  width: number
+  height: number
+}
+
+export interface PostCoverMedia extends PostAssetMedia {
+  alt: string
+}
+
 export interface AdminPostSummary {
   id: number
   slug: string
@@ -26,6 +59,8 @@ export interface AdminPostSummary {
   slugLocked: boolean
   nextStatuses: PostStatus[]
   deletable: boolean
+  coverImage: PostCoverMedia | null
+  ogImage: PostAssetMedia | null
   createdAt: string
   updatedAt: string
 }

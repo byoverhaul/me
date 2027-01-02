@@ -6,6 +6,7 @@ import {
   Heading2,
   Heading3,
   Heading4,
+  ImagePlus,
   Italic,
   Link,
   List,
@@ -53,6 +54,7 @@ const toolbarGroups = [
   ],
   [
     { action: 'link', label: 'Link', keys: 'Ctrl+K', icon: Link },
+    { action: 'image', label: 'Image', keys: '', icon: ImagePlus },
     { action: 'horizontalRule', label: 'Divider', keys: '', icon: Minus },
   ],
   [
@@ -205,6 +207,67 @@ const toolbarGroups = [
         </p>
       </div>
 
+      <p id="media-storage-notice" class="post-hint" hidden>
+        Configure RustFS storage variables on the API to upload images.
+      </p>
+
+      <div class="post-media-field">
+        <Label htmlFor="cover-upload" className="mb-1.5 gap-1">
+          Cover image <span class="post-optional">(optional)</span>
+        </Label>
+        <input
+          id="cover-file"
+          type="file"
+          accept=".svg,.webp,.png,.jpg,.jpeg,image/svg+xml,image/webp,image/png,image/jpeg"
+          hidden
+        />
+        <div id="cover-preview-box" class="post-media-preview" hidden>
+          <img id="cover-preview" alt="" />
+          <span id="cover-meta" class="post-media-meta"></span>
+        </div>
+        <div class="post-media-actions">
+          <button id="cover-upload" type="button">Upload cover</button>
+          <button id="cover-remove" class="btn-quiet" type="button" hidden>
+            Remove
+          </button>
+        </div>
+        <div id="cover-alt-field" class="post-media-alt" hidden>
+          <Label htmlFor="post-cover-alt" className="mb-1.5">Cover alt text</Label>
+          <Input
+            id="post-cover-alt"
+            maxLength={300}
+            autoComplete="off"
+            placeholder="Describe the cover schematic"
+          />
+        </div>
+        <p id="cover-error" class="post-error" role="alert" hidden></p>
+        <p class="post-hint">SVG, WebP, PNG, or JPEG (recommended 1200×600).</p>
+      </div>
+
+      <div class="post-media-field">
+        <Label htmlFor="og-upload" className="mb-1.5 gap-1">
+          Social card (OG) <span class="post-optional">(optional)</span>
+        </Label>
+        <input
+          id="og-file"
+          type="file"
+          accept=".png,.jpg,.jpeg,image/png,image/jpeg"
+          hidden
+        />
+        <div id="og-preview-box" class="post-media-preview" hidden>
+          <img id="og-preview" alt="" />
+          <span id="og-meta" class="post-media-meta"></span>
+        </div>
+        <div class="post-media-actions">
+          <button id="og-upload" type="button">Upload card</button>
+          <button id="og-remove" class="btn-quiet" type="button" hidden>
+            Remove
+          </button>
+        </div>
+        <p id="og-error" class="post-error" role="alert" hidden></p>
+        <p class="post-hint">1200×630 PNG or JPEG for X, LinkedIn, and Slack.</p>
+      </div>
+
       <p id="post-count" class="muted">0 words, 1 min read</p>
       <button id="post-delete" class="btn-quiet post-delete" type="button" hidden>
         <AdminIcon icon={Trash2} />
@@ -250,6 +313,54 @@ const toolbarGroups = [
         <button class="btn-primary" type="submit">Apply link</button>
         <button id="link-remove" type="button">Remove link</button>
         <button id="link-cancel" type="button">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="image-dialog" class="post-dialog" aria-labelledby="image-dialog-title">
+    <form method="dialog" novalidate>
+      <h2 id="image-dialog-title">Insert image</h2>
+      <div id="image-preview-box" class="post-media-preview" hidden>
+        <img id="image-preview" alt="" />
+      </div>
+      <div class="post-dialog-field">
+        <Label htmlFor="image-file" className="mb-1.5">Image or SVG file</Label>
+        <input
+          id="image-file"
+          class="post-file-input"
+          type="file"
+          accept=".svg,.webp,.png,.jpg,.jpeg,image/svg+xml,image/webp,image/png,image/jpeg"
+        />
+        <p class="post-hint">SVG (up to 512 KiB) or WebP/PNG/JPEG (up to 5 MiB).</p>
+      </div>
+      <div class="post-dialog-field">
+        <Label htmlFor="image-alt" className="mb-1.5">Alt text</Label>
+        <Input
+          id="image-alt"
+          maxLength={300}
+          autoComplete="off"
+          placeholder="Describe what the diagram or image shows"
+          required
+        />
+      </div>
+      <div class="post-dialog-field">
+        <Label htmlFor="image-caption" className="mb-1.5 gap-1">
+          Caption <span class="post-optional">(optional)</span>
+        </Label>
+        <Input
+          id="image-caption"
+          maxLength={300}
+          autoComplete="off"
+          placeholder="FIG. 01 · concise takeaway"
+        />
+      </div>
+      <p id="image-error" class="post-error" role="alert" hidden></p>
+      <div class="post-dialog-actions">
+        <button id="image-submit" class="btn-primary" type="submit">
+          Insert image
+        </button>
+        <button id="image-remove" type="button" hidden>Remove image</button>
+        <button id="image-cancel" type="button">Cancel</button>
       </div>
     </form>
   </dialog>

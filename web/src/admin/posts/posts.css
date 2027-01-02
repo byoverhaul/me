@@ -318,6 +318,20 @@
     border: 0;
     border-top: 1px solid var(--hairline-strong);
   }
+  .prose-post figure {
+    margin: 1.75rem 0;
+  }
+  .prose-post img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+  .prose-post figcaption {
+    margin-top: 0.5rem;
+    color: var(--ink-muted);
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
 
   /* ProseMirror base rules; Tiptap's injected CSS is off for the CSP. */
   .post-prosemirror {
@@ -392,6 +406,47 @@
   }
   .post-delete:hover {
     color: var(--danger);
+  }
+  .post-media-field {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .post-media-preview {
+    display: grid;
+    gap: 0.375rem;
+    padding: 0.5rem;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    background: var(--surface-1);
+  }
+  .post-media-preview img {
+    display: block;
+    width: 100%;
+    max-height: 11rem;
+    object-fit: contain;
+    border-radius: calc(var(--radius) - 2px);
+  }
+  .post-media-meta {
+    color: var(--ink-muted);
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.75rem;
+  }
+  .post-media-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .post-media-alt {
+    margin-top: 0.25rem;
+  }
+  .post-dialog-field {
+    margin-top: 0.875rem;
+  }
+  .post-file-input {
+    display: block;
+    width: 100%;
+    font-size: 0.875rem;
+    color: var(--ink);
   }
 
   /* Dialogs */

@@ -26,7 +26,7 @@ function mark(name: 'bold' | 'italic' | 'underline' | 'strike' | 'code'): Toolba
 export function mountToolbar(
   toolbar: HTMLElement,
   editor: Editor,
-  { openLink }: { openLink: () => void },
+  { openLink, openImage }: { openLink: () => void; openImage: () => void },
 ) {
   const actions: Record<string, ToolbarAction> = {
     bold: mark('bold'),
@@ -54,6 +54,7 @@ export function mountToolbar(
       active: (e) => e.isActive('codeBlock'),
     },
     link: { run: openLink, active: (e) => e.isActive('link') },
+    image: { run: openImage, active: (e) => e.isActive('image') },
     horizontalRule: {
       run: (e) => e.chain().focus().setHorizontalRule().run(),
       enabled: (e) => e.can().setHorizontalRule(),

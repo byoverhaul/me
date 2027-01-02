@@ -1,8 +1,11 @@
 import { Editor } from '@tiptap/core'
 import { adminFetch, byId, mountAdminShell } from '../admin-shell'
 import { swapText } from '../motion'
+import { fetchAssetStorageStatus } from './asset-upload'
 import { editorExtensions } from './editor-extensions'
+import { mountImageDialog } from './image-dialog'
 import { mountLinkDialog } from './link-dialog'
+import { mountPostMedia } from './post-media'
 import {
   errorMessage,
   formatDateTime,
@@ -46,6 +49,8 @@ let slugEdited = false
 let busy = false
 
 const linkDialog = mountLinkDialog(() => editor)
+const imageDialog = mountImageDialog(() => editor)
+const postMedia = mountPostMedia(updateProgress)
 
 function slugify(value: string) {
   return value
@@ -58,11 +63,15 @@ function slugify(value: string) {
 }
 
 function snapshot() {
+  const media = postMedia.values()
   return JSON.stringify({
     title: title.value.trim(),
     slug: slug.value,
     excerpt: excerpt.value.trim(),
     content: editor?.getJSON(),
+    coverAssetId: media.coverAssetId,
+    coverAlt: media.coverAlt,
+    ogAssetId: media.ogAssetId,
   })
 }
 
@@ -170,11 +179,15 @@ async function save(): Promise<AdminPost | undefined> {
   if (problem) return undefined
 
   const requestSnapshot = snapshot()
+  const media = postMedia.values()
   const body = {
     title: title.value.trim(),
     slug: slug.value || undefined,
     excerpt: excerpt.value.trim(),
     content: editor.getJSON(),
+    coverAssetId: media.coverAssetId,
+    coverAlt: media.coverAlt,
+    ogAssetId: media.ogAssetId,
     ...(post && { updatedAt: post.updatedAt }),
   }
   setBusy('Saving…')
@@ -249,7 +262,10 @@ function createEditor(document: AdminPost['content'] | undefined) {
     },
     onUpdate: updateProgress,
   })
-  mountToolbar(toolbar, editor, { openLink: linkDialog.open })
+  mountToolbar(toolbar, editor, {
+    openLink: linkDialog.open,
+    openImage: imageDialog.open,
+  })
 }
 
 async function load() {
@@ -276,11 +292,16 @@ async function load() {
     }
   }
 
+  const storageStatus = await fetchAssetStorageStatus()
+  imageDialog.setStorageEnabled(storageStatus.enabled)
+  postMedia.setStorageEnabled(storageStatus.enabled)
+
   if (!editor) createEditor(existing?.content)
   else editor.commands.setContent(existing?.content ?? '')
   title.value = existing?.title ?? ''
   slug.value = existing?.slug ?? ''
   excerpt.value = existing?.excerpt ?? ''
+  postMedia.load(existing)
   slugEdited = Boolean(existing)
   savedSnapshot = snapshot()
   if (existing) showPost(existing)
