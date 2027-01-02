@@ -4,7 +4,10 @@ const assert = require('node:assert/strict')
 const { test } = require('node:test')
 const { AssetsRepository } = require('../dist/assets/assets.repository')
 const { AssetsService } = require('../dist/assets/assets.service')
-const { OBJECT_STORAGE } = require('../dist/assets/object-storage')
+const {
+  OBJECT_STORAGE,
+  ObjectStorageUnavailableError,
+} = require('../dist/assets/object-storage')
 const { origin, startCms } = require('./owner-session.cjs')
 
 const VALID_SVG = Buffer.from(
@@ -147,7 +150,7 @@ test('attaches inline, cover, and OG assets to posts and releases them on remova
   assert.match(publicPost.html, /<figure data-blog-image="">/)
   assert.match(publicPost.html, /FIG\. 01 · signed asset delivery/)
 
-  // Detach cover image -> cover gets grace expiry; diagram + og stay protected
+  // Detach cover image -> cover is deleted immediately from DB & storage; diagram + og stay protected
   const updateRes = await cms.request(`/admin/api/posts/${post.id}`, {
     method: 'PUT',
     cookie,
@@ -165,10 +168,13 @@ test('attaches inline, cover, and OG assets to posts and releases them on remova
   assert.equal(updateRes.status, 200)
   post = await updateRes.json()
   assert.equal(post.coverImage, null)
-  assert.ok(assetsRepo.find(cover.id).expiresAt)
+  assert.equal(assetsRepo.find(cover.id), undefined)
+  assert.equal((await cms.request(cover.src)).status, 404)
+  assert.equal(storage.objects.size, 2)
   assert.equal(assetsRepo.find(diagram.id).expiresAt, null)
+  assert.equal(assetsRepo.find(og.id).expiresAt, null)
 
-  // Unpublish & delete post -> remaining assets get grace expiry
+  // Unpublish & delete post -> remaining assets are deleted immediately from DB & storage
   const unpubRes = await cms.request(`/admin/api/posts/${post.id}/status`, {
     method: 'PUT',
     cookie,
@@ -187,12 +193,100 @@ test('attaches inline, cover, and OG assets to posts and releases them on remova
     },
   )
   assert.equal(delRes.status, 204)
-  assert.ok(assetsRepo.find(diagram.id).expiresAt)
-  assert.ok(assetsRepo.find(og.id).expiresAt)
+  assert.equal(assetsRepo.find(diagram.id), undefined)
+  assert.equal(assetsRepo.find(og.id), undefined)
+  assert.equal(storage.objects.size, 0)
+})
 
-  // Cleanup after grace window removes all 3 orphaned assets from DB and storage
-  const future = new Date(Date.now() + 8 * 24 * 60 * 60 * 1000)
-  assert.equal(await assetsService.cleanup(future), 3)
+test('preserves shared assets until last post detaches and defers purge when storage is down', async (t) => {
+  const previousNodeEnv = process.env.NODE_ENV
+  const previousFake = process.env.ASSET_STORAGE_FAKE
+  process.env.NODE_ENV = 'test'
+  process.env.ASSET_STORAGE_FAKE = 'true'
+  t.after(() => {
+    process.env.NODE_ENV = previousNodeEnv
+    process.env.ASSET_STORAGE_FAKE = previousFake
+  })
+
+  const cms = await startCms()
+  t.after(() => cms.app.close())
+  const cookie = await cms.signIn(t)
+  const address = await cms.app.getUrl()
+  const assetsRepo = cms.app.get(AssetsRepository)
+  const assetsService = cms.app.get(AssetsService)
+  const storage = cms.app.get(OBJECT_STORAGE)
+
+  async function uploadAsset(contentType, body) {
+    const response = await fetch(`${address}/admin/api/assets`, {
+      method: 'POST',
+      headers: {
+        Cookie: cookie,
+        Origin: origin,
+        'Content-Type': contentType,
+      },
+      body,
+    })
+    assert.equal(response.status, 201)
+    return response.json()
+  }
+
+  const shared = await uploadAsset('image/png', makePng(1200, 600))
+  const postA = await (
+    await cms.request('/admin/api/posts', {
+      method: 'POST',
+      cookie,
+      refererOrigin: origin,
+      json: { title: 'Post A', coverAssetId: shared.id },
+    })
+  ).json()
+  const postB = await (
+    await cms.request('/admin/api/posts', {
+      method: 'POST',
+      cookie,
+      refererOrigin: origin,
+      json: { title: 'Post B', coverAssetId: shared.id },
+    })
+  ).json()
+
+  // Deleting Post A must keep the shared asset alive for Post B
+  assert.equal(
+    (
+      await cms.request(
+        `/admin/api/posts/${postA.id}?updatedAt=${postA.updatedAt}`,
+        { method: 'DELETE', cookie, refererOrigin: origin },
+      )
+    ).status,
+    204,
+  )
+  assert.ok(assetsRepo.find(shared.id))
+  assert.equal(storage.objects.size, 1)
+
+  // Detaching from Post B while RustFS is down still saves Post B and defers deletion
+  storage.onDelete = () => {
+    throw new ObjectStorageUnavailableError('RustFS offline')
+  }
+  const updateB = await cms.request(`/admin/api/posts/${postB.id}`, {
+    method: 'PUT',
+    cookie,
+    refererOrigin: origin,
+    json: {
+      title: postB.title,
+      slug: postB.slug,
+      excerpt: postB.excerpt,
+      content: postB.content,
+      coverAssetId: null,
+      ogAssetId: null,
+      updatedAt: postB.updatedAt,
+    },
+  })
+  assert.equal(updateB.status, 200)
+  assert.equal(assetsRepo.find(shared.id), undefined)
+  assert.equal(storage.objects.size, 1)
+
+  // Background sweeper removes the deferred object once RustFS recovers
+  storage.onDelete = undefined
+  const afterBackoff = new Date(Date.now() + 61 * 60 * 1000)
+  assert.equal(await assetsService.cleanup(afterBackoff), 1)
   assert.equal(storage.objects.size, 0)
 })
 

@@ -279,7 +279,7 @@ test('deduplicates create_draft retries by idempotencyKey and rejects mismatched
   })
   assert.match(badKey.error, /idempotencyKey/)
 
-  posts.delete(first.id, first.updatedAt)
+  await posts.delete(first.id, first.updatedAt)
   const recreated = await createDraft({
     title: 'Reused after delete',
     markdown: 'Fresh body.',

@@ -55,6 +55,6 @@ export class AdminPostsController {
     @Param('id', ParseIntPipe) id: number,
     @Query('updatedAt') updatedAt: unknown,
   ) {
-    this.posts.delete(id, updatedAtToken(updatedAt))
+    return this.posts.delete(id, updatedAtToken(updatedAt))
   }
 }

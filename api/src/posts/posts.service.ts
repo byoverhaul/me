@@ -14,7 +14,7 @@ import {
   type AssetRecord,
   type PostAssetRef,
 } from '../assets/assets.repository'
-import { ASSET_GRACE_MS } from '../assets/assets.service'
+import { AssetsService } from '../assets/assets.service'
 import { Database } from '../database/database'
 import type { Post, PostSummary } from './post'
 import {
@@ -166,6 +166,7 @@ export class PostsService {
     private readonly database: Database,
     private readonly posts: PostsRepository,
     private readonly assets: AssetsRepository,
+    private readonly assetsService: AssetsService,
   ) {}
 
   list(filter?: PostStatus) {
@@ -195,7 +196,6 @@ export class PostsService {
     const content = render(input.content)
     const now = new Date()
     const nowIso = now.toISOString()
-    const graceUntil = new Date(now.getTime() + ASSET_GRACE_MS).toISOString()
 
     const created = this.database.transaction(() => {
       const refs = this.validateAssetRefs(
@@ -221,19 +221,19 @@ export class PostsService {
         createdAt: nowIso,
         updatedAt: nowIso,
       })
-      this.assets.syncPostAssets(inserted.id, refs, graceUntil)
+      this.assets.syncPostAssets(inserted.id, refs, nowIso)
       return inserted
     })
     return toAdminPost(created, now, this.loadMediaAssets([created]))
   }
 
-  update(id: number, input: PostUpdateInput) {
+  async update(id: number, input: PostUpdateInput) {
     const now = new Date()
+    const nowIso = now.toISOString()
     const title = this.requireTitle(input.title)
     const content = render(input.content)
-    const graceUntil = new Date(now.getTime() + ASSET_GRACE_MS).toISOString()
 
-    const saved = this.database.transaction(() => {
+    const { saved, detachedAssetIds } = this.database.transaction(() => {
       const current = settle(this.require(id), now)
       const slug = input.slug ?? current.slug
       if (slug !== current.slug) {
@@ -265,9 +265,10 @@ export class PostsService {
         input.updatedAt,
         now,
       )
-      this.assets.syncPostAssets(updated.id, refs, graceUntil)
-      return updated
+      const detached = this.assets.syncPostAssets(updated.id, refs, nowIso)
+      return { saved: updated, detachedAssetIds: detached }
     })
+    await this.assetsService.purgeAssets(detachedAssetIds, now)
     return toAdminPost(saved, now, this.loadMediaAssets([saved]))
   }
 
@@ -288,8 +289,10 @@ export class PostsService {
     return toAdminPost(saved, now, this.loadMediaAssets([saved]))
   }
 
-  delete(id: number, updatedAt: string) {
-    this.database.transaction(() => {
+  async delete(id: number, updatedAt: string) {
+    const now = new Date()
+    const nowIso = now.toISOString()
+    const releasedAssetIds = this.database.transaction(() => {
       const current = this.require(id)
       const status = effectiveStatus(current.status, current.publishedAt)
       if (!canDelete(status)) {
@@ -300,9 +303,9 @@ export class PostsService {
       const attached = this.assets.assetIdsForPost(id)
       if (!this.posts.delete(id, updatedAt))
         throw new ConflictException(STALE_POST)
-      const graceUntil = new Date(Date.now() + ASSET_GRACE_MS).toISOString()
-      this.assets.releaseUnreferencedAssets(attached, graceUntil)
+      return this.assets.releaseUnreferencedAssets(attached, nowIso)
     })
+    await this.assetsService.purgeAssets(releasedAssetIds, now)
   }
 
   private validateAssetRefs(

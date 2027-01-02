@@ -192,7 +192,9 @@ export class BlogTools {
         },
       },
       (input) =>
-        this.run('update_draft', () => this.describe(this.updateDraft(input))),
+        this.run('update_draft', async () =>
+          this.describe(await this.updateDraft(input)),
+        ),
     )
 
     return server
@@ -313,9 +315,9 @@ export class BlogTools {
   }
 
   /** Returns fixable problems to the agent and hides unexpected ones. */
-  private run(tool: string, action: () => object) {
+  private async run(tool: string, action: () => object | Promise<object>) {
     try {
-      const result = action()
+      const result = await action()
       this.logger.log(
         'id' in result ? `${tool} succeeded for post ${result.id}` : tool,
       )
