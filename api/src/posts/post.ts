@@ -21,3 +21,4 @@ export interface Post {
 }
 
 export type NewPost = Omit<Post, 'id'>
+export type PostSummary = Omit<Post, 'content' | 'html'>

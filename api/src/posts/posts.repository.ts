@@ -1,15 +1,13 @@
 import { Injectable } from '@nestjs/common'
 import { Database } from '../database/database'
-import type { NewPost, Post } from './post'
+import type { NewPost, Post, PostSummary } from './post'
 import type { PostStatus } from './post-status'
 
-interface PostRow {
+interface PostSummaryRow {
   id: number
   slug: string
   title: string
   excerpt: string
-  content_json: string
-  content_html: string
   word_count: number
   status: PostStatus
   published_at: string | null
@@ -21,14 +19,17 @@ interface PostRow {
   updated_at: string
 }
 
-function toPost(row: PostRow): Post {
+interface PostRow extends PostSummaryRow {
+  content_json: string
+  content_html: string
+}
+
+function toPostSummary(row: PostSummaryRow): PostSummary {
   return {
     id: row.id,
     slug: row.slug,
     title: row.title,
     excerpt: row.excerpt,
-    content: JSON.parse(row.content_json),
-    html: row.content_html,
     wordCount: row.word_count,
     status: row.status,
     publishedAt: row.published_at,
@@ -38,6 +39,14 @@ function toPost(row: PostRow): Post {
     ogAssetId: row.og_asset_id,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+  }
+}
+
+function toPost(row: PostRow): Post {
+  return {
+    ...toPostSummary(row),
+    content: JSON.parse(row.content_json),
+    html: row.content_html,
   }
 }
 
@@ -64,6 +73,10 @@ const COLUMNS = `slug, title, excerpt, content_json, content_html, word_count,
   status, published_at, first_published_at, cover_asset_id, cover_alt,
   og_asset_id, created_at, updated_at`
 
+const SUMMARY_COLUMNS = `id, slug, title, excerpt, word_count, status,
+  published_at, first_published_at, cover_asset_id, cover_alt,
+  og_asset_id, created_at, updated_at`
+
 /** SQL access for posts. Business rules live in `PostsService`. */
 @Injectable()
 export class PostsRepository {
@@ -71,6 +84,17 @@ export class PostsRepository {
 
   private get db() {
     return this.database.connection
+  }
+
+  /** Metadata for every post without reading or parsing post bodies. */
+  allSummaries() {
+    return this.db
+      .query<PostSummaryRow, []>(
+        `SELECT ${SUMMARY_COLUMNS} FROM posts
+         ORDER BY COALESCE(published_at, updated_at) DESC, id DESC`,
+      )
+      .all()
+      .map(toPostSummary)
   }
 
   all() {

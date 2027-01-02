@@ -16,7 +16,7 @@ import {
 } from '../assets/assets.repository'
 import { ASSET_GRACE_MS } from '../assets/assets.service'
 import { Database } from '../database/database'
-import type { Post } from './post'
+import type { Post, PostSummary } from './post'
 import {
   EMPTY_DOCUMENT,
   InvalidPostContent,
@@ -37,7 +37,7 @@ import {
   type PostStatus,
 } from './post-status'
 import { PostsRepository } from './posts.repository'
-import { slugify } from './slug'
+import { SLUG_MAX_LENGTH, slugify } from './slug'
 
 const STALE_POST =
   'This post changed in another tab. Reload to see the latest version.'
@@ -55,7 +55,7 @@ export interface PostCoverMedia extends PostAssetMedia {
 }
 
 function hydrateCover(
-  post: Post,
+  post: PostSummary,
   assets: Map<string, AssetRecord>,
 ): PostCoverMedia | null {
   if (!post.coverAssetId) return null
@@ -72,7 +72,7 @@ function hydrateCover(
 }
 
 function hydrateOg(
-  post: Post,
+  post: PostSummary,
   assets: Map<string, AssetRecord>,
 ): PostAssetMedia | null {
   if (!post.ogAssetId) return null
@@ -93,13 +93,23 @@ export function toAdminPost(
   now = new Date(),
   assets = new Map<string, AssetRecord>(),
 ) {
+  return {
+    ...toAdminSummary(post, now, assets),
+    content: post.content,
+  }
+}
+
+export function toAdminSummary(
+  post: PostSummary,
+  now = new Date(),
+  assets = new Map<string, AssetRecord>(),
+) {
   const status = effectiveStatus(post.status, post.publishedAt, now)
   return {
     id: post.id,
     slug: post.slug,
     title: post.title,
     excerpt: post.excerpt,
-    content: post.content,
     wordCount: post.wordCount,
     readingMinutes: readingMinutes(post.wordCount),
     status,
@@ -114,16 +124,7 @@ export function toAdminPost(
   }
 }
 
-export function toAdminSummary(
-  post: Post,
-  now = new Date(),
-  assets = new Map<string, AssetRecord>(),
-) {
-  const { content: _content, ...summary } = toAdminPost(post, now, assets)
-  return summary
-}
-
-function isPublic(post: Post, now: Date) {
+function isPublic(post: PostSummary, now: Date) {
   return (
     post.firstPublishedAt !== null ||
     effectiveStatus(post.status, post.publishedAt, now) === 'published'
@@ -169,7 +170,7 @@ export class PostsService {
 
   list(filter?: PostStatus) {
     const now = new Date()
-    const rows = this.posts.all()
+    const rows = this.posts.allSummaries()
     const mediaMap = this.loadMediaAssets(rows)
     const posts = rows.map((post) => toAdminSummary(post, now, mediaMap))
     const counts = Object.fromEntries(
@@ -336,7 +337,7 @@ export class PostsService {
     return refs
   }
 
-  private loadMediaAssets(posts: readonly Post[]) {
+  private loadMediaAssets(posts: readonly PostSummary[]) {
     const ids: string[] = []
     for (const post of posts) {
       if (post.coverAssetId) ids.push(post.coverAssetId)
@@ -420,7 +421,7 @@ export class PostsService {
     let slug = base
     for (let n = 2; this.posts.slugTaken(slug); n++) {
       const suffix = `-${n}`
-      slug = `${base.slice(0, 80 - suffix.length).replace(/-+$/, '')}${suffix}`
+      slug = `${base.slice(0, SLUG_MAX_LENGTH - suffix.length).replace(/-+$/, '')}${suffix}`
     }
     return slug
   }
