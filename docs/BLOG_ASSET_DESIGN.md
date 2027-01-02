@@ -219,25 +219,44 @@ Motion explains **direction and causality**—never decoration.
 
 ## 8. RustFS Storage & Tiptap Integration Rules
 
-When media upload and `Image`/`Figure` nodes are added to the CMS ([editor-extensions.ts](/home/overhaul/Personal/me/web/src/admin/posts/editor-extensions.ts), [post-extensions.ts](/home/overhaul/Personal/me/api/src/posts/post-extensions.ts), [post-content.ts](/home/overhaul/Personal/me/api/src/posts/post-content.ts)), enforce these specs:
+The CMS implements media uploads, `BlogImage` figure nodes, and cover/OG asset
+attachments across [editor-extensions.ts](../web/src/admin/posts/editor-extensions.ts),
+[post-extensions.ts](../api/src/posts/post-extensions.ts),
+[post-content.ts](../api/src/posts/post-content.ts), and
+[asset-inspector.ts](../api/src/assets/asset-inspector.ts) (see
+[STORAGE.md](./STORAGE.md) for deployment and gateway setup):
 
-### RustFS Object Naming & Headers
+### RustFS Object Naming, Delivery & Headers
 
 ```text
-blog/<post-slug>/fig-01-<kebab-topic>.svg
-blog/<post-slug>/fig-02-<kebab-topic>.svg
-blog/<post-slug>/cover.webp
-blog/<post-slug>/og.png
+assets/[<STORAGE_PREFIX>/]blog/<uuid>.svg
+assets/[<STORAGE_PREFIX>/]blog/<uuid>.webp
+assets/[<STORAGE_PREFIX>/]blog/<uuid>.png
+assets/[<STORAGE_PREFIX>/]blog/<uuid>.jpg
 ```
 
-- **Versioned / immutable URLs** (or content-hash suffix like `fig-01-rag-pipeline.a1b2c3.svg`) with `Cache-Control: public, max-age=31536000, immutable`.
-- **Content-Type headers:** `image/svg+xml; charset=utf-8` for SVGs, `image/webp` for covers, `image/png` for OG cards.
-- **SVG upload security:** Strip/reject any SVG containing `<script>`, `on*=` attributes, `<foreignObject>`, `javascript:` URIs, or external `http(s)://` `<image>`/`<use>` references before writing to RustFS, and serve SVG objects with `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'` if served directly.
+- **Stable first-party routes + immutable storage objects:** Posts store
+  `/api/assets/<uuid>/content`. Public `GET`/`HEAD` requests verify the asset is
+  `ready` in SQLite and redirect (`302`) to a short-lived SigV4 URL on the
+  RustFS media origin (`https://storage.byoverhaul.com`), where objects carry
+  `Cache-Control: public, max-age=31536000, immutable`.
+- **Content-Type headers:** `image/svg+xml; charset=utf-8` for SVGs, `image/webp`
+  for WebP covers/figures, and `image/png` or `image/jpeg` for raster figures
+  and OG cards (OG cards require PNG or JPEG).
+- **SVG upload security:** `inspectAsset()` runs a strict XML/SVG allowlist
+  tokenizer (decoding XML entities and CSS escapes, rejecting `<!DOCTYPE>` /
+  `<!ENTITY>`, non-`<?xml?>` processing instructions, disallowed elements such
+  as `<script>`, `<foreignObject>`, and SMIL tags, `on*` event attributes,
+  external/active URIs, and CSS `@import` / non-fragment `url()`) before writing
+  to RustFS. Direct RustFS responses should also set
+  `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox`
+  and `X-Content-Type-Options: nosniff` at the gateway (see
+  [STORAGE.md](./STORAGE.md#operational-requirements)).
 
 ### Blog HTML & CSS Rendering Rules
 
 - Emit explicit `width` and `height` matching the asset's intrinsic aspect ratio on every `<img>` to prevent **CLS (Cumulative Layout Shift)**, plus `loading="lazy"` and `decoding="async"` for in-article figures (`loading="eager"` for post covers).
-- Apply a single shared figure rule across all themes (`max-width: 100%; height: auto; display: block;`) inside the `46rem` column so no theme stretches, clips, or adds conflicting double borders (note: `sawah` adds a `1px` edge on prose `img` in [prose.css:100](/home/overhaul/Personal/me/web/src/themes/sawah/styles/prose.css:100); keep theme borders neutral or remove double-framing on figure plates).
+- Apply consistent responsive figure rules (`max-width: 100%; height: auto; display: block;`) inside the `46rem` column across every theme so no theme stretches, clips, or adds conflicting double borders (`sawah` clears its default prose `img` shadow on `figure[data-blog-image] img`).
 - **Accessible `alt` text is mandatory:** Every `<img>` must carry a 1–2 sentence structural description of *what the diagram proves*, not just its title (e.g., *"Diagram showing a user query embedded into a vector search, retrieving top-3 chunks into an LLM prompt, with a dashed flow line indicating a cache hit that bypasses the database."*).
 
 ---
