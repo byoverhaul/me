@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common'
 import {
   parseDraft,
+  parsePagination,
   parseStatusChange,
   parseStatusFilter,
   parseUpdate,
@@ -25,8 +26,15 @@ export class AdminPostsController {
   constructor(private readonly posts: PostsService) {}
 
   @Get()
-  list(@Query('status') status: unknown) {
-    return this.posts.list(parseStatusFilter(status))
+  list(
+    @Query('status') status: unknown,
+    @Query('limit') limit: unknown,
+    @Query('offset') offset: unknown,
+  ) {
+    return this.posts.list(
+      parseStatusFilter(status),
+      parsePagination(limit, offset),
+    )
   }
 
   @Post()

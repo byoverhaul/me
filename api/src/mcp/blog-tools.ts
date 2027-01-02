@@ -9,7 +9,12 @@ import {
 import { McpServer } from '@modelcontextprotocol/server'
 import * as z from 'zod'
 import { CmsConfig } from '../admin/cms-config'
-import { ADMIN_POST_EDIT_PATH } from '../common/constants'
+import {
+  ADMIN_POST_EDIT_PATH,
+  POSTS_PAGE_DEFAULT_LIMIT,
+  POSTS_PAGE_MAX_LIMIT,
+  POSTS_PAGE_MIN_LIMIT,
+} from '../common/constants'
 import { Database } from '../database/database'
 import { InvalidPostContent } from '../posts/post-content'
 import {
@@ -30,8 +35,6 @@ import { IdempotencyRepository } from './idempotency.repository'
 
 const SERVER_NAME = 'byoverhaul-blog'
 const SERVER_VERSION = '1.0.0'
-const LIST_POSTS_DEFAULT_LIMIT = 50
-const LIST_POSTS_MAX_LIMIT = 100
 const IDEMPOTENCY_KEY_MAX_LENGTH = 128
 const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9._:-]+$/
 const SLUG_DESCRIPTION = `URL slug: lowercase letters, numbers, and single hyphens, up to ${SLUG_MAX_LENGTH} characters.`
@@ -90,11 +93,11 @@ export class BlogTools {
           limit: z
             .number()
             .int()
-            .min(1)
-            .max(LIST_POSTS_MAX_LIMIT)
+            .min(POSTS_PAGE_MIN_LIMIT)
+            .max(POSTS_PAGE_MAX_LIMIT)
             .optional()
             .describe(
-              `Maximum number of posts to return (default ${LIST_POSTS_DEFAULT_LIMIT}, max ${LIST_POSTS_MAX_LIMIT}).`,
+              `Maximum number of posts to return (default ${POSTS_PAGE_DEFAULT_LIMIT}, max ${POSTS_PAGE_MAX_LIMIT}).`,
             ),
           offset: z
             .number()
@@ -105,12 +108,11 @@ export class BlogTools {
         }),
         annotations: { readOnlyHint: true, openWorldHint: false },
       },
-      ({ status, limit = LIST_POSTS_DEFAULT_LIMIT, offset = 0 }) =>
+      ({ status, limit = POSTS_PAGE_DEFAULT_LIMIT, offset = 0 }) =>
         this.run('list_posts', () =>
           this.posts
-            .list(status)
-            .posts.slice(offset, offset + limit)
-            .map(({ id, title, slug, excerpt, status, publishedAt }) => ({
+            .list(status, { limit, offset })
+            .posts.map(({ id, title, slug, excerpt, status, publishedAt }) => ({
               id,
               title,
               slug,

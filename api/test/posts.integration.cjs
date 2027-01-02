@@ -104,6 +104,13 @@ test('creates, reads, updates, lists, and deletes a draft', async () => {
     archived: 0,
   })
 
+  const firstPage = await (await api('?status=draft&limit=1&offset=0')).json()
+  assert.equal(firstPage.posts.length, 1)
+  assert.equal(firstPage.counts.draft, 2)
+  const secondPage = await (await api('?status=draft&limit=1&offset=1')).json()
+  assert.equal(secondPage.posts.length, 1)
+  assert.notEqual(secondPage.posts[0].id, firstPage.posts[0].id)
+
   const removed = await api(`/${post.id}?updatedAt=${body.updatedAt}`, {
     method: 'DELETE',
   })
@@ -154,6 +161,9 @@ test('validates input', async () => {
     assert.match((await response.json()).message, message)
   }
   assert.equal((await api('?status=live')).status, 400)
+  assert.equal((await api('?limit=0')).status, 400)
+  assert.equal((await api('?limit=101')).status, 400)
+  assert.equal((await api('?offset=-1')).status, 400)
   assert.equal((await api('/abc')).status, 400)
 })
 

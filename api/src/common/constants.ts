@@ -85,3 +85,8 @@ export const MAX_CALENDAR_DAYS = 373
 /** JSON-RPC 2.0 protocol error codes used by the MCP endpoint. */
 export const JSON_RPC_INVALID_REQUEST = -32600
 export const JSON_RPC_PARSE_ERROR = -32700
+
+/** Pagination bounds shared by public, admin, and MCP post list endpoints. */
+export const POSTS_PAGE_MIN_LIMIT = 1
+export const POSTS_PAGE_DEFAULT_LIMIT = 50
+export const POSTS_PAGE_MAX_LIMIT = 100

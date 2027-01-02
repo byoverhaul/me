@@ -1,5 +1,9 @@
 import { BadRequestException } from '@nestjs/common'
 import { isAssetId } from '../assets/asset-inspector'
+import {
+  POSTS_PAGE_MAX_LIMIT,
+  POSTS_PAGE_MIN_LIMIT,
+} from '../common/constants'
 import { isPostStatus, type PostStatus } from './post-status'
 import { isValidSlug, SLUG_MAX_LENGTH } from './slug'
 
@@ -25,6 +29,11 @@ export interface StatusChangeInput {
   status: PostStatus
   publishAt?: string
   updatedAt: string
+}
+
+export interface PostListPagination {
+  limit?: number
+  offset?: number
 }
 
 function asObject(body: unknown) {
@@ -123,4 +132,39 @@ export function parseStatusFilter(value: unknown) {
     )
   }
   return value
+}
+
+function parseQueryInt(value: unknown): number | undefined {
+  if (value === undefined || value === '') return undefined
+  if (typeof value !== 'string' || !/^\d+$/.test(value)) return Number.NaN
+  const parsed = Number(value)
+  return Number.isSafeInteger(parsed) ? parsed : Number.NaN
+}
+
+export function parsePagination(
+  limitValue: unknown,
+  offsetValue: unknown,
+): PostListPagination {
+  const limit = parseQueryInt(limitValue)
+  if (
+    limit !== undefined &&
+    (!Number.isInteger(limit) ||
+      limit < POSTS_PAGE_MIN_LIMIT ||
+      limit > POSTS_PAGE_MAX_LIMIT)
+  ) {
+    throw new BadRequestException(
+      `Limit must be an integer between ${POSTS_PAGE_MIN_LIMIT} and ${POSTS_PAGE_MAX_LIMIT}.`,
+    )
+  }
+
+  const offset = parseQueryInt(offsetValue)
+  if (offset !== undefined && (!Number.isInteger(offset) || offset < 0)) {
+    throw new BadRequestException('Offset must be a non-negative integer.')
+  }
+
+  if (limit === undefined && offset === undefined) return {}
+  return {
+    limit: limit ?? POSTS_PAGE_MAX_LIMIT,
+    offset: offset ?? 0,
+  }
 }

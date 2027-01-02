@@ -81,7 +81,26 @@ test('serves only published and due scheduled posts', async (t) => {
     due.posts.map((post) => post.slug),
     ['later', 'live-post'],
   )
+  assert.equal(due.total, 2)
   assert.equal(due.posts[0].excerpt, 'Explicit summary')
   assert.equal(due.posts[1].excerpt, 'Visible <b>')
   assert.equal((await cms.request('/api/posts/later')).status, 200)
+
+  const pageOne = await (await cms.request('/api/posts?limit=1&offset=0')).json()
+  assert.deepEqual(
+    pageOne.posts.map((post) => post.slug),
+    ['later'],
+  )
+  assert.equal(pageOne.total, 2)
+
+  const pageTwo = await (await cms.request('/api/posts?limit=1&offset=1')).json()
+  assert.deepEqual(
+    pageTwo.posts.map((post) => post.slug),
+    ['live-post'],
+  )
+  assert.equal(pageTwo.total, 2)
+
+  assert.equal((await cms.request('/api/posts?limit=0')).status, 400)
+  assert.equal((await cms.request('/api/posts?limit=101')).status, 400)
+  assert.equal((await cms.request('/api/posts?offset=abc')).status, 400)
 })

@@ -25,6 +25,7 @@ import {
 } from './post-content'
 import type {
   PostDraftInput,
+  PostListPagination,
   PostUpdateInput,
   StatusChangeInput,
 } from './post-input'
@@ -169,7 +170,7 @@ export class PostsService {
     private readonly assetsService: AssetsService,
   ) {}
 
-  list(filter?: PostStatus) {
+  list(filter?: PostStatus, pagination?: PostListPagination) {
     const now = new Date()
     const rows = this.posts.allSummaries()
     const counts = Object.fromEntries(
@@ -181,9 +182,16 @@ export class PostsService {
       counts[status] += 1
       if (!filter || status === filter) visible.push(row)
     }
-    const mediaMap = this.loadMediaAssets(visible)
+    const page =
+      pagination?.limit !== undefined
+        ? visible.slice(
+            pagination.offset ?? 0,
+            (pagination.offset ?? 0) + pagination.limit,
+          )
+        : visible
+    const mediaMap = this.loadMediaAssets(page)
     return {
-      posts: visible.map((post) => toAdminSummary(post, now, mediaMap)),
+      posts: page.map((post) => toAdminSummary(post, now, mediaMap)),
       counts,
     }
   }

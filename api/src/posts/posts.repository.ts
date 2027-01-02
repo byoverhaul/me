@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import { Database } from '../database/database'
 import type { NewPost, Post, PostSummary, PublicPostSummary } from './post'
+import type { PostListPagination } from './post-input'
 import type { PostStatus } from './post-status'
 
 interface PostSummaryRow {
@@ -114,7 +115,24 @@ export class PostsRepository {
    * Published posts and due scheduled posts, newest first.
    * Skips reading `content_html` and only reads `content_json` when `excerpt` is empty.
    */
-  publicSummaries(now: string) {
+  publicSummaries(now: string, pagination?: PostListPagination) {
+    if (pagination?.limit !== undefined) {
+      return this.db
+        .query<
+          PublicPostSummaryRow,
+          { now: string; limit: number; offset: number }
+        >(
+          `SELECT ${SUMMARY_COLUMNS},
+            CASE WHEN excerpt = '' THEN content_json ELSE NULL END AS fallback_content_json
+           FROM posts
+           WHERE status IN ('published', 'scheduled') AND published_at <= $now
+           ORDER BY published_at DESC, id DESC
+           LIMIT $limit OFFSET $offset`,
+        )
+        .all({ now, limit: pagination.limit, offset: pagination.offset ?? 0 })
+        .map(toPublicPostSummary)
+    }
+
     return this.db
       .query<PublicPostSummaryRow, { now: string }>(
         `SELECT ${SUMMARY_COLUMNS},
@@ -125,6 +143,18 @@ export class PostsRepository {
       )
       .all({ now })
       .map(toPublicPostSummary)
+  }
+
+  /** Total count of currently live posts (published or due scheduled). */
+  countPublic(now: string) {
+    return (
+      this.db
+        .query<{ count: number }, { now: string }>(
+          `SELECT COUNT(*) AS count FROM posts
+           WHERE status IN ('published', 'scheduled') AND published_at <= $now`,
+        )
+        .get({ now })?.count ?? 0
+    )
   }
 
   find(id: number) {

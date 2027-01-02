@@ -4,6 +4,7 @@ import {
   Header,
   NotFoundException,
   Param,
+  Query,
 } from '@nestjs/common'
 import type { JSONContent } from '@tiptap/core'
 import { PublicRoute } from '../admin/owner.guard'
@@ -19,6 +20,7 @@ import {
 } from '../common/constants'
 import type { PostSummary } from './post'
 import { excerptFrom, plainText, readingMinutes } from './post-content'
+import { parsePagination } from './post-input'
 import { PostsRepository } from './posts.repository'
 
 function toSummary(
@@ -70,8 +72,12 @@ export class PublicPostsController {
   @Get()
   @PublicRoute()
   @Header(HEADER_CACHE_CONTROL, CACHE_CONTROL_NO_STORE)
-  list() {
-    const rows = this.posts.publicSummaries(new Date().toISOString())
+  list(@Query('limit') limit: unknown, @Query('offset') offset: unknown) {
+    const pagination = parsePagination(limit, offset)
+    const now = new Date().toISOString()
+    const rows = this.posts.publicSummaries(now, pagination)
+    const total =
+      pagination.limit !== undefined ? this.posts.countPublic(now) : rows.length
     const ids = rows.flatMap((post) =>
       [post.coverAssetId, post.ogAssetId].filter((id): id is string =>
         Boolean(id),
@@ -80,6 +86,7 @@ export class PublicPostsController {
     const assets = this.assets.findMany(ids)
     return {
       posts: rows.map((post) => toSummary(post, post.fallbackContent, assets)),
+      total,
     }
   }
 
