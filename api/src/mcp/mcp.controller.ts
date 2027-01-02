@@ -18,13 +18,56 @@ import { PublicRoute } from '../admin/owner.guard'
 import { BlogTools } from './blog-tools'
 import { McpTokenGuard } from './mcp-token.guard'
 
-function withNoStoreCacheControl(handler: McpHttpHandler) {
+function isJsonContentType(value: string | null) {
+  return (
+    (value?.split(';', 1)[0].trim().toLowerCase() ?? '') === 'application/json'
+  )
+}
+
+function jsonRpcError(status: number, code: number, message: string) {
+  return globalThis.Response.json(
+    { jsonrpc: '2.0', error: { code, message }, id: null },
+    { status, headers: { 'cache-control': 'no-store' } },
+  )
+}
+
+function wrapMcpHandler(handler: McpHttpHandler) {
   return {
     fetch: async (
       request: globalThis.Request,
       options?: Parameters<McpHttpHandler['fetch']>[1],
     ) => {
-      const response = await handler.fetch(request, options)
+      let parsedBody = options?.parsedBody
+      if (
+        request.method.toUpperCase() === 'POST' &&
+        parsedBody === undefined &&
+        isJsonContentType(request.headers.get('content-type'))
+      ) {
+        const raw = await request.text()
+        if (raw.trim().length === 0) {
+          return jsonRpcError(
+            400,
+            -32600,
+            'Bad Request: the request body is not a valid JSON-RPC message',
+          )
+        }
+        try {
+          parsedBody = JSON.parse(raw)
+        } catch {
+          return jsonRpcError(400, -32700, 'Parse error: Invalid JSON')
+        }
+        if (Array.isArray(parsedBody)) {
+          return jsonRpcError(
+            400,
+            -32600,
+            'Invalid Request: JSON-RPC batching is not supported.',
+          )
+        }
+      }
+      const response = await handler.fetch(
+        request,
+        parsedBody === undefined ? options : { ...options, parsedBody },
+      )
       const headers = new Headers(response.headers)
       const isEventStream = headers
         .get('content-type')
@@ -55,7 +98,7 @@ export class McpController implements OnModuleDestroy {
       maxRequestBodySize: MAX_JSON_BODY_BYTES,
       onerror: (error) => this.logger.warn(error.message),
     })
-    this.handle = toNodeHandler(withNoStoreCacheControl(this.handler), {
+    this.handle = toNodeHandler(wrapMcpHandler(this.handler), {
       maxRequestBodySize: MAX_JSON_BODY_BYTES,
       onerror: (error) => this.logger.error(error.message, error.stack),
     })
@@ -65,7 +108,7 @@ export class McpController implements OnModuleDestroy {
   @All()
   @PublicRoute()
   async serve(@Req() request: Request, @Res() response: Response) {
-    await this.handle(request, response, request.body)
+    await this.handle(request, response)
   }
 
   async onModuleDestroy() {

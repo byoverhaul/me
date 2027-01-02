@@ -123,6 +123,58 @@ test('sends no-store on SSE responses, rejects unsupported methods, and closes s
   assert.match(subBody, /"resultType":"complete"/)
 })
 
+test('defers JSON parsing past auth and rejects JSON-RPC batches', async () => {
+  const unauthBadJson = await fetch(`${address}/mcp`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{invalid',
+  })
+  assert.equal(unauthBadJson.status, 401)
+
+  const authBadJson = await fetch(`${address}/mcp`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${TOKEN}`,
+      Accept: 'application/json, text/event-stream',
+      'Content-Type': 'application/json',
+    },
+    body: '{invalid',
+  })
+  assert.equal(authBadJson.status, 400)
+  assert.match(authBadJson.headers.get('cache-control') ?? '', /\bno-store\b/)
+  assert.equal((await authBadJson.json()).error.code, -32700)
+
+  const emptyBody = await fetch(`${address}/mcp`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${TOKEN}`,
+      Accept: 'application/json, text/event-stream',
+      'Content-Type': 'application/json',
+    },
+    body: '',
+  })
+  assert.equal(emptyBody.status, 400)
+  assert.equal((await emptyBody.json()).error.code, -32600)
+
+  const batch = await fetch(`${address}/mcp`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${TOKEN}`,
+      Accept: 'application/json, text/event-stream',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify([
+      { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} },
+      { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} },
+    ]),
+  })
+  assert.equal(batch.status, 400)
+  assert.match(batch.headers.get('cache-control') ?? '', /\bno-store\b/)
+  const batchPayload = await batch.json()
+  assert.equal(batchPayload.error.code, -32600)
+  assert.match(batchPayload.error.message, /batching is not supported/i)
+})
+
 test('the agent token does not open the admin API', async () => {
   const response = await fetch(`${address}/admin/api/posts`, {
     headers: { Authorization: `Bearer ${TOKEN}` },
@@ -281,6 +333,12 @@ test('is disabled without a token hash and rejects a malformed one', async () =>
     try {
       const url = await disabled.app.getUrl()
       assert.equal((await send('tools/list', {}, {}, url)).status, 404)
+      const badJson = await fetch(`${url}/mcp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{invalid',
+      })
+      assert.equal(badJson.status, 404)
     } finally {
       await disabled.app.close()
     }
