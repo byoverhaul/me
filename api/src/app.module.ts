@@ -23,6 +23,8 @@ import { Database } from './database/database'
 import { GitHubActivity } from './contributions/github-activity'
 import { GitHubActivityController } from './contributions/github-activity.controller'
 import { HealthController } from './health.controller'
+import { BlogTools } from './mcp/blog-tools'
+import { McpController } from './mcp/mcp.controller'
 import { AdminPostsController } from './posts/admin-posts.controller'
 import { PublicPostsController } from './posts/public-posts.controller'
 import { PostsRepository } from './posts/posts.repository'
@@ -40,6 +42,7 @@ import { SiteThemeRepository } from './site-theme/site-theme.repository'
     AdminPostsController,
     PublicPostsController,
     SiteThemeController,
+    McpController,
   ],
   providers: [
     CmsConfig,
@@ -68,6 +71,7 @@ import { SiteThemeRepository } from './site-theme/site-theme.repository'
     PostsRepository,
     PostsService,
     SiteThemeRepository,
+    BlogTools,
     { provide: APP_GUARD, useClass: OwnerGuard },
   ],
 })

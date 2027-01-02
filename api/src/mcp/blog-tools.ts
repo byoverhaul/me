@@ -1,0 +1,251 @@
+import {
+  ConflictException,
+  HttpException,
+  Injectable,
+  Logger,
+} from '@nestjs/common'
+import { McpServer } from '@modelcontextprotocol/server'
+import * as z from 'zod'
+import { CmsConfig } from '../admin/cms-config'
+import { InvalidPostContent } from '../posts/post-content'
+import {
+  EXCERPT_MAX_LENGTH,
+  parseDraft,
+  parseUpdate,
+  TITLE_MAX_LENGTH,
+} from '../posts/post-input'
+import {
+  markdownToPostContent,
+  postContentToMarkdown,
+} from '../posts/post-markdown'
+import { POST_STATUSES } from '../posts/post-status'
+import { PostsService } from '../posts/posts.service'
+import { SLUG_MAX_LENGTH } from '../posts/slug'
+
+const INSTRUCTIONS = `Write drafts for the blog. You cannot publish, schedule, or delete posts: the owner reviews every draft and decides. After saving a draft, give the owner its reviewUrl.
+
+Read one or two published posts first to match their voice.`
+
+const title = z
+  .string()
+  .describe(
+    `Post title, up to ${TITLE_MAX_LENGTH} characters. Do not repeat it in the body.`,
+  )
+const slug = z
+  .string()
+  .describe(
+    `URL slug: lowercase letters, numbers, and single hyphens, up to ${SLUG_MAX_LENGTH} characters.`,
+  )
+const excerpt = z
+  .string()
+  .describe(`Plain-text summary, up to ${EXCERPT_MAX_LENGTH} characters.`)
+const markdown = z
+  .string()
+  .describe(
+    'Post body in Markdown. Use headings 2-4, paragraphs, lists, quotes, code blocks, links, bold, italic, strikethrough, and inline code. Tables, images, task lists, and HTML are rejected.',
+  )
+const id = z.number().int().positive().describe('Post ID.')
+
+type AdminPost = ReturnType<PostsService['get']>
+
+/** The blog as an agent sees it. Every write goes through `PostsService`. */
+@Injectable()
+export class BlogTools {
+  private readonly logger = new Logger(BlogTools.name)
+
+  constructor(
+    private readonly posts: PostsService,
+    private readonly config: CmsConfig,
+  ) {}
+
+  /** Requests are stateless, so each one gets its own server. */
+  createServer() {
+    const server = new McpServer(
+      { name: 'byoverhaul-blog', version: '1.0.0' },
+      { instructions: INSTRUCTIONS },
+    )
+
+    server.registerTool(
+      'list_posts',
+      {
+        description: 'List blog posts without their body.',
+        inputSchema: z.object({ status: z.enum(POST_STATUSES).optional() }),
+        annotations: { readOnlyHint: true, openWorldHint: false },
+      },
+      ({ status }) =>
+        this.run('list_posts', () =>
+          this.posts
+            .list(status)
+            .posts.map(({ id, title, slug, excerpt, status, publishedAt }) => ({
+              id,
+              title,
+              slug,
+              excerpt,
+              status,
+              publishedAt,
+            })),
+        ),
+    )
+
+    server.registerTool(
+      'get_post',
+      {
+        description:
+          'Read one post with its body as Markdown. Call it before update_draft to get the current updatedAt.',
+        inputSchema: z.object({ id }),
+        annotations: { readOnlyHint: true, openWorldHint: false },
+      },
+      ({ id }) =>
+        this.run('get_post', () => {
+          const post = this.posts.get(id)
+          const body = postContentToMarkdown(post.content)
+          return {
+            ...this.describe(post),
+            markdown: body.markdown,
+            bodyEditable: post.status === 'draft' && body.lossless,
+          }
+        }),
+    )
+
+    server.registerTool(
+      'create_draft',
+      {
+        description:
+          'Save a new post as a draft for the owner to review. It is not published.',
+        inputSchema: z.object({
+          title,
+          markdown,
+          excerpt: excerpt.optional(),
+          slug: slug.optional().describe('Made from the title when omitted.'),
+        }),
+        annotations: {
+          destructiveHint: false,
+          idempotentHint: false,
+          openWorldHint: false,
+        },
+      },
+      ({ markdown, ...fields }) =>
+        this.run('create_draft', () =>
+          this.describe(
+            this.posts.create(
+              parseDraft({
+                ...fields,
+                content: markdownToPostContent(markdown).json,
+              }),
+            ),
+          ),
+        ),
+    )
+
+    server.registerTool(
+      'update_draft',
+      {
+        description:
+          'Change a draft. Omitted fields keep their value, and markdown replaces the whole body. Fails if the post is not a draft or changed since updatedAt; then read it again with get_post.',
+        inputSchema: z.object({
+          id,
+          updatedAt: z
+            .string()
+            .describe('The updatedAt value from your latest read or save.'),
+          title: title.optional(),
+          markdown: markdown.optional(),
+          excerpt: excerpt.optional(),
+          slug: slug.optional(),
+        }),
+        annotations: {
+          destructiveHint: true,
+          idempotentHint: false,
+          openWorldHint: false,
+        },
+      },
+      (input) =>
+        this.run('update_draft', () => this.describe(this.updateDraft(input))),
+    )
+
+    return server
+  }
+
+  private updateDraft(input: {
+    id: number
+    updatedAt: string
+    title?: string
+    markdown?: string
+    excerpt?: string
+    slug?: string
+  }) {
+    // Runs without awaiting, and `updatedAt` guards the write, so the post
+    // cannot be published between this check and the save.
+    const current = this.posts.get(input.id)
+    if (current.status !== 'draft') {
+      throw new ConflictException(
+        `Only drafts can be changed here, and this post is ${current.status}. Ask the owner to edit it.`,
+      )
+    }
+    if (
+      input.markdown !== undefined &&
+      !postContentToMarkdown(current.content).lossless
+    ) {
+      throw new ConflictException(
+        'This draft has images or formatting that Markdown would lose. Ask the owner to edit its body.',
+      )
+    }
+    return this.posts.update(
+      input.id,
+      parseUpdate({
+        title: input.title ?? current.title,
+        slug: input.slug ?? current.slug,
+        excerpt: input.excerpt ?? current.excerpt,
+        content:
+          input.markdown === undefined
+            ? current.content
+            : markdownToPostContent(input.markdown).json,
+        coverAssetId: current.coverImage?.id,
+        coverAlt: current.coverImage?.alt,
+        ogAssetId: current.ogImage?.id,
+        updatedAt: input.updatedAt,
+      }),
+    )
+  }
+
+  private describe(post: AdminPost) {
+    return {
+      id: post.id,
+      title: post.title,
+      slug: post.slug,
+      excerpt: post.excerpt,
+      status: post.status,
+      wordCount: post.wordCount,
+      publishedAt: post.publishedAt,
+      updatedAt: post.updatedAt,
+      reviewUrl: `${this.config.origin}/admin/posts/edit/?id=${post.id}`,
+    }
+  }
+
+  /** Returns fixable problems to the agent and hides unexpected ones. */
+  private run(tool: string, action: () => object) {
+    try {
+      const result = action()
+      this.logger.log(
+        'id' in result ? `${tool} succeeded for post ${result.id}` : tool,
+      )
+      return text(JSON.stringify(result, null, 2))
+    } catch (error) {
+      if (
+        error instanceof InvalidPostContent ||
+        error instanceof HttpException
+      ) {
+        this.logger.warn(`${tool} rejected: ${error.message}`)
+        return { ...text(error.message), isError: true }
+      }
+      this.logger.error(
+        `${tool} failed`,
+        error instanceof Error ? error.stack : String(error),
+      )
+      return { ...text('The CMS could not complete this.'), isError: true }
+    }
+  }
+}
+
+function text(value: string) {
+  return { content: [{ type: 'text' as const, text: value }] }
+}

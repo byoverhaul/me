@@ -1,0 +1,206 @@
+const assert = require('node:assert/strict')
+const { createHash } = require('node:crypto')
+const { after, before, beforeEach, test } = require('node:test')
+const { origin, startCms } = require('./owner-session.cjs')
+
+const TOKEN = 'test-agent-token'
+const TABLE = '| a | b |\n|---|---|\n| 1 | 2 |'
+
+let cms
+let address
+let posts
+
+before(async () => {
+  process.env.CMS_MCP_TOKEN_SHA256 = createHash('sha256')
+    .update(TOKEN)
+    .digest('hex')
+  cms = await startCms()
+  address = await cms.app.getUrl()
+  posts = cms.app.get(require('../dist/posts/posts.service').PostsService)
+})
+
+beforeEach(() => {
+  cms.app
+    .get(require('../dist/database/database').Database)
+    .connection.exec('DELETE FROM posts')
+})
+
+after(async () => {
+  delete process.env.CMS_MCP_TOKEN_SHA256
+  await cms?.app.close()
+})
+
+function send(method, params, headers = {}, url = address) {
+  return fetch(`${url}/mcp`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${TOKEN}`,
+      Accept: 'application/json, text/event-stream',
+      'Content-Type': 'application/json',
+      ...headers,
+    },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+  })
+}
+
+async function rpc(method, params = {}) {
+  const response = await send(method, params)
+  const body = await response.text()
+  assert.equal(response.status, 200, body)
+  const data = body.match(/^data: (\{.*\})$/m)?.[1] ?? body
+  const message = JSON.parse(data)
+  assert.ok(message.result, body)
+  return message.result
+}
+
+async function call(name, args = {}) {
+  const result = await rpc('tools/call', { name, arguments: args })
+  const text = result.content[0].text
+  return result.isError ? { error: text } : JSON.parse(text)
+}
+
+const createDraft = (fields = {}) =>
+  call('create_draft', { title: 'Agent post', markdown: 'Hello.', ...fields })
+
+test('requires the agent token and refuses foreign web origins', async () => {
+  for (const Authorization of ['', 'Bearer wrong', `Basic ${TOKEN}`]) {
+    const response = await send('tools/list', {}, { Authorization })
+    assert.equal(response.status, 401)
+    assert.equal(response.headers.get('www-authenticate'), 'Bearer')
+  }
+  const foreign = await send(
+    'tools/list',
+    {},
+    { Origin: 'https://other.example.test' },
+  )
+  assert.equal(foreign.status, 403)
+})
+
+test('the agent token does not open the admin API', async () => {
+  const response = await fetch(`${address}/admin/api/posts`, {
+    headers: { Authorization: `Bearer ${TOKEN}` },
+  })
+  assert.equal(response.status, 401)
+})
+
+test('offers no way to publish, schedule, or delete', async () => {
+  const { tools } = await rpc('tools/list')
+  assert.deepEqual(tools.map((tool) => tool.name).sort(), [
+    'create_draft',
+    'get_post',
+    'list_posts',
+    'update_draft',
+  ])
+
+  const smuggled = await createDraft({
+    status: 'published',
+    publishAt: '2099-01-01T00:00:00.000Z',
+  })
+  const stored = smuggled.error ? posts.list().posts : [posts.get(smuggled.id)]
+  assert.ok(stored.every((post) => post.status === 'draft'))
+})
+
+test('saves a draft the public blog does not show', async () => {
+  const draft = await createDraft({
+    markdown: '## Why\n\nBecause **it works**.',
+    excerpt: 'Short summary',
+  })
+  assert.equal(draft.status, 'draft')
+  assert.equal(draft.slug, 'agent-post')
+  assert.equal(draft.publishedAt, null)
+  assert.equal(draft.reviewUrl, `${origin}/admin/posts/edit/?id=${draft.id}`)
+  assert.equal(posts.get(draft.id).content.content[0].type, 'heading')
+
+  const read = await call('get_post', { id: draft.id })
+  assert.equal(read.markdown, '## Why\n\nBecause **it works**.')
+  assert.equal(read.bodyEditable, true)
+  assert.equal((await call('list_posts', { status: 'draft' })).length, 1)
+  assert.equal((await call('list_posts', { status: 'published' })).length, 0)
+})
+
+test('updates only the given fields and rejects stale edits', async () => {
+  const draft = await createDraft({ excerpt: 'Keep me' })
+  const updated = await call('update_draft', {
+    id: draft.id,
+    updatedAt: draft.updatedAt,
+    markdown: 'New body.',
+  })
+  assert.equal(updated.title, 'Agent post')
+  assert.equal(updated.excerpt, 'Keep me')
+
+  const stale = await call('update_draft', {
+    id: draft.id,
+    updatedAt: draft.updatedAt,
+    title: 'Too late',
+  })
+  assert.match(stale.error, /changed in another tab/)
+  assert.equal(posts.get(draft.id).title, 'Agent post')
+})
+
+test('cannot change a post once the owner has acted on it', async () => {
+  for (const change of [
+    { status: 'published' },
+    { status: 'scheduled', publishAt: '2099-01-01T00:00:00.000Z' },
+  ]) {
+    const draft = await createDraft()
+    const post = posts.changeStatus(draft.id, {
+      ...change,
+      updatedAt: draft.updatedAt,
+    })
+    const result = await call('update_draft', {
+      id: post.id,
+      updatedAt: post.updatedAt,
+      title: 'Changed',
+    })
+    assert.match(result.error, new RegExp(`this post is ${change.status}`))
+    assert.equal(posts.get(post.id).title, 'Agent post')
+  }
+})
+
+test('explains invalid input and saves nothing', async () => {
+  const table = await createDraft({ markdown: `Before\n\n${TABLE}\n\nAfter` })
+  assert.match(table.error, /Tables are not supported/)
+  const long = await createDraft({ title: 'x'.repeat(201) })
+  assert.match(long.error, /200 characters or fewer/)
+  const missing = await call('get_post', { id: 999 })
+  assert.match(missing.error, /no longer exists/)
+  assert.equal(posts.list().posts.length, 0)
+})
+
+test('does not overwrite a body that Markdown cannot hold', async () => {
+  const draft = await createDraft()
+  const src = '/api/assets/3f2b8c1e-5d4a-4e6f-8a7b-9c0d1e2f3a4b/content'
+  const attrs = { src, alt: '', width: 8, height: 4, caption: '' }
+  cms.app
+    .get(require('../dist/database/database').Database)
+    .connection.query('UPDATE posts SET content_json = ? WHERE id = ?')
+    .run(
+      JSON.stringify({ type: 'doc', content: [{ type: 'image', attrs }] }),
+      draft.id,
+    )
+  assert.equal((await call('get_post', { id: draft.id })).bodyEditable, false)
+  const result = await call('update_draft', {
+    id: draft.id,
+    updatedAt: draft.updatedAt,
+    markdown: 'Gone',
+  })
+  assert.match(result.error, /Markdown would lose/)
+})
+
+test('is disabled without a token hash and rejects a malformed one', async () => {
+  const hash = process.env.CMS_MCP_TOKEN_SHA256
+  try {
+    process.env.CMS_MCP_TOKEN_SHA256 = ''
+    const disabled = await startCms()
+    try {
+      const url = await disabled.app.getUrl()
+      assert.equal((await send('tools/list', {}, {}, url)).status, 404)
+    } finally {
+      await disabled.app.close()
+    }
+    process.env.CMS_MCP_TOKEN_SHA256 = TOKEN
+    await assert.rejects(startCms(), /CMS_MCP_TOKEN_SHA256/)
+  } finally {
+    process.env.CMS_MCP_TOKEN_SHA256 = hash
+  }
+})

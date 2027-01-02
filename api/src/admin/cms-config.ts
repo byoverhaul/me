@@ -40,6 +40,16 @@ function readOwnerId() {
   return id
 }
 
+/** SHA-256 of the agent token. Without it `/mcp` is disabled. */
+function readMcpTokenHash() {
+  const value = process.env.CMS_MCP_TOKEN_SHA256?.trim()
+  if (!value) return null
+  if (!/^[0-9a-f]{64}$/i.test(value)) {
+    throw new Error('CMS_MCP_TOKEN_SHA256 must be a SHA-256 hash in hex.')
+  }
+  return Buffer.from(value, 'hex')
+}
+
 @Injectable()
 export class CmsConfig {
   private readonly url = readOrigin()
@@ -49,4 +59,5 @@ export class CmsConfig {
   readonly clientId = readCredential('CMS_GITHUB_CLIENT_ID')
   readonly clientSecret = readCredential('CMS_GITHUB_CLIENT_SECRET')
   readonly ownerId = readOwnerId()
+  readonly mcpTokenHash = readMcpTokenHash()
 }
