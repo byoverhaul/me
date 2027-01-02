@@ -432,3 +432,25 @@ test('deletes unreferenced assets immediately and refuses referenced assets', as
   assert.equal(await assetsService.cleanup(afterBackoff), 1)
   assert.equal(storage.objects.size, 1) // only `attached` remains
 })
+
+test('scheduled cleanup catches and logs unexpected repository failures', async () => {
+  const failingRepo = {
+    claimForDeletion() {
+      throw new Error('SQLITE_BUSY')
+    },
+  }
+  const service = new AssetsService(
+    failingRepo,
+    { delete: async () => {} },
+    { enabled: true },
+  )
+  const logged = []
+  service.logger = {
+    error: (message, trace) => logged.push({ message, trace }),
+  }
+
+  await service.runScheduledCleanup()
+  assert.equal(logged.length, 1)
+  assert.match(logged[0].message, /Scheduled asset cleanup failed/)
+  assert.match(logged[0].trace, /SQLITE_BUSY/)
+})

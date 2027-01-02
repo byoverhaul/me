@@ -10,6 +10,7 @@ import {
   type OnModuleInit,
   ServiceUnavailableException,
 } from '@nestjs/common'
+import { CACHE_CONTROL_NO_STORE } from '../common/constants'
 import {
   ASSET_MAX_BYTES,
   ASSET_MIME_TYPES,
@@ -49,7 +50,7 @@ export interface AssetStorageStatusDto {
 
 export const ASSET_GRACE_MS = 7 * 24 * 60 * 60 * 1000
 export const ASSET_REDIRECT_CACHE_CONTROL = 'public, max-age=3000'
-export const ASSET_HEAD_REDIRECT_CACHE_CONTROL = 'no-store'
+export const ASSET_HEAD_REDIRECT_CACHE_CONTROL = CACHE_CONTROL_NO_STORE
 const UPLOAD_STALE_MS = 15 * 60 * 1000
 const SIGNED_URL_TTL_SECONDS = 3600
 const URL_CACHE_TTL_MS = 5 * 60 * 1000
@@ -81,13 +82,24 @@ export class AssetsService implements OnModuleInit, OnModuleDestroy {
     if (!this.config.enabled || process.env.NODE_ENV === 'test') return
     this.startupCleanupTimer = setTimeout(() => {
       this.startupCleanupTimer = undefined
-      void this.cleanup()
+      void this.runScheduledCleanup()
     }, STARTUP_CLEANUP_DELAY_MS)
     this.startupCleanupTimer.unref()
     this.cleanupTimer = setInterval(() => {
-      void this.cleanup()
+      void this.runScheduledCleanup()
     }, CLEANUP_INTERVAL_MS)
     this.cleanupTimer.unref()
+  }
+
+  private async runScheduledCleanup(): Promise<void> {
+    try {
+      await this.cleanup()
+    } catch (error) {
+      this.logger.error(
+        'Scheduled asset cleanup failed.',
+        error instanceof Error ? error.stack : String(error),
+      )
+    }
   }
 
   onModuleDestroy(): void {
