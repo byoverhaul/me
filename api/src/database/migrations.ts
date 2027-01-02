@@ -25,4 +25,28 @@ export const MIGRATIONS: readonly string[] = [
     value TEXT NOT NULL,
     updated_at TEXT NOT NULL
   );`,
+  `CREATE TABLE assets (
+    id TEXT PRIMARY KEY,
+    object_key TEXT NOT NULL UNIQUE,
+    mime_type TEXT NOT NULL
+      CHECK (mime_type IN ('image/svg+xml', 'image/webp', 'image/png', 'image/jpeg')),
+    byte_size INTEGER NOT NULL CHECK (byte_size > 0),
+    width INTEGER NOT NULL CHECK (width > 0),
+    height INTEGER NOT NULL CHECK (height > 0),
+    created_at TEXT NOT NULL,
+    expires_at TEXT
+  );
+  CREATE INDEX assets_expires_at ON assets (expires_at) WHERE expires_at IS NOT NULL;
+
+  CREATE TABLE post_assets (
+    post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+    asset_id TEXT NOT NULL REFERENCES assets(id) ON DELETE RESTRICT,
+    role TEXT NOT NULL CHECK (role IN ('inline', 'cover', 'og')),
+    PRIMARY KEY (post_id, asset_id, role)
+  );
+  CREATE INDEX post_assets_asset_id ON post_assets (asset_id);
+
+  ALTER TABLE posts ADD COLUMN cover_asset_id TEXT REFERENCES assets(id) ON DELETE SET NULL;
+  ALTER TABLE posts ADD COLUMN cover_alt TEXT NOT NULL DEFAULT '';
+  ALTER TABLE posts ADD COLUMN og_asset_id TEXT REFERENCES assets(id) ON DELETE SET NULL;`,
 ]
