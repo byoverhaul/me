@@ -32,6 +32,7 @@ import {
 import { Label } from '../ui/label'
 import { Textarea } from '../ui/textarea'
 import stylesheet from './posts.css?url'
+import { MAX_DISPLAY_WIDTH, MIN_DISPLAY_WIDTH } from './image-size'
 
 const toolbarGroups = [
   [
@@ -355,6 +356,24 @@ const toolbarGroups = [
           autoComplete="off"
           placeholder="FIG. 01 · concise takeaway"
         />
+      </div>
+      <div class="post-dialog-field">
+        <div class="post-width-heading">
+          <Label htmlFor="image-width">Width</Label>
+          <span id="image-width-value" aria-hidden="true">Original size</span>
+        </div>
+        <input
+          id="image-width"
+          class="post-width-input"
+          type="range"
+          min={MIN_DISPLAY_WIDTH}
+          max={MAX_DISPLAY_WIDTH}
+          aria-describedby="image-width-hint"
+        />
+        <p id="image-width-hint" class="post-hint">Share of the text column.</p>
+        <button id="image-width-reset" class="post-width-reset" type="button" hidden>
+          Use original size
+        </button>
       </div>
       <p id="image-error" class="post-error" role="alert" hidden></p>
       <div class="post-dialog-actions">

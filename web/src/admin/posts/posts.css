@@ -508,6 +508,20 @@
   .post-dialog-field {
     margin-top: 0.875rem;
   }
+  .post-width-heading {
+    display: flex;
+    justify-content: space-between;
+    font-variant-numeric: tabular-nums;
+  }
+  .post-width-input {
+    display: block;
+    width: 100%;
+    height: 2.75rem;
+    accent-color: var(--primary);
+  }
+  .post-width-reset {
+    margin-top: 0.5rem;
+  }
   .post-file-input {
     display: block;
     width: 100%;

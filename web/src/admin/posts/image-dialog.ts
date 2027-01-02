@@ -11,6 +11,7 @@ import {
   validateUploadFile,
   type AssetStorageStatusState,
 } from './asset-upload'
+import { displayWidthLabel, parseDisplayWidth } from './image-size'
 
 interface SelectedImage {
   src: string
@@ -18,6 +19,7 @@ interface SelectedImage {
   width: number
   height: number
   caption: string
+  displayWidth: number | null
 }
 
 /**
@@ -56,6 +58,9 @@ export function mountImageDialog(getEditor: () => Editor | undefined) {
   const previewBox = byId('image-preview-box')
   const altInput = byId<HTMLInputElement>('image-alt')
   const captionInput = byId<HTMLInputElement>('image-caption')
+  const widthInput = byId<HTMLInputElement>('image-width')
+  const widthValue = byId('image-width-value')
+  const widthReset = byId<HTMLButtonElement>('image-width-reset')
   const error = byId('image-error')
   const submit = byId<HTMLButtonElement>('image-submit')
   const remove = byId<HTMLButtonElement>('image-remove')
@@ -64,6 +69,7 @@ export function mountImageDialog(getEditor: () => Editor | undefined) {
   let editing: SelectedImage | null = null
   let uploading = false
   let previewUrl = ''
+  let displayWidth: number | null = null
   /** Pasted or dropped files still to add, the one on screen first. */
   let queue: File[] = []
   let queueTotal = 0
@@ -93,6 +99,15 @@ export function mountImageDialog(getEditor: () => Editor | undefined) {
           : ALL_IMAGE_MIME_TYPES,
       maxBytesByType: storageStatus.maxBytes,
     }
+  }
+
+  function setDisplayWidth(width: number | null) {
+    displayWidth = width
+    const label = displayWidthLabel(width)
+    widthInput.value = String(width ?? widthInput.max)
+    widthInput.setAttribute('aria-valuetext', label)
+    widthValue.textContent = label
+    widthReset.hidden = width === null
   }
 
   function showPreview(src: string, alt = '') {
@@ -137,6 +152,7 @@ export function mountImageDialog(getEditor: () => Editor | undefined) {
       width: attrs.width,
       height: attrs.height,
       caption: typeof attrs.caption === 'string' ? attrs.caption : '',
+      displayWidth: parseDisplayWidth(attrs.displayWidth),
     }
   }
 
@@ -178,6 +194,7 @@ export function mountImageDialog(getEditor: () => Editor | undefined) {
           width: uploaded.width,
           height: uploaded.height,
           caption,
+          displayWidth,
         }
       } catch (uploadError) {
         showError(
@@ -192,7 +209,7 @@ export function mountImageDialog(getEditor: () => Editor | undefined) {
         submit.textContent = editing ? 'Save image' : 'Insert image'
       }
     } else if (editing) {
-      attrs = { ...editing, alt, caption }
+      attrs = { ...editing, alt, caption, displayWidth }
     } else {
       return
     }
@@ -216,6 +233,13 @@ export function mountImageDialog(getEditor: () => Editor | undefined) {
   })
 
   fileInput.addEventListener('change', showChosenFile)
+  widthInput.addEventListener('input', () =>
+    setDisplayWidth(parseDisplayWidth(widthInput.value)),
+  )
+  widthReset.addEventListener('click', () => {
+    setDisplayWidth(null)
+    widthInput.focus() // The button is now hidden.
+  })
   cancel.addEventListener('click', close)
   dialog.addEventListener('close', () => showPreview(''))
   dialog.addEventListener('cancel', (event) => {
@@ -232,6 +256,7 @@ export function mountImageDialog(getEditor: () => Editor | undefined) {
     submit.disabled = !storageStatus.enabled && !image
     altInput.value = image?.alt ?? ''
     captionInput.value = image?.caption ?? ''
+    setDisplayWidth(image?.displayWidth ?? null)
     remove.hidden = !image
     showError(
       !storageStatus.enabled && !image
