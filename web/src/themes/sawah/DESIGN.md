@@ -52,7 +52,8 @@ included; nothing is fixed to one of them.
 
 Every syntax color keeps at least 4.5:1 on `--code`. `lib/highlight.ts` marks up
 a block on the server when the post names its language, as in ` ```ts `; a block
-without one stays in `--on-code`.
+without one stays in `--on-code`. The language and copy bar on each block uses
+`--code-mist`, over a line of `--code-edge`.
 
 A visitor's system setting picks day or night until they use the switch, which
 saves the choice under the `theme` key.

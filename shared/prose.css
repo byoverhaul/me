@@ -103,6 +103,13 @@
   color: var(--ink);
   font-size: 0.875em;
 }
+.prose-post .code-block {
+  --code-bar-ink: var(--ink-subtle);
+  --code-bar-ink-strong: var(--ink);
+  --code-bar-line: var(--hairline);
+  --code-bar-inset: 1px;
+  --code-bar-pad: 1.25rem;
+}
 .prose-post pre {
   margin: 1.75em 0;
   padding: 1rem 1.25rem;

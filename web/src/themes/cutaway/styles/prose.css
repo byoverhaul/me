@@ -82,6 +82,13 @@
   font-size: 0.875em;
 }
 
+.prose .code-block {
+  --code-bar-ink: var(--ink-muted);
+  --code-bar-ink-strong: var(--ink);
+  --code-bar-line: var(--line-soft);
+  --code-bar-inset: 1px;
+}
+
 .prose pre {
   padding: 1.25rem 1.5rem;
   overflow-x: auto;

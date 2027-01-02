@@ -1,0 +1,81 @@
+/*
+ * The bar on top of a code block, from web/src/lib/code-blocks.ts. It lies over
+ * the theme's own <pre>, so the panel keeps its look and only code scrolls.
+ * A theme sets --code-bar-ink, --code-bar-ink-strong, and --code-bar-line.
+ */
+.code-block {
+  --code-bar: 2.75rem;
+  position: relative;
+}
+
+.code-block > .code-bar + pre {
+  padding-top: calc(var(--code-bar) + 1rem);
+}
+
+.code-bar {
+  position: absolute;
+  top: 0;
+  right: var(--code-bar-inset, 0px);
+  left: var(--code-bar-inset, 0px);
+  display: flex;
+  height: var(--code-bar);
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--code-bar-line);
+  color: var(--code-bar-ink);
+  font-size: 0.875rem;
+  line-height: 1;
+}
+
+.code-language {
+  overflow: hidden;
+  padding-inline: var(--code-bar-pad, 1.5rem) 0.5rem;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.code-copy {
+  flex: none;
+  align-self: stretch;
+  padding-inline: 1rem var(--code-bar-pad, 1.5rem);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 150ms ease-out;
+}
+
+.code-copy[hidden] {
+  display: none;
+}
+
+.code-copy:hover {
+  color: var(--code-bar-ink-strong);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+/* Inside the panel, where the ring cannot be lost against the page. */
+.code-copy:focus-visible {
+  outline: 2px solid var(--code-bar-ink-strong);
+  outline-offset: -4px;
+}
+
+/* Read aloud only; the button shows the same news. */
+.code-status {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media print {
+  .code-copy {
+    display: none;
+  }
+}

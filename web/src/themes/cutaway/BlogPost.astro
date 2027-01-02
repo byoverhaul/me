@@ -1,5 +1,6 @@
 ---
 import './styles/prose.css'
+import '../../../../shared/code-block.css'
 import '../../../../shared/syntax.css'
 import BlogFrame from './BlogFrame.astro'
 import { name } from '@/lib/site'
@@ -12,7 +13,7 @@ import {
   loadBlogPost,
   postSocialImage,
 } from '@/lib/blog'
-import { highlightCode } from '@/lib/highlight'
+import { renderCodeBlocks } from '@/lib/code-blocks'
 
 const publishing = createSitePublishing()
 const { post, unavailable } = await loadBlogPost(
@@ -66,7 +67,7 @@ const jsonLd = post && buildBlogPostingJsonLd(post, publishing, socialImage)
               />
             </figure>
           )}
-          <div class="prose arrive" style="--i: 2" set:html={highlightCode(post.html)} />
+          <div class="prose arrive" style="--i: 2" set:html={renderCodeBlocks(post.html)} />
         </article>
       </>
     ) : (
@@ -82,6 +83,12 @@ const jsonLd = post && buildBlogPostingJsonLd(post, publishing, socialImage)
   }
   <a class="text-link back" href={publishing.publicPath('blog/')}>See all posts</a>
 </BlogFrame>
+
+<script>
+  import { mountCodeCopy } from '@/lib/code-copy'
+
+  mountCodeCopy()
+</script>
 
 <style>
   /* How far through the post the reader is, along the header's lower edge. */

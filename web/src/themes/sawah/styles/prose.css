@@ -73,6 +73,13 @@
   color: inherit;
 }
 
+.prose .code-block {
+  --code-bar-ink: var(--code-mist);
+  --code-bar-ink-strong: var(--on-code);
+  --code-bar-line: var(--code-edge);
+  --code-bar-inset: var(--px);
+}
+
 .prose pre {
   margin-inline: var(--px);
   padding: 1.25rem 1.5rem;

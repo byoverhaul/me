@@ -97,7 +97,8 @@ uploads. Images inside pasted web content are left out, because posts can only u
 uploaded images. Drag the right edge of an image to resize it, or
 set its width in the image dialog. Pick a code block's language beside its
 toolbar button, or type it after the opening backticks, as in ` ```ts `; every
-theme colors code that names one. If you add Tiptap
+theme colors code that names one. Readers see the language above each block, with
+a button that copies the code. If you add Tiptap
 extensions, add them to both
 [`api/src/posts/post-extensions.ts`](api/src/posts/post-extensions.ts) and
 [`web/src/admin/posts/editor-extensions.ts`](web/src/admin/posts/editor-extensions.ts).

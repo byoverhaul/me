@@ -10,7 +10,7 @@ import {
   loadBlogPost,
   postSocialImage,
 } from '@/lib/blog'
-import { highlightCode } from '@/lib/highlight'
+import { renderCodeBlocks } from '@/lib/code-blocks'
 
 const publishing = createSitePublishing()
 const { post, unavailable } = await loadBlogPost(
@@ -67,7 +67,7 @@ const jsonLd = post && buildBlogPostingJsonLd(post, publishing, socialImage)
             />
           </figure>
         )}
-        <div class="prose-post" set:html={highlightCode(post.html)} />
+        <div class="prose-post" set:html={renderCodeBlocks(post.html)} />
         <footer class="mt-16 border-t border-hairline pt-6">
           <a
             href={blogPath}
@@ -92,3 +92,9 @@ const jsonLd = post && buildBlogPostingJsonLd(post, publishing, socialImage)
     )
   }
 </BlogFrame>
+
+<script>
+  import { mountCodeCopy } from '@/lib/code-copy'
+
+  mountCodeCopy()
+</script>
