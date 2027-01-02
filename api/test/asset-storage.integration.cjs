@@ -29,18 +29,28 @@ test('disables storage cleanly when no STORAGE_* variables are set', () => {
   assert.equal(config.region, 'us-east-1')
 })
 
-test('reads a complete storage configuration and defaults region and public endpoint', () => {
+test('reads a complete storage configuration and defaults region, path-style, prefix, and public endpoint', () => {
   const config = readAssetStorageConfig({
-    CMS_ORIGIN: 'http://127.0.0.1:4321',
-    STORAGE_ENDPOINT: 'http://127.0.0.1:9000',
-    STORAGE_ACCESS_KEY_ID: 'me-dev-api',
+    CMS_ORIGIN: 'https://byoverhaul.com',
+    STORAGE_ENDPOINT: 'https://storage.byoverhaul.com',
+    STORAGE_FORCE_PATH_STYLE: 'true',
+    STORAGE_ACCESS_KEY_ID: 'me-prod-api',
     STORAGE_SECRET_ACCESS_KEY: 'secret',
-    STORAGE_BUCKET: 'me-dev',
-    STORAGE_PREFIX: 'local',
+    STORAGE_BUCKET: 'me-prod',
   })
   assert.equal(config.enabled, true)
-  assert.equal(config.publicEndpoint, 'http://127.0.0.1:9000')
+  assert.equal(config.publicEndpoint, 'https://storage.byoverhaul.com')
   assert.equal(config.region, 'us-east-1')
+  assert.equal(config.forcePathStyle, true)
+  assert.equal(config.objectPrefix, '')
+  assert.equal(
+    blogAssetObjectKey(
+      config.objectPrefix,
+      '01950000-0000-7000-8000-000000000001',
+      'image/svg+xml',
+    ),
+    'assets/blog/01950000-0000-7000-8000-000000000001.svg',
+  )
 })
 
 test('rejects partial or invalid storage configurations', () => {
@@ -71,6 +81,14 @@ test('rejects partial or invalid storage configurations', () => {
   assert.throws(
     () => readAssetStorageConfig({ ...BASE_ENV, STORAGE_PREFIX: 'bad/prefix' }),
     /STORAGE_PREFIX/,
+  )
+  assert.throws(
+    () =>
+      readAssetStorageConfig({
+        ...BASE_ENV,
+        STORAGE_FORCE_PATH_STYLE: 'yes',
+      }),
+    /STORAGE_FORCE_PATH_STYLE/,
   )
   assert.throws(
     () =>

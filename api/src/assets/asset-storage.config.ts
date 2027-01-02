@@ -5,6 +5,7 @@ export interface AssetStorageConfig {
   /** Browser-facing origin signed into GET/HEAD presigned URLs. */
   publicEndpoint: string
   region: string
+  forcePathStyle: boolean
   accessKeyId: string
   secretAccessKey: string
   bucket: string
@@ -23,6 +24,7 @@ const STORAGE_ENV_KEYS = [
   'STORAGE_ENDPOINT',
   'STORAGE_PUBLIC_ENDPOINT',
   'STORAGE_REGION',
+  'STORAGE_FORCE_PATH_STYLE',
   'STORAGE_ACCESS_KEY_ID',
   'STORAGE_SECRET_ACCESS_KEY',
   'STORAGE_BUCKET',
@@ -41,6 +43,7 @@ export function fakeAssetStorageConfig(): AssetStorageConfig {
     endpoint: 'http://127.0.0.1:9000',
     publicEndpoint: 'https://media.example.test',
     region: DEFAULT_REGION,
+    forcePathStyle: true,
     accessKeyId: 'test-access-key',
     secretAccessKey: 'test-secret-key',
     bucket: 'me-dev',
@@ -67,6 +70,7 @@ export function readAssetStorageConfig(
       endpoint: '',
       publicEndpoint: '',
       region: DEFAULT_REGION,
+      forcePathStyle: true,
       accessKeyId: '',
       secretAccessKey: '',
       bucket: '',
@@ -93,6 +97,12 @@ export function readAssetStorageConfig(
     throw new Error('STORAGE_REGION must be a valid S3 region identifier.')
   }
 
+  const forcePathStyle = parseBoolean(
+    env.STORAGE_FORCE_PATH_STYLE,
+    'STORAGE_FORCE_PATH_STYLE',
+    true,
+  )
+
   const accessKeyId = requireCredential(
     env.STORAGE_ACCESS_KEY_ID,
     'STORAGE_ACCESS_KEY_ID',
@@ -109,8 +119,11 @@ export function readAssetStorageConfig(
     )
   }
 
-  const objectPrefix = requireValue(env.STORAGE_PREFIX, 'STORAGE_PREFIX')
-  if (objectPrefix.length > 64 || !PREFIX_PATTERN.test(objectPrefix)) {
+  const objectPrefix = env.STORAGE_PREFIX?.trim() ?? ''
+  if (
+    objectPrefix &&
+    (objectPrefix.length > 64 || !PREFIX_PATTERN.test(objectPrefix))
+  ) {
     throw new Error(
       'STORAGE_PREFIX must use lowercase letters, numbers, and single hyphens.',
     )
@@ -121,11 +134,24 @@ export function readAssetStorageConfig(
     endpoint,
     publicEndpoint,
     region,
+    forcePathStyle,
     accessKeyId,
     secretAccessKey,
     bucket,
     objectPrefix,
   }
+}
+
+function parseBoolean(
+  value: string | undefined,
+  name: string,
+  defaultValue: boolean,
+): boolean {
+  const trimmed = value?.trim().toLowerCase()
+  if (!trimmed) return defaultValue
+  if (trimmed === 'true') return true
+  if (trimmed === 'false') return false
+  throw new Error(`${name} must be true or false.`)
 }
 
 function requireValue(value: string | undefined, name: string): string {

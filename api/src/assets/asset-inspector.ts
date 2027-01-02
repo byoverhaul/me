@@ -61,7 +61,8 @@ export function blogAssetObjectKey(
   id: string,
   mimeType: AssetMimeType,
 ): string {
-  return `assets/${prefix}/blog/${id}.${MIME_EXTENSIONS[mimeType]}`
+  const segment = prefix ? `${prefix}/` : ''
+  return `assets/${segment}blog/${id}.${MIME_EXTENSIONS[mimeType]}`
 }
 
 export function assetContentPath(id: string): string {

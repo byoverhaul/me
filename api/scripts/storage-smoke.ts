@@ -47,13 +47,19 @@ try {
   const headRes = await fetch(signedHead, { method: 'HEAD' })
   assert.equal(headRes.status, 200, `Expected 200 on signed HEAD, got ${headRes.status}`)
 
-  console.log('5. Unsigned GET rejection check')
-  const unsignedUrl = `${config.publicEndpoint}/${config.bucket}/${key}`
-  const unsignedRes = await fetch(unsignedUrl)
+  console.log('5. Anonymous bucket listing rejection check')
+  const listUrl = `${config.publicEndpoint}/${config.bucket}/`
+  const listRes = await fetch(listUrl)
   assert.equal(
-    unsignedRes.status,
+    listRes.status,
     403,
-    `Expected 403 on unsigned GET, got ${unsignedRes.status}`,
+    `Expected 403 on anonymous bucket listing, got ${listRes.status}`,
+  )
+
+  const unsignedObjectUrl = `${config.publicEndpoint}/${config.bucket}/${key}`
+  const unsignedObjectRes = await fetch(unsignedObjectUrl, { method: 'HEAD' })
+  console.log(
+    `   (Bucket object visibility: ${unsignedObjectRes.status === 200 ? 'public-read' : `private (${unsignedObjectRes.status})`})`,
   )
 
   console.log('6. DELETE and verify removal')

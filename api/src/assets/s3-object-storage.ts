@@ -134,7 +134,7 @@ function createClient(
     region: config.region,
     endpoint,
     // One host serves every bucket, so none needs its own DNS or certificate.
-    forcePathStyle: true,
+    forcePathStyle: config.forcePathStyle,
     maxAttempts: MAX_ATTEMPTS,
     requestChecksumCalculation: 'WHEN_REQUIRED',
     requestHandler: {
