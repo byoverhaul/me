@@ -3,8 +3,10 @@ import { byId } from '../admin-shell'
 import {
   ALL_IMAGE_MIME_TYPES,
   defaultStorageStatus,
+  resolveUploadMimeType,
   storageUnavailableMessage,
   uploadBlogAsset,
+  validateUploadFile,
   type AssetStorageStatusState,
 } from './asset-upload'
 
@@ -33,6 +35,7 @@ export function mountImageDialog(getEditor: () => Editor | undefined) {
 
   let editing: SelectedImage | null = null
   let uploading = false
+  let previewUrl = ''
   let storageStatus: AssetStorageStatusState = {
     ...defaultStorageStatus(),
     enabled: true,
@@ -47,6 +50,42 @@ export function mountImageDialog(getEditor: () => Editor | undefined) {
   function showError(message: string) {
     error.textContent = message
     error.hidden = !message
+  }
+
+  function uploadRules() {
+    return {
+      allowedMimeTypes:
+        storageStatus.acceptedMimeTypes.length > 0
+          ? storageStatus.acceptedMimeTypes
+          : ALL_IMAGE_MIME_TYPES,
+      maxBytesByType: storageStatus.maxBytes,
+    }
+  }
+
+  function showPreview(src: string, alt = '') {
+    if (previewUrl) URL.revokeObjectURL(previewUrl)
+    previewUrl = src.startsWith('blob:') ? src : ''
+    if (src) preview.src = src
+    else preview.removeAttribute('src')
+    preview.alt = alt
+    previewBox.hidden = !src
+  }
+
+  /** Previews the chosen file and reports a problem before any upload. */
+  function showChosenFile() {
+    const file = fileInput.files?.[0]
+    if (!file) {
+      showPreview(editing?.src ?? '', editing?.alt)
+      showError('')
+      return
+    }
+    showPreview(resolveUploadMimeType(file) ? URL.createObjectURL(file) : '')
+    try {
+      validateUploadFile(file, uploadRules())
+      showError('')
+    } catch (problem) {
+      showError(problem instanceof Error ? problem.message : 'Choose another file.')
+    }
   }
 
   function readSelectedImage(editor: Editor): SelectedImage | null {
@@ -99,13 +138,7 @@ export function mountImageDialog(getEditor: () => Editor | undefined) {
       submit.disabled = true
       submit.textContent = 'Uploading…'
       try {
-        const uploaded = await uploadBlogAsset(file, {
-          allowedMimeTypes:
-            storageStatus.acceptedMimeTypes.length > 0
-              ? storageStatus.acceptedMimeTypes
-              : ALL_IMAGE_MIME_TYPES,
-          maxBytesByType: storageStatus.maxBytes,
-        })
+        const uploaded = await uploadBlogAsset(file, uploadRules())
         attrs = {
           src: uploaded.src,
           alt,
@@ -150,7 +183,9 @@ export function mountImageDialog(getEditor: () => Editor | undefined) {
     close()
   })
 
+  fileInput.addEventListener('change', showChosenFile)
   cancel.addEventListener('click', close)
+  dialog.addEventListener('close', () => showPreview(''))
   dialog.addEventListener('cancel', (event) => {
     event.preventDefault()
     close()
@@ -174,17 +209,14 @@ export function mountImageDialog(getEditor: () => Editor | undefined) {
       if (editing) {
         title.textContent = 'Edit image'
         submit.textContent = 'Save image'
-        preview.src = editing.src
-        preview.alt = editing.alt
-        previewBox.hidden = false
+        showPreview(editing.src, editing.alt)
         altInput.value = editing.alt
         captionInput.value = editing.caption
         remove.hidden = false
       } else {
         title.textContent = 'Insert image'
         submit.textContent = 'Insert image'
-        preview.removeAttribute('src')
-        previewBox.hidden = true
+        showPreview('')
         altInput.value = ''
         captionInput.value = ''
         remove.hidden = true
