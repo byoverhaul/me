@@ -6,6 +6,7 @@ import {
   getPost,
   isPostSlug,
   listPosts,
+  postSocialImage,
 } from './blog'
 
 const post = {
@@ -67,5 +68,63 @@ describe('blog client', () => {
   test('formats dates in the author’s time zone', () => {
     expect(formatListDate(post.publishedAt)).toBe('2026-11-21')
     expect(formatLongDate(post.publishedAt)).toBe('21 November 2026')
+  })
+
+  test('picks OG image over raster cover and ignores SVG covers for social cards', () => {
+    expect(postSocialImage(post)).toBeUndefined()
+    expect(
+      postSocialImage({
+        ...post,
+        coverImage: {
+          src: '/api/assets/1/content',
+          alt: 'Diagram',
+          mimeType: 'image/svg+xml',
+          width: 1200,
+          height: 600,
+        },
+      }),
+    ).toBeUndefined()
+    expect(
+      postSocialImage({
+        ...post,
+        coverImage: {
+          src: '/api/assets/2/content',
+          alt: 'Cover PNG',
+          mimeType: 'image/png',
+          width: 1200,
+          height: 600,
+        },
+      }),
+    ).toEqual({
+      image: '/api/assets/2/content',
+      imageAlt: 'Cover PNG',
+      imageType: 'image/png',
+      imageWidth: 1200,
+      imageHeight: 600,
+    })
+    expect(
+      postSocialImage({
+        ...post,
+        coverImage: {
+          src: '/api/assets/2/content',
+          alt: 'Cover PNG',
+          mimeType: 'image/png',
+          width: 1200,
+          height: 600,
+        },
+        ogImage: {
+          src: '/api/assets/3/content',
+          mimeType: 'image/png',
+          width: 1200,
+          height: 630,
+        },
+      }),
+    ).toEqual({
+      image: '/api/assets/3/content',
+      imageAlt: 'Hello',
+      imageType: 'image/png',
+      imageWidth: 1200,
+      imageHeight: 630,
+    })
   })
 })

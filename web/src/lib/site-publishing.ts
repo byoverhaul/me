@@ -20,6 +20,10 @@ export interface DocumentMetadataInput {
   title?: string
   description?: string
   image?: string
+  imageAlt?: string
+  imageType?: string
+  imageWidth?: number
+  imageHeight?: number
   noindex?: boolean
 }
 
@@ -30,6 +34,9 @@ export interface ResolvedDocumentMetadata {
   robots: 'noindex' | 'index, follow'
   canonicalUrl: string
   ogImageUrl: string
+  ogImageType: string
+  ogImageWidth: number
+  ogImageHeight: number
   twitterImageUrl: string
   socialImageAlt: string
 }
@@ -137,6 +144,10 @@ export function createSitePublishing(
     title = defaultTitle,
     description = defaultDescription,
     image,
+    imageAlt,
+    imageType = 'image/png',
+    imageWidth = 1200,
+    imageHeight = 630,
     noindex = false,
   }: DocumentMetadataInput): ResolvedDocumentMetadata => ({
     title,
@@ -145,8 +156,11 @@ export function createSitePublishing(
     robots: noindex ? 'noindex' : 'index, follow',
     canonicalUrl: documentUrl(pathname),
     ogImageUrl: absoluteUrl(image ?? 'og-image.png'),
+    ogImageType: imageType,
+    ogImageWidth: imageWidth,
+    ogImageHeight: imageHeight,
     twitterImageUrl: absoluteUrl(image ?? 'twitter-image.png'),
-    socialImageAlt: defaultSocialImageAlt,
+    socialImageAlt: imageAlt ?? defaultSocialImageAlt,
   })
 
   const assets: PublishingAssets = {

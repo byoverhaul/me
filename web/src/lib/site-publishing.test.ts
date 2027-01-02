@@ -69,6 +69,10 @@ describe('createSitePublishing', () => {
       title: 'Missing',
       description: 'Not found',
       image: '/custom.png',
+      imageAlt: 'Custom card',
+      imageType: 'image/jpeg',
+      imageWidth: 1200,
+      imageHeight: 630,
       noindex: true,
     })
 
@@ -79,7 +83,11 @@ describe('createSitePublishing', () => {
       robots: 'noindex',
       canonicalUrl: 'https://byoverhaul.github.io/me/404/',
       ogImageUrl: 'https://byoverhaul.github.io/me/custom.png',
+      ogImageType: 'image/jpeg',
+      ogImageWidth: 1200,
+      ogImageHeight: 630,
       twitterImageUrl: 'https://byoverhaul.github.io/me/custom.png',
+      socialImageAlt: 'Custom card',
     })
 
     const absoluteImage = publishing.resolveDocument({

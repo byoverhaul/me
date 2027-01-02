@@ -9,6 +9,7 @@ import {
   formatLongDate,
   formatReadingTime,
   getPost,
+  postSocialImage,
   type BlogPost,
 } from '@/lib/blog'
 
@@ -30,6 +31,8 @@ if (post) {
   if (unavailable) Astro.response.headers.set('Retry-After', '60')
 }
 
+const socialImage = postSocialImage(post)
+const jsonLdImage = socialImage?.image ?? post?.coverImage?.src
 const jsonLd = post && {
   '@context': 'https://schema.org',
   '@type': 'BlogPosting',
@@ -38,6 +41,7 @@ const jsonLd = post && {
   datePublished: post.publishedAt,
   dateModified: post.updatedAt,
   url: publishing.absoluteUrl(`blog/${post.slug}/`),
+  ...(jsonLdImage && { image: publishing.absoluteUrl(jsonLdImage) }),
   author: { '@type': 'Person', name, url: socialLinks.github },
 }
 ---
@@ -45,6 +49,7 @@ const jsonLd = post && {
 <BlogFrame
   title={post ? `${post.title} | ${name}` : `Post not found | ${name}`}
   description={post?.excerpt}
+  {...socialImage}
   noindex={!post}
 >
   {
@@ -71,6 +76,18 @@ const jsonLd = post && {
               {formatReadingTime(post.readingMinutes)}
             </p>
           </header>
+          {post.coverImage && (
+            <figure class="cover">
+              <img
+                src={post.coverImage.src}
+                alt={post.coverImage.alt || post.title}
+                width={post.coverImage.width}
+                height={post.coverImage.height}
+                loading="eager"
+                decoding="async"
+              />
+            </figure>
+          )}
           <div class="prose" set:html={post.html} />
         </article>
       </>
@@ -136,6 +153,16 @@ const jsonLd = post && {
   .meta {
     margin-top: 1.25rem;
     color: var(--ink-muted);
+  }
+
+  .cover {
+    margin-bottom: 2.5rem;
+  }
+
+  .cover img {
+    display: block;
+    width: 100%;
+    height: auto;
   }
 
   .back {

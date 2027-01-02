@@ -2,6 +2,17 @@
  * Server-side client for published posts. The blog server reaches the CMS over
  * the internal network; `CMS_API_TARGET` is read per request, at runtime.
  */
+export interface BlogPostAssetMedia {
+  src: string
+  mimeType: string
+  width: number
+  height: number
+}
+
+export interface BlogPostCoverMedia extends BlogPostAssetMedia {
+  alt: string
+}
+
 export interface BlogPostSummary {
   slug: string
   title: string
@@ -9,6 +20,8 @@ export interface BlogPostSummary {
   publishedAt: string
   updatedAt: string
   readingMinutes: number
+  coverImage?: BlogPostCoverMedia | null
+  ogImage?: BlogPostAssetMedia | null
 }
 
 export interface BlogPost extends BlogPostSummary {
@@ -88,4 +101,35 @@ export function formatLongDate(iso: string) {
 
 export function formatReadingTime(minutes: number) {
   return `${minutes} min read`
+}
+
+/**
+ * Picks the raster social card for Open Graph / Twitter tags: explicit OG card
+ * first, then a PNG/JPEG cover image, otherwise undefined (site default card).
+ */
+export function postSocialImage(post: BlogPostSummary | undefined) {
+  if (!post) return undefined
+  if (post.ogImage) {
+    return {
+      image: post.ogImage.src,
+      imageAlt: post.title,
+      imageType: post.ogImage.mimeType,
+      imageWidth: post.ogImage.width,
+      imageHeight: post.ogImage.height,
+    }
+  }
+  if (
+    post.coverImage &&
+    (post.coverImage.mimeType === 'image/png' ||
+      post.coverImage.mimeType === 'image/jpeg')
+  ) {
+    return {
+      image: post.coverImage.src,
+      imageAlt: post.coverImage.alt || post.title,
+      imageType: post.coverImage.mimeType,
+      imageWidth: post.coverImage.width,
+      imageHeight: post.coverImage.height,
+    }
+  }
+  return undefined
 }
