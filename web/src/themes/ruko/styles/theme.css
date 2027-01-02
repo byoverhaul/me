@@ -24,6 +24,16 @@
   --road-line: #f4e7be;
   --on-road: #fdf6e0;
   --on-road-muted: #cdd5ea;
+  --syntax-text: var(--on-road);
+  --syntax-comment: #a9b5d6;
+  --syntax-keyword: var(--lamp-lit);
+  --syntax-string: #a8e0b0;
+  --syntax-number: #ffb39e;
+  --syntax-type: #8fe0dc;
+  --syntax-function: #8fd0f5;
+  --syntax-property: #d9c9ff;
+  --syntax-added: #a8e0b0;
+  --syntax-removed: #ffb39e;
   --kerb: #c9bfa4;
   --wall: #ffcb52;
   --on-wall: #12234a;

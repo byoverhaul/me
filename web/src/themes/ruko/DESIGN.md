@@ -34,6 +34,11 @@ Tokens live in `styles/theme.css`, each with a day and a night value.
 | `--road`, `--kerb` | `#2c3a60`, `#c9bfa4` | `#0b0a2a`, `#38356f` | Experience, GitHub, footer |
 | `--wall` | `#ffcb52` | `#33245f` | Skills |
 | `--facade` | `#0f6a7c` | `#262262` | The contribution building |
+| `--syntax-*` | `#8fd0f5` to `#ffd361` | Same | Code in a post, on `--road` |
+
+The road is dark by day and by night, so both modes share one syntax palette,
+with lamp yellow on keywords. `shared/syntax.css` maps the markup from
+`lib/highlight.ts` to them, and each keeps at least 4.5:1 on `--road`.
 
 A visitor's system setting picks day or night until they use the switch, which
 saves the choice under the `theme` key.
