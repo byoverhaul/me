@@ -12,7 +12,8 @@
     "build": "bun run --bun tsc -p tsconfig.json",
     "start": "bun dist/main.js",
     "typecheck": "bun run --bun tsc -p tsconfig.json --noEmit",
-    "test": "bun run build && CMS_DATABASE_PATH=:memory: bun test --isolate ./test/*.integration.cjs"
+    "test": "bun run build && CMS_DATABASE_PATH=:memory: bun test --isolate ./test/*.integration.cjs",
+    "test:storage": "bun run build && bun --env-file=../.env scripts/storage-smoke.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1200.0",

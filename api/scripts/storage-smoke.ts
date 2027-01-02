@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { blogAssetObjectKey } from '../src/assets/asset-inspector'
+import { readAssetStorageConfig } from '../src/assets/asset-storage.config'
+import { S3ObjectStorage } from '../src/assets/s3-object-storage'
+
+const config = readAssetStorageConfig()
+if (!config.enabled) {
+  console.error(
+    'STORAGE_* variables are not configured. Set them in .env before running the live smoke test.',
+  )
+  process.exit(1)
+}
+
+const storage = new S3ObjectStorage(config)
+const id = randomUUID()
+const key = blogAssetObjectKey(config.objectPrefix, id, 'image/svg+xml')
+const payload = Buffer.from(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 736 414" width="736" height="414">
+  <rect width="736" height="414" fill="#FAF7F2"/>
+</svg>`,
+)
+
+try {
+  console.log(`1. PUT ${config.bucket}/${key} via ${config.endpoint}`)
+  await storage.put({
+    key,
+    bytes: payload,
+    mimeType: 'image/svg+xml; charset=utf-8',
+    cacheControl: 'public, max-age=31536000, immutable',
+  })
+
+  console.log('2. HEAD via API client')
+  const meta = await storage.stat(key)
+  assert.ok(meta, 'Expected uploaded object metadata')
+  assert.equal(meta.byteSize, payload.byteLength)
+
+  console.log(`3. Presigned GET via ${config.publicEndpoint}`)
+  const signedGet = await storage.presignGet(key, 300)
+  const getRes = await fetch(signedGet)
+  assert.equal(getRes.status, 200, `Expected 200 on signed GET, got ${getRes.status}`)
+  const body = Buffer.from(await getRes.arrayBuffer())
+  assert.deepEqual(body, payload)
+
+  console.log(`4. Presigned HEAD via ${config.publicEndpoint}`)
+  const signedHead = await storage.presignHead(key, 300)
+  const headRes = await fetch(signedHead, { method: 'HEAD' })
+  assert.equal(headRes.status, 200, `Expected 200 on signed HEAD, got ${headRes.status}`)
+
+  console.log('5. Unsigned GET rejection check')
+  const unsignedUrl = `${config.publicEndpoint}/${config.bucket}/${key}`
+  const unsignedRes = await fetch(unsignedUrl)
+  assert.equal(
+    unsignedRes.status,
+    403,
+    `Expected 403 on unsigned GET, got ${unsignedRes.status}`,
+  )
+
+  console.log('6. DELETE and verify removal')
+  await storage.delete(key)
+  assert.equal(await storage.stat(key), null)
+
+  console.log('RustFS live smoke verification passed.')
+} finally {
+  await storage.delete(key).catch(() => undefined)
+  storage.onModuleDestroy()
+}

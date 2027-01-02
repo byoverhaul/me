@@ -40,7 +40,7 @@ compose pull --policy always web api blog
 
 # Reuse the selected image's config validator. Keep the one-off container off Traefik.
 compose run --rm --no-deps --pull never -T --label traefik.enable=false \
-  --entrypoint bun api -e 'require("reflect-metadata"); new (require("./dist/admin/cms-config").CmsConfig)()'
+  --entrypoint bun api -e 'require("reflect-metadata"); new (require("./dist/admin/cms-config").CmsConfig)(); require("./dist/assets/asset-storage.config").readAssetStorageConfig()'
 
 previous_api=$(compose ps --status running --quiet api)
 legacy_running=$(docker ps --quiet \

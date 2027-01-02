@@ -87,7 +87,12 @@ public so its link keeps working.
 
 The API validates the editor's JSON against the same StarterKit schema, allows
 only `http`, `https`, `mailto`, site-relative, and in-page links, and renders
-the HTML that readers get. If you add Tiptap extensions, add them to both
+the HTML that readers get. In-article diagrams/images, post covers, and Open
+Graph cards are uploaded through `/admin/api/assets`, verified (including strict
+SVG hygiene), stored in self-hosted RustFS, and served via signed redirects from
+`/api/assets/:id/content`. See [docs/STORAGE.md](docs/STORAGE.md) and
+[docs/BLOG_ASSET_DESIGN.md](docs/BLOG_ASSET_DESIGN.md). If you add Tiptap
+extensions, add them to both
 [`api/src/posts/post-extensions.ts`](api/src/posts/post-extensions.ts) and
 [`web/src/admin/posts/editor-extensions.ts`](web/src/admin/posts/editor-extensions.ts).
 
@@ -150,6 +155,14 @@ cp .env.example .env
 | `CMS_API_TARGET` | Internal API origin for the Astro development proxy and the blog server | `http://127.0.0.1:3000` |
 | `CMS_DATABASE_PATH` | SQLite file for blog posts when the API runs outside Docker | `data/cms.sqlite` in `api/` |
 | `GITHUB_CONTRIBUTIONS_TOKEN` | Optional fine-grained GitHub token with public repository read access for the contribution calendar | — |
+| `STORAGE_ENDPOINT` | Optional internal RustFS/S3 origin for blog asset uploads and deletion (leave all `STORAGE_*` empty to disable uploads) | — |
+| `DOCKER_STORAGE_ENDPOINT` | Optional Docker dev override for `STORAGE_ENDPOINT` (e.g. `http://host.docker.internal:9000`) | `STORAGE_ENDPOINT` |
+| `STORAGE_PUBLIC_ENDPOINT` | Browser-facing origin signed into asset `GET`/`HEAD` redirects (must be HTTPS when `CMS_ORIGIN` is HTTPS) | `STORAGE_ENDPOINT` |
+| `STORAGE_REGION` | S3 signing region for RustFS | `us-east-1` |
+| `STORAGE_ACCESS_KEY_ID` | Bucket-scoped IAM access key ID (never RustFS root keys) | — |
+| `STORAGE_SECRET_ACCESS_KEY` | Bucket-scoped IAM secret access key | — |
+| `STORAGE_BUCKET` | Bucket name (e.g. `me-prod` or `me-dev`) | — |
+| `STORAGE_PREFIX` | Environment key prefix inside the bucket (e.g. `production` or `local`) | — |
 
 An omitted `PUBLISHING_PROFILE` builds the apex site at `https://byoverhaul.com/`. Use `PUBLISHING_PROFILE=github-pages` to verify compatibility with `https://byoverhaul.github.io/me/`. Unknown names fail during Astro configuration.
 

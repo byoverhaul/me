@@ -45,7 +45,10 @@ services:
     environment:
       CMS_ORIGIN: http://127.0.0.1:4321
       CMS_DATABASE_PATH: /data/cms.sqlite
+      STORAGE_ENDPOINT: ${DOCKER_STORAGE_ENDPOINT:-${STORAGE_ENDPOINT:-}}
       NODE_ENV: development
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:3000:3000"
     volumes:
@@ -165,6 +168,13 @@ services:
       - traefik.http.routers.me-contributions.tls.certresolver=letsencrypt
       - traefik.http.routers.me-contributions.service=me-cms
       - traefik.http.routers.me-contributions.middlewares=me-ratelimit
+      # Public blog asset redirects use the site's rate limit and resolve to signed RustFS URLs.
+      - "traefik.http.routers.me-assets.rule=Host(`byoverhaul.com`) && PathPrefix(`/api/assets/`)"
+      - traefik.http.routers.me-assets.entrypoints=websecure
+      - traefik.http.routers.me-assets.tls=true
+      - traefik.http.routers.me-assets.tls.certresolver=letsencrypt
+      - traefik.http.routers.me-assets.service=me-cms
+      - traefik.http.routers.me-assets.middlewares=me-ratelimit
     healthcheck:
       test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r => { if (!r.ok) process.exitCode = 1 }).catch(() => { process.exitCode = 1 })"]
       interval: 10s
