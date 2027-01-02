@@ -1,5 +1,5 @@
 import type { Editor } from '@tiptap/core'
-import { findCodeLanguage } from './code-languages'
+import { findCodeLanguage } from '@/lib/code-languages'
 
 /** Shown while the cursor is outside a code block. */
 const NO_BLOCK = 'none'

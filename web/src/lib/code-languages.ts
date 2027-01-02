@@ -6,7 +6,7 @@ interface CodeLanguage {
   aliases?: readonly string[]
 }
 
-/** Languages to pick for a code block. `lib/highlight.ts` can color them all. */
+/** Languages to pick for a code block. `highlight.ts` can color them all. */
 export const CODE_LANGUAGES: readonly CodeLanguage[] = [
   { value: 'bash', label: 'Bash', aliases: ['sh', 'zsh'] },
   { value: 'c', label: 'C' },
