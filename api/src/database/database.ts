@@ -46,6 +46,10 @@ export class Database implements OnModuleDestroy {
     migrate(this.connection)
   }
 
+  transaction<T>(fn: () => T): T {
+    return this.connection.transaction(fn)()
+  }
+
   onModuleDestroy() {
     this.connection.close()
   }

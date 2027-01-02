@@ -15,6 +15,7 @@ import {
   type PostAssetRef,
 } from '../assets/assets.repository'
 import { ASSET_GRACE_MS } from '../assets/assets.service'
+import { Database } from '../database/database'
 import type { Post } from './post'
 import {
   EMPTY_DOCUMENT,
@@ -161,6 +162,7 @@ function render(content: unknown) {
 @Injectable()
 export class PostsService {
   constructor(
+    private readonly database: Database,
     private readonly posts: PostsRepository,
     private readonly assets: AssetsRepository,
   ) {}
@@ -190,81 +192,81 @@ export class PostsService {
   create(input: PostDraftInput) {
     const title = this.requireTitle(input.title)
     const content = render(input.content)
-    const refs = this.validateAssetRefs(
-      content.assetIds,
-      input.coverAssetId,
-      input.ogAssetId,
-    )
-    const slug = input.slug ?? this.availableSlug(slugify(title) || 'post')
-    this.assertSlugFree(slug)
-
     const now = new Date()
     const nowIso = now.toISOString()
-    const created = this.posts.insert({
-      slug,
-      title,
-      excerpt: input.excerpt,
-      content: content.json,
-      html: content.html,
-      wordCount: content.wordCount,
-      status: 'draft',
-      publishedAt: null,
-      firstPublishedAt: null,
-      coverAssetId: input.coverAssetId,
-      coverAlt: input.coverAlt,
-      ogAssetId: input.ogAssetId,
-      createdAt: nowIso,
-      updatedAt: nowIso,
+    const graceUntil = new Date(now.getTime() + ASSET_GRACE_MS).toISOString()
+
+    const created = this.database.transaction(() => {
+      const refs = this.validateAssetRefs(
+        content.assetIds,
+        input.coverAssetId,
+        input.ogAssetId,
+      )
+      const slug = input.slug ?? this.availableSlug(slugify(title) || 'post')
+      this.assertSlugFree(slug)
+      const inserted = this.posts.insert({
+        slug,
+        title,
+        excerpt: input.excerpt,
+        content: content.json,
+        html: content.html,
+        wordCount: content.wordCount,
+        status: 'draft',
+        publishedAt: null,
+        firstPublishedAt: null,
+        coverAssetId: input.coverAssetId,
+        coverAlt: input.coverAlt,
+        ogAssetId: input.ogAssetId,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      })
+      this.assets.syncPostAssets(inserted.id, refs, graceUntil)
+      return inserted
     })
-    this.assets.syncPostAssets(
-      created.id,
-      refs,
-      new Date(now.getTime() + ASSET_GRACE_MS).toISOString(),
-    )
     return toAdminPost(created, now, this.loadMediaAssets([created]))
   }
 
   update(id: number, input: PostUpdateInput) {
     const now = new Date()
-    const current = settle(this.require(id), now)
     const title = this.requireTitle(input.title)
-    const slug = input.slug ?? current.slug
-    if (slug !== current.slug) {
-      if (isPublic(current, now)) {
-        throw new ConflictException(
-          'The slug is locked because this post has been published.',
-        )
-      }
-      this.assertSlugFree(slug, id)
-    }
     const content = render(input.content)
-    const refs = this.validateAssetRefs(
-      content.assetIds,
-      input.coverAssetId,
-      input.ogAssetId,
-    )
+    const graceUntil = new Date(now.getTime() + ASSET_GRACE_MS).toISOString()
 
-    const saved = this.save(
-      {
-        ...current,
-        title,
-        slug,
-        excerpt: input.excerpt,
-        content: content.json,
-        html: content.html,
-        wordCount: content.wordCount,
-        coverAssetId: input.coverAssetId,
-        coverAlt: input.coverAlt,
-        ogAssetId: input.ogAssetId,
-      },
-      input.updatedAt,
-      now,
-    )
-    this.assets.syncPostAssets(
-      saved.id,
-      refs,
-      new Date(now.getTime() + ASSET_GRACE_MS).toISOString(),
-    )
+    const saved = this.database.transaction(() => {
+      const current = settle(this.require(id), now)
+      const slug = input.slug ?? current.slug
+      if (slug !== current.slug) {
+        if (isPublic(current, now)) {
+          throw new ConflictException(
+            'The slug is locked because this post has been published.',
+          )
+        }
+        this.assertSlugFree(slug, id)
+      }
+      const refs = this.validateAssetRefs(
+        content.assetIds,
+        input.coverAssetId,
+        input.ogAssetId,
+      )
+      const updated = this.save(
+        {
+          ...current,
+          title,
+          slug,
+          excerpt: input.excerpt,
+          content: content.json,
+          html: content.html,
+          wordCount: content.wordCount,
+          coverAssetId: input.coverAssetId,
+          coverAlt: input.coverAlt,
+          ogAssetId: input.ogAssetId,
+        },
+        input.updatedAt,
+        now,
+      )
+      this.assets.syncPostAssets(updated.id, refs, graceUntil)
+      return updated
+    })
     return toAdminPost(saved, now, this.loadMediaAssets([saved]))
   }
 
@@ -286,18 +288,20 @@ export class PostsService {
   }
 
   delete(id: number, updatedAt: string) {
-    const current = this.require(id)
-    const status = effectiveStatus(current.status, current.publishedAt)
-    if (!canDelete(status)) {
-      throw new ConflictException(
-        'Unpublish or archive this post before deleting it.',
-      )
-    }
-    const attached = this.assets.assetIdsForPost(id)
-    if (!this.posts.delete(id, updatedAt))
-      throw new ConflictException(STALE_POST)
-    const graceUntil = new Date(Date.now() + ASSET_GRACE_MS).toISOString()
-    this.assets.releaseUnreferencedAssets(attached, graceUntil)
+    this.database.transaction(() => {
+      const current = this.require(id)
+      const status = effectiveStatus(current.status, current.publishedAt)
+      if (!canDelete(status)) {
+        throw new ConflictException(
+          'Unpublish or archive this post before deleting it.',
+        )
+      }
+      const attached = this.assets.assetIdsForPost(id)
+      if (!this.posts.delete(id, updatedAt))
+        throw new ConflictException(STALE_POST)
+      const graceUntil = new Date(Date.now() + ASSET_GRACE_MS).toISOString()
+      this.assets.releaseUnreferencedAssets(attached, graceUntil)
+    })
   }
 
   private validateAssetRefs(

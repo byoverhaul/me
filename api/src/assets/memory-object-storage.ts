@@ -18,6 +18,7 @@ export class MemoryObjectStorage implements ObjectStorage {
   readonly objects = new Map<string, StoredEntry>()
   failNextPut = false
   failNextDelete = false
+  onDelete: ((key: string) => Promise<void> | void) | undefined
 
   constructor(
     private readonly publicEndpoint = 'https://media.example.test',
@@ -49,6 +50,9 @@ export class MemoryObjectStorage implements ObjectStorage {
   }
 
   async delete(key: string): Promise<void> {
+    if (this.onDelete) {
+      await this.onDelete(key)
+    }
     if (this.failNextDelete) {
       this.failNextDelete = false
       throw new ObjectStorageUnavailableError(

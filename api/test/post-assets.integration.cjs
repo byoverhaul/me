@@ -195,3 +195,93 @@ test('attaches inline, cover, and OG assets to posts and releases them on remova
   assert.equal(await assetsService.cleanup(future), 3)
   assert.equal(storage.objects.size, 0)
 })
+
+test('prevents attaching or serving assets during failed uploads and concurrent cleanup', async (t) => {
+  const previousNodeEnv = process.env.NODE_ENV
+  const previousFake = process.env.ASSET_STORAGE_FAKE
+  process.env.NODE_ENV = 'test'
+  process.env.ASSET_STORAGE_FAKE = 'true'
+  t.after(() => {
+    process.env.NODE_ENV = previousNodeEnv
+    process.env.ASSET_STORAGE_FAKE = previousFake
+  })
+
+  const cms = await startCms()
+  t.after(() => cms.app.close())
+  const cookie = await cms.signIn(t)
+  const address = await cms.app.getUrl()
+  const assetsService = cms.app.get(AssetsService)
+  const storage = cms.app.get(OBJECT_STORAGE)
+
+  async function uploadAsset(contentType, body) {
+    return fetch(`${address}/admin/api/assets`, {
+      method: 'POST',
+      headers: {
+        Cookie: cookie,
+        Origin: origin,
+        'Content-Type': contentType,
+      },
+      body,
+    })
+  }
+
+  // 1. Failed put leaves row hidden from public serving and post attachment, then cleanup sweeps it
+  storage.failNextPut = true
+  const failedRes = await uploadAsset('image/png', makePng())
+  assert.equal(failedRes.status, 503)
+  assert.equal(await assetsService.cleanup(new Date(Date.now() + 1000)), 1)
+
+  // 2. Concurrent attach while cleanup is mid-flight inside storage.delete() is rejected
+  const expiring = await (await uploadAsset('image/png', makePng())).json()
+  let releaseDelete
+  let deleteStarted
+  const deleteStartedPromise = new Promise((resolve) => {
+    deleteStarted = resolve
+  })
+  storage.onDelete = async () => {
+    deleteStarted()
+    await new Promise((resolve) => {
+      releaseDelete = resolve
+    })
+  }
+
+  const future = new Date(Date.now() + 8 * 24 * 60 * 60 * 1000)
+  const cleanupPromise = assetsService.cleanup(future)
+  await deleteStartedPromise
+
+  // Asset is already claimed as `deleting`: public route 404s and post create rejects it
+  assert.equal((await cms.request(expiring.src)).status, 404)
+  const attachDuringCleanup = await cms.request('/admin/api/posts', {
+    method: 'POST',
+    cookie,
+    refererOrigin: origin,
+    json: { title: 'Race post', coverAssetId: expiring.id },
+  })
+  assert.equal(attachDuringCleanup.status, 400)
+
+  // Concurrent overlapping cleanup call is a no-op
+  assert.equal(await assetsService.cleanup(future), 0)
+
+  releaseDelete()
+  storage.onDelete = undefined
+  assert.equal(await cleanupPromise, 1)
+
+  // 3. Poison-pill delete error defers one asset without starving subsequent deletes
+  const first = await (await uploadAsset('image/png', makePng())).json()
+  const second = await (await uploadAsset('image/png', makePng())).json()
+  let failedOnce = false
+  storage.onDelete = (key) => {
+    if (!failedOnce && key.includes(first.id)) {
+      failedOnce = true
+      throw new Error('AccessDenied')
+    }
+  }
+  const t1 = new Date(Date.now() + 9 * 24 * 60 * 60 * 1000)
+  assert.equal(await assetsService.cleanup(t1), 1)
+  assert.equal(storage.objects.size, 1)
+
+  storage.onDelete = undefined
+  const t2 = new Date(t1.getTime() + 61 * 60 * 1000)
+  assert.equal(await assetsService.cleanup(t2), 1)
+  assert.equal(storage.objects.size, 0)
+})

@@ -49,4 +49,8 @@ export const MIGRATIONS: readonly string[] = [
   ALTER TABLE posts ADD COLUMN cover_asset_id TEXT REFERENCES assets(id) ON DELETE SET NULL;
   ALTER TABLE posts ADD COLUMN cover_alt TEXT NOT NULL DEFAULT '';
   ALTER TABLE posts ADD COLUMN og_asset_id TEXT REFERENCES assets(id) ON DELETE SET NULL;`,
+  `ALTER TABLE assets ADD COLUMN state TEXT NOT NULL DEFAULT 'ready'
+    CHECK (state IN ('uploading', 'ready', 'deleting'));
+  CREATE INDEX assets_state_expires_at ON assets (state, expires_at)
+    WHERE expires_at IS NOT NULL;`,
 ]

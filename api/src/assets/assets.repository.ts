@@ -3,6 +3,7 @@ import { Database } from '../database/database'
 import type { AssetMimeType } from './asset-inspector'
 
 export type PostAssetRole = 'inline' | 'cover' | 'og'
+export type AssetState = 'uploading' | 'ready' | 'deleting'
 
 export interface AssetRecord {
   id: string
@@ -13,6 +14,7 @@ export interface AssetRecord {
   height: number
   createdAt: string
   expiresAt: string | null
+  state: AssetState
 }
 
 export interface PostAssetRef {
@@ -29,7 +31,10 @@ interface AssetRow {
   height: number
   created_at: string
   expires_at: string | null
+  state: AssetState
 }
+
+const FIND_MANY_CHUNK_SIZE = 500
 
 function toAsset(row: AssetRow): AssetRecord {
   return {
@@ -41,6 +46,7 @@ function toAsset(row: AssetRow): AssetRecord {
     height: row.height,
     createdAt: row.created_at,
     expiresAt: row.expires_at,
+    state: row.state,
   }
 }
 
@@ -65,10 +71,11 @@ export class AssetsRepository {
           height: number
           created_at: string
           expires_at: string | null
+          state: AssetState
         }
       >(
-        `INSERT INTO assets (id, object_key, mime_type, byte_size, width, height, created_at, expires_at)
-         VALUES ($id, $object_key, $mime_type, $byte_size, $width, $height, $created_at, $expires_at)
+        `INSERT INTO assets (id, object_key, mime_type, byte_size, width, height, created_at, expires_at, state)
+         VALUES ($id, $object_key, $mime_type, $byte_size, $width, $height, $created_at, $expires_at, $state)
          RETURNING *`,
       )
       .get({
@@ -80,37 +87,58 @@ export class AssetsRepository {
         height: asset.height,
         created_at: asset.createdAt,
         expires_at: asset.expiresAt,
+        state: asset.state,
       })!
     return toAsset(row)
   }
 
+  /** Returns an uploaded, ready asset (hides in-flight uploads and deleting rows). */
   find(id: string): AssetRecord | undefined {
     const row = this.db
-      .query<AssetRow, { id: string }>('SELECT * FROM assets WHERE id = $id')
+      .query<AssetRow, { id: string }>(
+        `SELECT * FROM assets WHERE id = $id AND state = 'ready'`,
+      )
       .get({ id })
     return row ? toAsset(row) : undefined
   }
 
+  /** Returns ready assets matching `ids`, chunked to stay well under SQLite variable limits. */
   findMany(ids: readonly string[]): Map<string, AssetRecord> {
     const unique = [...new Set(ids)]
     const result = new Map<string, AssetRecord>()
-    if (unique.length === 0) return result
-    const placeholders = unique.map(() => '?').join(', ')
-    const rows = this.db
-      .query<AssetRow, string[]>(
-        `SELECT * FROM assets WHERE id IN (${placeholders})`,
-      )
-      .all(...unique)
-    for (const row of rows) {
-      result.set(row.id, toAsset(row))
+    for (let i = 0; i < unique.length; i += FIND_MANY_CHUNK_SIZE) {
+      const chunk = unique.slice(i, i + FIND_MANY_CHUNK_SIZE)
+      const placeholders = chunk.map(() => '?').join(', ')
+      const rows = this.db
+        .query<AssetRow, string[]>(
+          `SELECT * FROM assets WHERE state = 'ready' AND id IN (${placeholders})`,
+        )
+        .all(...chunk)
+      for (const row of rows) {
+        result.set(row.id, toAsset(row))
+      }
     }
     return result
   }
 
-  expireNow(id: string, nowIso: string): void {
+  markReady(id: string, expiresAtIso: string): boolean {
+    return (
+      this.db
+        .query<unknown, { id: string; expires_at: string }>(
+          `UPDATE assets
+           SET state = 'ready', expires_at = $expires_at
+           WHERE id = $id AND state = 'uploading'`,
+        )
+        .run({ id, expires_at: expiresAtIso }).changes === 1
+    )
+  }
+
+  markDeleting(id: string, nowIso: string): void {
     this.db
       .query<unknown, { id: string; now: string }>(
-        'UPDATE assets SET expires_at = $now WHERE id = $id',
+        `UPDATE assets
+         SET state = 'deleting', expires_at = $now
+         WHERE id = $id AND state != 'deleting'`,
       )
       .run({ id, now: nowIso })
   }
@@ -150,7 +178,7 @@ export class AssetsRepository {
          VALUES ($post_id, $asset_id, $role)`,
       )
       const clearExpiry = this.db.query<unknown, { id: string }>(
-        'UPDATE assets SET expires_at = NULL WHERE id = $id',
+        `UPDATE assets SET expires_at = NULL WHERE id = $id AND state = 'ready'`,
       )
 
       const currentIds = new Set<string>()
@@ -184,36 +212,61 @@ export class AssetsRepository {
     run()
   }
 
-  expiredUnreferenced(nowIso: string, limit: number): AssetRecord[] {
-    return this.db
-      .query<AssetRow, { now: string; limit: number }>(
-        `SELECT a.* FROM assets a
-         WHERE a.expires_at IS NOT NULL
-           AND a.expires_at <= $now
-           AND NOT EXISTS (
-             SELECT 1 FROM post_assets pa WHERE pa.asset_id = a.id
-           )
-         ORDER BY a.expires_at ASC
-         LIMIT $limit`,
+  /**
+   * Atomically transitions eligible expired/abandoned rows to `deleting` before
+   * any remote storage delete runs, so concurrent post saves cannot attach an
+   * asset whose backing object is being removed.
+   */
+  claimForDeletion(nowIso: string, limit: number): AssetRecord[] {
+    return this.db.transaction(() => {
+      const candidates = this.db
+        .query<AssetRow, { now: string; limit: number }>(
+          `SELECT a.* FROM assets a
+           WHERE a.expires_at IS NOT NULL
+             AND a.expires_at <= $now
+             AND (
+               a.state = 'deleting'
+               OR (
+                 a.state IN ('ready', 'uploading')
+                 AND NOT EXISTS (
+                   SELECT 1 FROM post_assets pa WHERE pa.asset_id = a.id
+                 )
+               )
+             )
+           ORDER BY a.expires_at ASC
+           LIMIT $limit`,
+        )
+        .all({ now: nowIso, limit })
+
+      const mark = this.db.query<unknown, { id: string }>(
+        `UPDATE assets SET state = 'deleting' WHERE id = $id AND state != 'deleting'`,
       )
-      .all({ now: nowIso, limit })
-      .map(toAsset)
+      for (const row of candidates) {
+        if (row.state !== 'deleting') {
+          mark.run({ id: row.id })
+          row.state = 'deleting'
+        }
+      }
+      return candidates.map(toAsset)
+    })()
   }
 
-  deleteIfExpiredAndUnreferenced(id: string, nowIso: string): boolean {
+  deleteClaimed(id: string): boolean {
     return (
       this.db
-        .query<unknown, { id: string; now: string }>(
-          `DELETE FROM assets
-           WHERE id = $id
-             AND expires_at IS NOT NULL
-             AND expires_at <= $now
-             AND NOT EXISTS (
-               SELECT 1 FROM post_assets pa WHERE pa.asset_id = assets.id
-             )`,
+        .query<unknown, { id: string }>(
+          `DELETE FROM assets WHERE id = $id AND state = 'deleting'`,
         )
-        .run({ id, now: nowIso }).changes === 1
+        .run({ id }).changes === 1
     )
+  }
+
+  deferDeletion(id: string, retryAtIso: string): void {
+    this.db
+      .query<unknown, { id: string; retry_at: string }>(
+        `UPDATE assets SET expires_at = $retry_at WHERE id = $id AND state = 'deleting'`,
+      )
+      .run({ id, retry_at: retryAtIso })
   }
 
   private scheduleExpiryIfUnreferenced(
@@ -224,6 +277,7 @@ export class AssetsRepository {
       `UPDATE assets
        SET expires_at = $expires_at
        WHERE id = $id
+         AND state = 'ready'
          AND expires_at IS NULL
          AND NOT EXISTS (
            SELECT 1 FROM post_assets pa WHERE pa.asset_id = assets.id
