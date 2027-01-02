@@ -37,6 +37,20 @@ export const BLOG_CACHE_CONTROL = 'public, max-age=60'
 export const NO_STORE_CACHE_CONTROL = 'no-store'
 export const BLOG_RETRY_AFTER_SECONDS = '60'
 
+/**
+ * Security headers for public pages served directly by the Astro blog server
+ * (mirrors `web/docker/nginx/me.conf`).
+ */
+export const PUBLIC_CONTENT_SECURITY_POLICY =
+  "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https://storage.byoverhaul.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'"
+
+export const PUBLIC_SECURITY_HEADERS: Readonly<Record<string, string>> = {
+  'Content-Security-Policy': PUBLIC_CONTENT_SECURITY_POLICY,
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+}
+
 /** HTTP status codes checked by web clients and SSR routes. */
 export const HTTP_STATUS = {
   noContent: 204,

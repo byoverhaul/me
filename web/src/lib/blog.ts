@@ -7,6 +7,7 @@ import {
   DEFAULT_CMS_API_TARGET,
   HTTP_STATUS,
   NO_STORE_CACHE_CONTROL,
+  PUBLIC_SECURITY_HEADERS,
   SLUG_MAX_LENGTH,
   SLUG_PATTERN,
   SOCIAL_CARD_MIME_TYPES,
@@ -241,11 +242,18 @@ export async function getPost(slug: string, fetchImpl: Fetch = fetch) {
   return body
 }
 
+function applyPublicSecurityHeaders(response: BlogResponseTarget) {
+  for (const [header, value] of Object.entries(PUBLIC_SECURITY_HEADERS)) {
+    response.headers.set(header, value)
+  }
+}
+
 /** Loads the public blog index and applies standard cache/unavailable headers. */
 export async function loadBlogIndex(
   response: BlogResponseTarget,
   fetchImpl: Fetch = fetch,
 ): Promise<BlogPostSummary[] | undefined> {
+  applyPublicSecurityHeaders(response)
   try {
     const posts = await listPosts(fetchImpl)
     response.headers.set('Cache-Control', BLOG_CACHE_CONTROL)
@@ -266,6 +274,7 @@ export async function loadBlogIndexPage(
   fetchImpl: Fetch = fetch,
   pageSize = BLOG_INDEX_PAGE_SIZE,
 ): Promise<BlogPostPage | undefined> {
+  applyPublicSecurityHeaders(response)
   try {
     const page = parsePageNumber(url.searchParams.get('page'))
     const result = await listPostsPage({ page, pageSize }, fetchImpl)
@@ -286,6 +295,7 @@ export async function loadBlogPost(
   response: BlogResponseTarget,
   fetchImpl: Fetch = fetch,
 ): Promise<{ post: BlogPost | undefined; unavailable: boolean }> {
+  applyPublicSecurityHeaders(response)
   let post: BlogPost | undefined
   let unavailable = false
   try {

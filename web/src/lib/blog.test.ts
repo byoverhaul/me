@@ -87,6 +87,11 @@ describe('blog client', () => {
     const listed = await loadBlogIndex(okResponse, fakeFetch(200, { posts: [post] }))
     expect(listed).toEqual([post])
     expect(okResponse.headers.get('Cache-Control')).toBe('public, max-age=60')
+    expect(okResponse.headers.get('Content-Security-Policy')).toContain(
+      "frame-ancestors 'none'",
+    )
+    expect(okResponse.headers.get('X-Content-Type-Options')).toBe('nosniff')
+    expect(okResponse.headers.get('X-Frame-Options')).toBe('DENY')
 
     const downResponse = { status: 200, headers: new Headers() }
     const failed = await loadBlogIndex(downResponse, fakeFetch(503, {}))
