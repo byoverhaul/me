@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   HttpException,
   Injectable,
@@ -13,14 +14,19 @@ import {
   parseDraft,
   parseUpdate,
   TITLE_MAX_LENGTH,
+  updatedAtToken,
 } from '../posts/post-input'
 import {
-  markdownToPostContent,
+  markdownToPostJson,
   postContentToMarkdown,
 } from '../posts/post-markdown'
 import { POST_STATUSES } from '../posts/post-status'
 import { PostsService } from '../posts/posts.service'
-import { SLUG_MAX_LENGTH } from '../posts/slug'
+import { isValidSlug, SLUG_MAX_LENGTH } from '../posts/slug'
+
+const SERVER_NAME = 'byoverhaul-blog'
+const SERVER_VERSION = '1.0.0'
+const SLUG_DESCRIPTION = `URL slug: lowercase letters, numbers, and single hyphens, up to ${SLUG_MAX_LENGTH} characters.`
 
 const INSTRUCTIONS = `Write drafts for the blog. You cannot publish, schedule, or delete posts: the owner reviews every draft and decides. After saving a draft, give the owner its reviewUrl.
 
@@ -31,11 +37,7 @@ const title = z
   .describe(
     `Post title, up to ${TITLE_MAX_LENGTH} characters. Do not repeat it in the body.`,
   )
-const slug = z
-  .string()
-  .describe(
-    `URL slug: lowercase letters, numbers, and single hyphens, up to ${SLUG_MAX_LENGTH} characters.`,
-  )
+const slug = z.string().describe(SLUG_DESCRIPTION)
 const excerpt = z
   .string()
   .describe(`Plain-text summary, up to ${EXCERPT_MAX_LENGTH} characters.`)
@@ -61,7 +63,7 @@ export class BlogTools {
   /** Requests are stateless, so each one gets its own server. */
   createServer() {
     const server = new McpServer(
-      { name: 'byoverhaul-blog', version: '1.0.0' },
+      { name: SERVER_NAME, version: SERVER_VERSION },
       {
         capabilities: { tools: { listChanged: false } },
         instructions: INSTRUCTIONS,
@@ -119,7 +121,10 @@ export class BlogTools {
           title,
           markdown,
           excerpt: excerpt.optional(),
-          slug: slug.optional().describe('Made from the title when omitted.'),
+          slug: z
+            .string()
+            .optional()
+            .describe(`${SLUG_DESCRIPTION} Made from the title when omitted.`),
         }),
         annotations: {
           destructiveHint: false,
@@ -128,16 +133,11 @@ export class BlogTools {
         },
       },
       ({ markdown, ...fields }) =>
-        this.run('create_draft', () =>
-          this.describe(
-            this.posts.create(
-              parseDraft({
-                ...fields,
-                content: markdownToPostContent(markdown).json,
-              }),
-            ),
-          ),
-        ),
+        this.run('create_draft', () => {
+          const draft = parseDraft(fields)
+          draft.content = markdownToPostJson(markdown)
+          return this.describe(this.posts.create(draft))
+        }),
     )
 
     server.registerTool(
@@ -176,6 +176,13 @@ export class BlogTools {
     excerpt?: string
     slug?: string
   }) {
+    if (input.slug !== undefined && !isValidSlug(input.slug)) {
+      throw new BadRequestException(
+        `Slug must use lowercase letters, numbers, and single hyphens, up to ${SLUG_MAX_LENGTH} characters.`,
+      )
+    }
+    const updatedAt = updatedAtToken(input.updatedAt)
+
     // Runs without awaiting, and `updatedAt` guards the write, so the post
     // cannot be published between this check and the save.
     const current = this.posts.get(input.id)
@@ -184,30 +191,25 @@ export class BlogTools {
         `Only drafts can be changed here, and this post is ${current.status}. Ask the owner to edit it.`,
       )
     }
-    if (
-      input.markdown !== undefined &&
-      !postContentToMarkdown(current.content).lossless
-    ) {
-      throw new ConflictException(
-        'This draft has images or formatting that Markdown would lose. Ask the owner to edit its body.',
-      )
+    const parsed = parseUpdate({
+      title: input.title ?? current.title,
+      slug: input.slug ?? current.slug,
+      excerpt: input.excerpt ?? current.excerpt,
+      content: current.content,
+      coverAssetId: current.coverImage?.id,
+      coverAlt: current.coverImage?.alt,
+      ogAssetId: current.ogImage?.id,
+      updatedAt,
+    })
+    if (input.markdown !== undefined) {
+      if (!postContentToMarkdown(current.content).lossless) {
+        throw new ConflictException(
+          'This draft has images or formatting that Markdown would lose. Ask the owner to edit its body.',
+        )
+      }
+      parsed.content = markdownToPostJson(input.markdown)
     }
-    return this.posts.update(
-      input.id,
-      parseUpdate({
-        title: input.title ?? current.title,
-        slug: input.slug ?? current.slug,
-        excerpt: input.excerpt ?? current.excerpt,
-        content:
-          input.markdown === undefined
-            ? current.content
-            : markdownToPostContent(input.markdown).json,
-        coverAssetId: current.coverImage?.id,
-        coverAlt: current.coverImage?.alt,
-        ogAssetId: current.ogImage?.id,
-        updatedAt: input.updatedAt,
-      }),
-    )
+    return this.posts.update(input.id, parsed)
   }
 
   private describe(post: AdminPost) {

@@ -138,6 +138,11 @@ test('offers no way to publish, schedule, or delete', async () => {
     'list_posts',
     'update_draft',
   ])
+  const createSchema = tools.find((tool) => tool.name === 'create_draft')
+  assert.match(
+    createSchema.inputSchema.properties.slug.description,
+    /lowercase letters.*Made from the title when omitted/,
+  )
 
   const smuggled = await createDraft({
     status: 'published',
@@ -182,6 +187,38 @@ test('updates only the given fields and rejects stale edits', async () => {
   })
   assert.match(stale.error, /changed in another tab/)
   assert.equal(posts.get(draft.id).title, 'Agent post')
+
+  const emptySlug = await call('update_draft', {
+    id: updated.id,
+    updatedAt: updated.updatedAt,
+    slug: '',
+  })
+  assert.match(emptySlug.error, /lowercase letters/)
+  assert.equal(posts.get(draft.id).slug, 'agent-post')
+})
+
+test('can write into a blank draft created in the admin editor', async () => {
+  const blank = posts.create({
+    title: 'Outline',
+    excerpt: '',
+    coverAssetId: null,
+    coverAlt: '',
+    ogAssetId: null,
+  })
+  const read = await call('get_post', { id: blank.id })
+  assert.equal(read.markdown, '')
+  assert.equal(read.bodyEditable, true)
+
+  const filled = await call('update_draft', {
+    id: blank.id,
+    updatedAt: blank.updatedAt,
+    markdown: '## Draft\n\nFilled in by agent.',
+  })
+  assert.equal(filled.wordCount, 5)
+  assert.equal(
+    (await call('get_post', { id: blank.id })).markdown,
+    '## Draft\n\nFilled in by agent.',
+  )
 })
 
 test('cannot change a post once the owner has acted on it', async () => {
@@ -209,6 +246,8 @@ test('explains invalid input and saves nothing', async () => {
   assert.match(table.error, /Tables are not supported/)
   const long = await createDraft({ title: 'x'.repeat(201) })
   assert.match(long.error, /200 characters or fewer/)
+  const deep = await createDraft({ markdown: '> '.repeat(5000) + 'nested' })
+  assert.match(deep.error, /nesting is too deep/)
   const missing = await call('get_post', { id: 999 })
   assert.match(missing.error, /no longer exists/)
   assert.equal(posts.list().posts.length, 0)
