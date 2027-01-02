@@ -82,6 +82,26 @@ test('renders escaped HTML, images with figures, and counts words', () => {
   assert.equal(result.json.type, 'doc')
 })
 
+test('renders a chosen image width and leaves other images unsized', () => {
+  const src = '/api/assets/01950000-0000-7000-8000-000000000001/content'
+  const image = (attrs) =>
+    renderPostContent(
+      doc({ type: 'image', attrs: { src, width: 736, height: 414, ...attrs } }),
+    )
+  const sized = image({ displayWidth: 60 })
+  assert.match(
+    sized.html,
+    /width="736" height="414" data-display-width="60" style="width: 60%;?"/,
+  )
+  assert.equal(sized.json.content[0].attrs.displayWidth, 60)
+  for (const attrs of [{}, { displayWidth: null }]) {
+    assert.doesNotMatch(image(attrs).html, /style|data-display-width/)
+  }
+  for (const displayWidth of [0, 19, 101, 50.5, '60', '60%;color:red', {}]) {
+    assert.throws(() => image({ displayWidth }), InvalidPostContent)
+  }
+})
+
 test('rejects documents outside the schema', () => {
   const validSrc = '/api/assets/01950000-0000-7000-8000-000000000001/content'
   for (const input of [

@@ -7,6 +7,8 @@ import {
 } from '../assets/asset-inspector'
 import {
   HEADING_LEVELS,
+  IMAGE_MIN_DISPLAY_WIDTH,
+  isDisplayWidth,
   LINK_PROTOCOLS,
   postExtensions,
 } from './post-extensions'
@@ -81,6 +83,11 @@ function assertSupportedAttributes(doc: Node): string[] {
       ) {
         throw new InvalidPostContent(
           `Image caption must be ${IMAGE_CAPTION_MAX_LENGTH} characters or fewer.`,
+        )
+      }
+      if (!isDisplayWidth(node.attrs.displayWidth)) {
+        throw new InvalidPostContent(
+          `Image display width must be a whole percentage from ${IMAGE_MIN_DISPLAY_WIDTH} to 100.`,
         )
       }
       assetIds.add(assetId)

@@ -9,6 +9,24 @@ import StarterKit from '@tiptap/starter-kit'
 export const HEADING_LEVELS = [2, 3, 4] as const
 export const LINK_PROTOCOLS = ['http', 'https', 'mailto'] as const
 
+/** Smallest share of the text column, in percent, an image can be shown at. */
+export const IMAGE_MIN_DISPLAY_WIDTH = 20
+
+/** An image's share of the text column in percent, or null for its own size. */
+export function isDisplayWidth(value: unknown): value is number | null {
+  return (
+    value === null ||
+    (Number.isInteger(value) &&
+      Number(value) >= IMAGE_MIN_DISPLAY_WIDTH &&
+      Number(value) <= 100)
+  )
+}
+
+function readDisplayWidth(img: Element) {
+  const value = Number(img.getAttribute('data-display-width'))
+  return isDisplayWidth(value) ? value : null
+}
+
 export const BlogImage = Node.create({
   name: 'image',
   group: 'block',
@@ -22,6 +40,7 @@ export const BlogImage = Node.create({
       width: { default: null },
       height: { default: null },
       caption: { default: '' },
+      displayWidth: { default: null },
     }
   },
 
@@ -42,6 +61,7 @@ export const BlogImage = Node.create({
             width: Number.isInteger(width) && width > 0 ? width : null,
             height: Number.isInteger(height) && height > 0 ? height : null,
             caption,
+            displayWidth: readDisplayWidth(img),
           }
         },
       },
@@ -57,6 +77,7 @@ export const BlogImage = Node.create({
             width: Number.isInteger(width) && width > 0 ? width : null,
             height: Number.isInteger(height) && height > 0 ? height : null,
             caption: '',
+            displayWidth: readDisplayWidth(element),
           }
         },
       },
@@ -75,6 +96,12 @@ export const BlogImage = Node.create({
     }
     if (typeof HTMLAttributes.height === 'number') {
       imgAttrs.height = HTMLAttributes.height
+    }
+    const { displayWidth } = HTMLAttributes
+    if (isDisplayWidth(displayWidth) && displayWidth !== null) {
+      // Inline, so every site theme shows the size without its own rule.
+      imgAttrs['data-display-width'] = displayWidth
+      imgAttrs.style = `width: ${displayWidth}%`
     }
     const caption =
       typeof HTMLAttributes.caption === 'string'

@@ -257,6 +257,7 @@ assets/[<STORAGE_PREFIX>/]blog/<uuid>.jpg
 
 - Emit explicit `width` and `height` matching the asset's intrinsic aspect ratio on every `<img>` to prevent **CLS (Cumulative Layout Shift)**, plus `loading="lazy"` and `decoding="async"` for in-article figures (`loading="eager"` for post covers).
 - Apply consistent responsive figure rules (`max-width: 100%; height: auto; display: block;`) inside the `46rem` column across every theme so no theme stretches, clips, or adds conflicting double borders (`sawah` clears its default prose `img` shadow on `figure[data-blog-image] img`).
+- Authors can show an in-article figure at 20–100% of the column. The image keeps its intrinsic `width` and `height` and gets an inline `width: N%`, so themes must not override the width of `figure[data-blog-image] img`. Keep diagrams with small text at their original size: a narrow figure is narrower still on phones.
 - **Accessible `alt` text is mandatory:** Every `<img>` must carry a 1–2 sentence structural description of *what the diagram proves*, not just its title (e.g., *"Diagram showing a user query embedded into a vector search, retrieving top-3 chunks into an LLM prompt, with a dashed flow line indicating a cache hit that bypasses the database."*).
 
 ---
