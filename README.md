@@ -125,8 +125,9 @@ its body.
    ```
 
 2. Set `CMS_MCP_TOKEN_SHA256` to the hash in `.env` and recreate the API. Keep
-   the token itself in your password manager. To revoke it, replace or clear the
-   hash.
+   the token itself in your password manager. For zero-downtime rotation, set a
+   comma-separated list of hashes (up to 4), switch clients to the new token,
+   then remove the old hash. To revoke access completely, clear the variable.
 3. Connect an agent, for example Claude Code. Locally, use
    `http://127.0.0.1:3000/mcp` with `bun run dev:api`.
 
@@ -187,7 +188,7 @@ cp .env.example .env
 | `CMS_GITHUB_CLIENT_ID` | Client ID of the GitHub OAuth app | — |
 | `CMS_GITHUB_CLIENT_SECRET` | Client secret of the GitHub OAuth app | — |
 | `CMS_GITHUB_OWNER_ID` | Numeric ID of the single GitHub account allowed to sign in | — |
-| `CMS_MCP_TOKEN_SHA256` | SHA-256 of the token AI agents use to save drafts through `/mcp` (empty disables it) | — |
+| `CMS_MCP_TOKEN_SHA256` | SHA-256 hash(es) (comma-separated, up to 4) of the token(s) AI agents use to save drafts through `/mcp` (empty disables it) | — |
 | `CMS_API_TARGET` | Internal API origin for the Astro development proxy and the blog server | `http://127.0.0.1:3000` |
 | `CMS_DATABASE_PATH` | SQLite file for blog posts when the API runs outside Docker | `data/cms.sqlite` in `api/` |
 | `GITHUB_CONTRIBUTIONS_TOKEN` | Optional fine-grained GitHub token with public repository read access for the contribution calendar | — |

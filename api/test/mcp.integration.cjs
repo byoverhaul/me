@@ -374,10 +374,57 @@ test('is disabled without a token hash and rejects a malformed one', async () =>
     }
     process.env.CMS_MCP_TOKEN_SHA256 = TOKEN
     await assert.rejects(startCms(), /CMS_MCP_TOKEN_SHA256/)
+    process.env.CMS_MCP_TOKEN_SHA256 = `${hash},`
+    await assert.rejects(startCms(), /CMS_MCP_TOKEN_SHA256/)
+    process.env.CMS_MCP_TOKEN_SHA256 = Array(5).fill(hash).join(',')
+    await assert.rejects(startCms(), /at most 4/)
     process.env.CMS_MCP_TOKEN_SHA256 = createHash('sha256')
       .update('')
       .digest('hex')
     await assert.rejects(startCms(), /empty token/)
+
+    const nextToken = 'rotated-agent-token'
+    const nextHash = createHash('sha256').update(nextToken).digest('hex')
+    process.env.CMS_MCP_TOKEN_SHA256 = `${nextHash}, ${hash}`
+    const rotated = await startCms()
+    try {
+      const url = await rotated.app.getUrl()
+      assert.equal(
+        (
+          await send(
+            'tools/list',
+            {},
+            { Authorization: `Bearer ${TOKEN}` },
+            url,
+          )
+        ).status,
+        200,
+      )
+      assert.equal(
+        (
+          await send(
+            'tools/list',
+            {},
+            { Authorization: `Bearer ${nextToken}` },
+            url,
+          )
+        ).status,
+        200,
+      )
+      assert.equal(
+        (
+          await send(
+            'tools/list',
+            {},
+            { Authorization: 'Bearer other' },
+            url,
+          )
+        ).status,
+        401,
+      )
+    } finally {
+      await rotated.app.close()
+    }
   } finally {
     process.env.CMS_MCP_TOKEN_SHA256 = hash
   }

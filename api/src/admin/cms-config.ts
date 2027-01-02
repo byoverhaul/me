@@ -42,22 +42,36 @@ function readOwnerId() {
 
 export const MAX_JSON_BODY_BYTES = 1024 * 1024
 
+const MAX_MCP_TOKEN_HASHES = 4
 const EMPTY_TOKEN_SHA256 =
   'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
 
-/** SHA-256 of the agent token. Without it `/mcp` is disabled. */
-function readMcpTokenHash() {
+/**
+ * Comma-separated SHA-256 hashes of accepted agent tokens.
+ * Without any, `/mcp` is disabled; list two during zero-downtime rotation.
+ */
+function readMcpTokenHashes(): readonly Buffer[] {
   const value = process.env.CMS_MCP_TOKEN_SHA256?.trim()
-  if (!value) return null
-  if (!/^[0-9a-f]{64}$/i.test(value)) {
-    throw new Error('CMS_MCP_TOKEN_SHA256 must be a SHA-256 hash in hex.')
-  }
-  if (value.toLowerCase() === EMPTY_TOKEN_SHA256) {
+  if (!value) return []
+  const entries = value.split(',').map((part) => part.trim())
+  if (entries.length > MAX_MCP_TOKEN_HASHES) {
     throw new Error(
-      'CMS_MCP_TOKEN_SHA256 must not be the hash of an empty token.',
+      `CMS_MCP_TOKEN_SHA256 accepts at most ${MAX_MCP_TOKEN_HASHES} comma-separated hashes.`,
     )
   }
-  return Buffer.from(value, 'hex')
+  return entries.map((entry) => {
+    if (!/^[0-9a-f]{64}$/i.test(entry)) {
+      throw new Error(
+        'CMS_MCP_TOKEN_SHA256 must contain comma-separated SHA-256 hashes in hex.',
+      )
+    }
+    if (entry.toLowerCase() === EMPTY_TOKEN_SHA256) {
+      throw new Error(
+        'CMS_MCP_TOKEN_SHA256 must not be the hash of an empty token.',
+      )
+    }
+    return Buffer.from(entry, 'hex')
+  })
 }
 
 @Injectable()
@@ -69,5 +83,5 @@ export class CmsConfig {
   readonly clientId = readCredential('CMS_GITHUB_CLIENT_ID')
   readonly clientSecret = readCredential('CMS_GITHUB_CLIENT_SECRET')
   readonly ownerId = readOwnerId()
-  readonly mcpTokenHash = readMcpTokenHash()
+  readonly mcpTokenHashes = readMcpTokenHashes()
 }

@@ -16,8 +16,8 @@ export class McpTokenGuard implements CanActivate {
   constructor(private readonly config: CmsConfig) {}
 
   canActivate(context: ExecutionContext) {
-    const expected = this.config.mcpTokenHash
-    if (!expected) throw new NotFoundException()
+    const expected = this.config.mcpTokenHashes
+    if (expected.length === 0) throw new NotFoundException()
 
     const http = context.switchToHttp()
     const { authorization = '', origin } = http.getRequest<Request>().headers
@@ -32,7 +32,11 @@ export class McpTokenGuard implements CanActivate {
       throw new UnauthorizedException()
     }
     const actual = createHash('sha256').update(match[1]).digest()
-    if (!timingSafeEqual(actual, expected)) {
+    let matched = false
+    for (const hash of expected) {
+      if (timingSafeEqual(actual, hash)) matched = true
+    }
+    if (!matched) {
       http.getResponse<Response>().set('WWW-Authenticate', 'Bearer')
       throw new UnauthorizedException()
     }
