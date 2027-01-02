@@ -2,11 +2,16 @@ import { isDeepStrictEqual } from 'node:util'
 import type { JSONContent } from '@tiptap/core'
 import { MarkdownManager } from '@tiptap/markdown'
 import {
+  EMPTY_DOCUMENT,
   InvalidPostContent,
   renderPostContent,
+  validatePostContent,
   type RenderedPostContent,
 } from './post-content'
 import { HEADING_LEVELS, postExtensions } from './post-extensions'
+
+export const MARKDOWN_MAX_LENGTH = 200_000
+export const MARKDOWN_MAX_DEPTH = 32
 
 const markdown = new MarkdownManager({ extensions: postExtensions })
 
@@ -49,7 +54,12 @@ interface MarkdownToken {
   items?: MarkdownToken[]
 }
 
-function assertSupported(tokens: readonly MarkdownToken[]) {
+function assertSupported(tokens: readonly MarkdownToken[], depth = 0) {
+  if (depth > MARKDOWN_MAX_DEPTH) {
+    throw new InvalidPostContent(
+      `Markdown nesting is too deep (maximum ${MARKDOWN_MAX_DEPTH} levels).`,
+    )
+  }
   for (const token of tokens) {
     if (!SUPPORTED_TOKENS.has(token.type)) {
       throw new InvalidPostContent(
@@ -65,15 +75,41 @@ function assertSupported(tokens: readonly MarkdownToken[]) {
         'Headings must be level 2, 3, or 4. The post title is the only level 1 heading.',
       )
     }
-    if (token.tokens) assertSupported(token.tokens)
-    if (token.items) assertSupported(token.items)
+    if (token.tokens) assertSupported(token.tokens, depth + 1)
+    if (token.items) assertSupported(token.items, depth + 1)
   }
+}
+
+function parseMarkdown(source: string): JSONContent {
+  if (source.length > MARKDOWN_MAX_LENGTH) {
+    throw new InvalidPostContent(
+      `Markdown must be ${MARKDOWN_MAX_LENGTH} characters or fewer.`,
+    )
+  }
+  if (source.trim() === '') return EMPTY_DOCUMENT
+  let tokens: MarkdownToken[]
+  try {
+    tokens = markdown.instance.lexer(source) as MarkdownToken[]
+  } catch (error) {
+    if (error instanceof RangeError) {
+      throw new InvalidPostContent(
+        `Markdown nesting is too deep (maximum ${MARKDOWN_MAX_DEPTH} levels).`,
+      )
+    }
+    throw error
+  }
+  assertSupported(tokens)
+  return markdown.parse(source)
+}
+
+/** Converts Markdown to validated Tiptap JSON without rendering HTML. */
+export function markdownToPostJson(source: string): JSONContent {
+  return validatePostContent(parseMarkdown(source))
 }
 
 /** Converts Markdown to a validated post document, or explains what to change. */
 export function markdownToPostContent(source: string): RenderedPostContent {
-  assertSupported(markdown.instance.lexer(source) as MarkdownToken[])
-  return renderPostContent(markdown.parse(source))
+  return renderPostContent(parseMarkdown(source))
 }
 
 /**
@@ -88,8 +124,8 @@ export function postContentToMarkdown(json: JSONContent) {
 function isLossless(json: JSONContent, source: string) {
   try {
     return isDeepStrictEqual(
-      markdownToPostContent(source).json,
-      renderPostContent(json).json,
+      markdownToPostJson(source),
+      validatePostContent(json),
     )
   } catch (error) {
     if (error instanceof InvalidPostContent) return false

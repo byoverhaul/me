@@ -136,6 +136,13 @@ export function excerptFrom(text: string) {
   return `${cut.slice(0, boundary > 0 ? boundary : EXCERPT_LENGTH).trimEnd()}…`
 }
 
+/** Validates editor JSON against the blog schema without rendering HTML. */
+export function validatePostContent(input: unknown): JSONContent {
+  const doc = parse(input)
+  assertSupportedAttributes(doc)
+  return doc.toJSON() as JSONContent
+}
+
 /**
  * Validates editor JSON against the blog schema and renders the HTML the public
  * site prints. Output contains only markup produced by known nodes and marks.

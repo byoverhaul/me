@@ -1,7 +1,12 @@
 const assert = require('node:assert/strict')
 const { test } = require('node:test')
-const { InvalidPostContent } = require('../dist/posts/post-content')
 const {
+  EMPTY_DOCUMENT,
+  InvalidPostContent,
+} = require('../dist/posts/post-content')
+const {
+  MARKDOWN_MAX_DEPTH,
+  MARKDOWN_MAX_LENGTH,
   markdownToPostContent,
   postContentToMarkdown,
 } = require('../dist/posts/post-markdown')
@@ -88,4 +93,30 @@ test('reports content Markdown cannot hold as lossy', () => {
   const text = { type: 'paragraph', content: [{ type: 'text', text: 'Hi' }] }
   const result = postContentToMarkdown({ type: 'doc', content: [text, image] })
   assert.equal(result.lossless, false)
+})
+
+test('round-trips empty and whitespace-only Markdown as an empty document', () => {
+  assert.deepEqual(postContentToMarkdown(EMPTY_DOCUMENT), {
+    markdown: '',
+    lossless: true,
+  })
+  for (const blank of ['', '   \n\n  ']) {
+    const rendered = markdownToPostContent(blank)
+    assert.deepEqual(rendered.json, EMPTY_DOCUMENT)
+    assert.equal(postContentToMarkdown(rendered.json).lossless, true)
+  }
+})
+
+test('rejects deeply nested and oversized Markdown cleanly', () => {
+  for (const [source, pattern] of [
+    ['> '.repeat(MARKDOWN_MAX_DEPTH + 2) + 'deep', /nesting is too deep/],
+    ['> '.repeat(5000) + 'deep', /nesting is too deep/],
+    ['a'.repeat(MARKDOWN_MAX_LENGTH + 1), /characters or fewer/],
+  ]) {
+    assert.throws(
+      () => markdownToPostContent(source),
+      (error) =>
+        error instanceof InvalidPostContent && pattern.test(error.message),
+    )
+  }
 })
