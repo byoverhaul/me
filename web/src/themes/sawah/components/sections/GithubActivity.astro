@@ -1,5 +1,6 @@
 ---
 import Icon from '../Icon.astro'
+import { CMS_ENDPOINTS } from '@/lib/constants'
 import { createSitePublishing } from '@/lib/site-publishing'
 import { socialLinks } from '@/lib/site'
 
@@ -10,7 +11,7 @@ const hasActivityApi = createSitePublishing().profile === 'apex'
   class="section"
   aria-labelledby="github-title"
   data-github-activity={
-    hasActivityApi ? '/api/github/contributions' : undefined
+    hasActivityApi ? CMS_ENDPOINTS.githubContributions : undefined
   }
 >
   <div class="wrap">

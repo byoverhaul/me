@@ -1,50 +1,26 @@
 ---
 import './styles/prose.css'
 import BlogFrame from './BlogFrame.astro'
-import { name, socialLinks } from '@/lib/site'
+import { name } from '@/lib/site'
 import { createSitePublishing } from '@/lib/site-publishing'
 import { serializeJsonLd } from '@/lib/json-ld'
 import { highlightCode } from '@/lib/highlight'
 import {
-  BlogUnavailable,
+  buildBlogPostingJsonLd,
   formatLongDate,
   formatReadingTime,
-  getPost,
+  loadBlogPost,
   postSocialImage,
-  type BlogPost,
 } from '@/lib/blog'
 
 const publishing = createSitePublishing()
-let post: BlogPost | undefined
-let unavailable = false
-try {
-  post = await getPost(Astro.params.slug ?? '')
-} catch (error) {
-  if (!(error instanceof BlogUnavailable)) throw error
-  unavailable = true
-}
-
-if (post) {
-  Astro.response.headers.set('Cache-Control', 'public, max-age=60')
-} else {
-  Astro.response.status = unavailable ? 503 : 404
-  Astro.response.headers.set('Cache-Control', 'no-store')
-  if (unavailable) Astro.response.headers.set('Retry-After', '60')
-}
+const { post, unavailable } = await loadBlogPost(
+  Astro.params.slug ?? '',
+  Astro.response,
+)
 
 const socialImage = postSocialImage(post)
-const jsonLdImage = socialImage?.image ?? post?.coverImage?.src
-const jsonLd = post && {
-  '@context': 'https://schema.org',
-  '@type': 'BlogPosting',
-  headline: post.title,
-  description: post.excerpt,
-  datePublished: post.publishedAt,
-  dateModified: post.updatedAt,
-  url: publishing.absoluteUrl(`blog/${post.slug}/`),
-  ...(jsonLdImage && { image: publishing.absoluteUrl(jsonLdImage) }),
-  author: { '@type': 'Person', name, url: socialLinks.github },
-}
+const jsonLd = post && buildBlogPostingJsonLd(post, publishing, socialImage)
 ---
 
 <BlogFrame

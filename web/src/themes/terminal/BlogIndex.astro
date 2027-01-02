@@ -4,24 +4,13 @@ import CommandHeading from '@/themes/terminal/components/CommandHeading.astro'
 import { name } from '@/lib/site'
 import { createSitePublishing } from '@/lib/site-publishing'
 import {
-  BlogUnavailable,
   formatListDate,
   formatReadingTime,
-  listPosts,
-  type BlogPostSummary,
+  loadBlogIndex,
 } from '@/lib/blog'
 
 const publishing = createSitePublishing()
-let posts: BlogPostSummary[] | undefined
-try {
-  posts = await listPosts()
-  Astro.response.headers.set('Cache-Control', 'public, max-age=60')
-} catch (error) {
-  if (!(error instanceof BlogUnavailable)) throw error
-  Astro.response.status = 503
-  Astro.response.headers.set('Cache-Control', 'no-store')
-  Astro.response.headers.set('Retry-After', '60')
-}
+const posts = await loadBlogIndex(Astro.response)
 ---
 
 <BlogFrame

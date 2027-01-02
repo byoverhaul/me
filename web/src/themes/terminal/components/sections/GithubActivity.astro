@@ -1,5 +1,6 @@
 ---
 import SectionHeading from '@/themes/terminal/components/SectionHeading.astro'
+import { CMS_ENDPOINTS } from '@/lib/constants'
 import { createSitePublishing } from '@/lib/site-publishing'
 import { socialLinks } from '@/lib/site'
 
@@ -16,7 +17,7 @@ const hasActivityApi = createSitePublishing().profile === 'apex'
   <div
     class="panel"
     data-github-activity={
-      hasActivityApi ? '/api/github/contributions' : undefined
+      hasActivityApi ? CMS_ENDPOINTS.githubContributions : undefined
     }
   >
     <div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-b border-hairline bg-surface-2 px-4 py-2 sm:px-5">

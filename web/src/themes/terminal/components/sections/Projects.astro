@@ -3,6 +3,7 @@ import PROJECTS from '@/data/projects'
 import Reveal from '@/themes/terminal/components/Reveal.astro'
 import SectionHeading from '@/themes/terminal/components/SectionHeading.astro'
 import ProjectLinks from '@/themes/terminal/components/ProjectLinks.astro'
+import { projectScreenshotUrl } from '@/lib/project-media'
 import { createSitePublishing } from '@/lib/site-publishing'
 
 const featured = PROJECTS.filter((project) => project.featured)
@@ -36,7 +37,7 @@ const publishing = createSitePublishing()
                     class="block overflow-hidden border border-hairline-strong transition-colors duration-200 hover:border-primary focus-visible:border-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
                   >
                     <img
-                      src={publishing.publicPath(project.previewImage)}
+                      src={projectScreenshotUrl(project.previewImage, publishing)}
                       alt={`${project.name} project interface preview`}
                       loading="lazy"
                       decoding="async"
@@ -46,7 +47,7 @@ const publishing = createSitePublishing()
                 ) : (
                   <div class="block overflow-hidden border border-hairline-strong">
                     <img
-                      src={publishing.publicPath(project.previewImage)}
+                      src={projectScreenshotUrl(project.previewImage, publishing)}
                       alt={`${project.name} project interface preview`}
                       loading="lazy"
                       decoding="async"
