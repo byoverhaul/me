@@ -172,16 +172,18 @@ export class PostsService {
   list(filter?: PostStatus) {
     const now = new Date()
     const rows = this.posts.allSummaries()
-    const mediaMap = this.loadMediaAssets(rows)
-    const posts = rows.map((post) => toAdminSummary(post, now, mediaMap))
     const counts = Object.fromEntries(
-      POST_STATUSES.map((status) => [
-        status,
-        posts.filter((post) => post.status === status).length,
-      ]),
+      POST_STATUSES.map((status) => [status, 0]),
     ) as Record<PostStatus, number>
+    const visible: PostSummary[] = []
+    for (const row of rows) {
+      const status = effectiveStatus(row.status, row.publishedAt, now)
+      counts[status] += 1
+      if (!filter || status === filter) visible.push(row)
+    }
+    const mediaMap = this.loadMediaAssets(visible)
     return {
-      posts: filter ? posts.filter((post) => post.status === filter) : posts,
+      posts: visible.map((post) => toAdminSummary(post, now, mediaMap)),
       counts,
     }
   }

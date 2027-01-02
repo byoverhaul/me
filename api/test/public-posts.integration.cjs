@@ -21,10 +21,11 @@ test('serves only published and due scheduled posts', async (t) => {
       json,
       refererOrigin: origin,
     })
-  const create = async (title, text) =>
+  const create = async (title, text, excerpt = '') =>
     (
       await write('', 'POST', {
         title,
+        excerpt,
         content: {
           type: 'doc',
           content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
@@ -46,7 +47,11 @@ test('serves only published and due scheduled posts', async (t) => {
     'published',
   )
   const publishAt = new Date(Date.now() + 60_000).toISOString()
-  await setStatus(await create('Later', 'Soon'), 'scheduled', publishAt)
+  await setStatus(
+    await create('Later', 'Body text ignored for excerpt', 'Explicit summary'),
+    'scheduled',
+    publishAt,
+  )
   await setStatus(
     await setStatus(await create('Old', 'Gone'), 'published'),
     'archived',
@@ -76,5 +81,7 @@ test('serves only published and due scheduled posts', async (t) => {
     due.posts.map((post) => post.slug),
     ['later', 'live-post'],
   )
+  assert.equal(due.posts[0].excerpt, 'Explicit summary')
+  assert.equal(due.posts[1].excerpt, 'Visible <b>')
   assert.equal((await cms.request('/api/posts/later')).status, 200)
 })

@@ -22,3 +22,8 @@ export interface Post {
 
 export type NewPost = Omit<Post, 'id'>
 export type PostSummary = Omit<Post, 'content' | 'html'>
+
+/** Public summary row that loads `fallbackContent` only when `excerpt` is empty. */
+export interface PublicPostSummary extends PostSummary {
+  fallbackContent: JSONContent | null
+}

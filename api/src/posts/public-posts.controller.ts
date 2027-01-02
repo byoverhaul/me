@@ -5,23 +5,34 @@ import {
   NotFoundException,
   Param,
 } from '@nestjs/common'
+import type { JSONContent } from '@tiptap/core'
 import { PublicRoute } from '../admin/owner.guard'
 import { assetContentPath } from '../assets/asset-inspector'
 import {
   AssetsRepository,
   type AssetRecord,
 } from '../assets/assets.repository'
-import type { Post } from './post'
+import {
+  CACHE_CONTROL_NO_STORE,
+  HEADER_CACHE_CONTROL,
+  PUBLIC_POSTS_ROUTE,
+} from '../common/constants'
+import type { PostSummary } from './post'
 import { excerptFrom, plainText, readingMinutes } from './post-content'
 import { PostsRepository } from './posts.repository'
 
-function toSummary(post: Post, assets: Map<string, AssetRecord>) {
+function toSummary(
+  post: PostSummary,
+  fallbackContent: JSONContent | null,
+  assets: Map<string, AssetRecord>,
+) {
   const cover = post.coverAssetId ? assets.get(post.coverAssetId) : undefined
   const og = post.ogAssetId ? assets.get(post.ogAssetId) : undefined
   return {
     slug: post.slug,
     title: post.title,
-    excerpt: post.excerpt || excerptFrom(plainText(post.content)),
+    excerpt:
+      post.excerpt || (fallbackContent ? excerptFrom(plainText(fallbackContent)) : ''),
     publishedAt: post.publishedAt!,
     updatedAt: post.updatedAt,
     readingMinutes: readingMinutes(post.wordCount),
@@ -49,7 +60,7 @@ function toSummary(post: Post, assets: Map<string, AssetRecord>) {
  * Published posts for the blog server. Not routed publicly by Traefik; the
  * Astro server calls it over the internal network.
  */
-@Controller('api/posts')
+@Controller(PUBLIC_POSTS_ROUTE)
 export class PublicPostsController {
   constructor(
     private readonly posts: PostsRepository,
@@ -58,21 +69,23 @@ export class PublicPostsController {
 
   @Get()
   @PublicRoute()
-  @Header('Cache-Control', 'no-store')
+  @Header(HEADER_CACHE_CONTROL, CACHE_CONTROL_NO_STORE)
   list() {
-    const rows = this.posts.public(new Date().toISOString())
+    const rows = this.posts.publicSummaries(new Date().toISOString())
     const ids = rows.flatMap((post) =>
       [post.coverAssetId, post.ogAssetId].filter((id): id is string =>
         Boolean(id),
       ),
     )
     const assets = this.assets.findMany(ids)
-    return { posts: rows.map((post) => toSummary(post, assets)) }
+    return {
+      posts: rows.map((post) => toSummary(post, post.fallbackContent, assets)),
+    }
   }
 
   @Get(':slug')
   @PublicRoute()
-  @Header('Cache-Control', 'no-store')
+  @Header(HEADER_CACHE_CONTROL, CACHE_CONTROL_NO_STORE)
   get(@Param('slug') slug: string) {
     const post = this.posts.findBySlug(slug)
     const now = new Date().toISOString()
@@ -86,6 +99,6 @@ export class PublicPostsController {
       (id): id is string => Boolean(id),
     )
     const assets = this.assets.findMany(ids)
-    return { ...toSummary(post, assets), html: post.html }
+    return { ...toSummary(post, post.content, assets), html: post.html }
   }
 }

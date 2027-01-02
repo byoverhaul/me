@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { Database } from '../database/database'
-import type { NewPost, Post, PostSummary } from './post'
+import type { NewPost, Post, PostSummary, PublicPostSummary } from './post'
 import type { PostStatus } from './post-status'
 
 interface PostSummaryRow {
@@ -17,6 +17,10 @@ interface PostSummaryRow {
   og_asset_id: string | null
   created_at: string
   updated_at: string
+}
+
+interface PublicPostSummaryRow extends PostSummaryRow {
+  fallback_content_json: string | null
 }
 
 interface PostRow extends PostSummaryRow {
@@ -39,6 +43,15 @@ function toPostSummary(row: PostSummaryRow): PostSummary {
     ogAssetId: row.og_asset_id,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+  }
+}
+
+function toPublicPostSummary(row: PublicPostSummaryRow): PublicPostSummary {
+  return {
+    ...toPostSummary(row),
+    fallbackContent: row.fallback_content_json
+      ? JSON.parse(row.fallback_content_json)
+      : null,
   }
 }
 
@@ -97,25 +110,21 @@ export class PostsRepository {
       .map(toPostSummary)
   }
 
-  all() {
+  /**
+   * Published posts and due scheduled posts, newest first.
+   * Skips reading `content_html` and only reads `content_json` when `excerpt` is empty.
+   */
+  publicSummaries(now: string) {
     return this.db
-      .query<PostRow, []>(
-        `SELECT * FROM posts ORDER BY COALESCE(published_at, updated_at) DESC, id DESC`,
-      )
-      .all()
-      .map(toPost)
-  }
-
-  /** Published posts and scheduled posts whose time has come, newest first. */
-  public(now: string) {
-    return this.db
-      .query<PostRow, { now: string }>(
-        `SELECT * FROM posts
+      .query<PublicPostSummaryRow, { now: string }>(
+        `SELECT ${SUMMARY_COLUMNS},
+          CASE WHEN excerpt = '' THEN content_json ELSE NULL END AS fallback_content_json
+         FROM posts
          WHERE status IN ('published', 'scheduled') AND published_at <= $now
          ORDER BY published_at DESC, id DESC`,
       )
       .all({ now })
-      .map(toPost)
+      .map(toPublicPostSummary)
   }
 
   find(id: number) {
