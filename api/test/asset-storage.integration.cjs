@@ -68,8 +68,42 @@ test('rejects partial or invalid storage configurations', () => {
         ...BASE_ENV,
         STORAGE_PUBLIC_ENDPOINT: 'http://media.byoverhaul.com',
       }),
-    /must use HTTPS/,
+    /STORAGE_PUBLIC_ENDPOINT must use HTTPS/,
   )
+  assert.throws(
+    () =>
+      readAssetStorageConfig({
+        ...BASE_ENV,
+        STORAGE_ENDPOINT: 'http://storage.byoverhaul.com',
+      }),
+    /STORAGE_ENDPOINT must use HTTPS/,
+  )
+  assert.throws(
+    () =>
+      readAssetStorageConfig({
+        ...BASE_ENV,
+        STORAGE_ENDPOINT: 'http://203.0.113.10:9000',
+      }),
+    /STORAGE_ENDPOINT must use HTTPS/,
+  )
+  for (const internalEndpoint of [
+    'http://127.0.0.1:9000',
+    'http://localhost:9000',
+    'http://[::1]:9000',
+    'http://rustfs:9000',
+    'http://host.docker.internal:9000',
+    'http://storage.local:9000',
+    'http://10.0.0.5:9000',
+    'http://172.16.0.5:9000',
+    'http://192.168.1.5:9000',
+    'https://storage.byoverhaul.com',
+  ]) {
+    const config = readAssetStorageConfig({
+      ...BASE_ENV,
+      STORAGE_ENDPOINT: internalEndpoint,
+    })
+    assert.equal(config.endpoint, internalEndpoint)
+  }
   assert.throws(
     () =>
       readAssetStorageConfig({

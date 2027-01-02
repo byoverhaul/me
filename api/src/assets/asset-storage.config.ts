@@ -87,13 +87,24 @@ export function readAssetStorageConfig(
     ? requireOrigin(env.STORAGE_PUBLIC_ENDPOINT, 'STORAGE_PUBLIC_ENDPOINT')
     : endpoint
 
-  if (
-    env.CMS_ORIGIN?.trim().toLowerCase().startsWith('https://') &&
-    !publicEndpoint.startsWith('https://')
-  ) {
-    throw new Error(
-      'STORAGE_PUBLIC_ENDPOINT must use HTTPS when CMS_ORIGIN does.',
-    )
+  const cmsUsesHttps = Boolean(
+    env.CMS_ORIGIN?.trim().toLowerCase().startsWith('https://'),
+  )
+  if (cmsUsesHttps) {
+    if (!publicEndpoint.startsWith('https://')) {
+      throw new Error(
+        'STORAGE_PUBLIC_ENDPOINT must use HTTPS when CMS_ORIGIN does.',
+      )
+    }
+    const endpointUrl = URL.parse(endpoint)!
+    if (
+      endpointUrl.protocol !== 'https:' &&
+      !isPrivateOrInternalHost(endpointUrl.hostname)
+    ) {
+      throw new Error(
+        'STORAGE_ENDPOINT must use HTTPS for non-private hosts when CMS_ORIGIN does.',
+      )
+    }
   }
 
   const region = env.STORAGE_REGION?.trim() || DEFAULT_REGION
@@ -173,6 +184,46 @@ function requireCredential(value: string | undefined, name: string): string {
     throw new Error(`${name} must not contain whitespace or control characters.`)
   }
   return trimmed
+}
+
+/**
+ * Returns true for loopback, RFC1918 private IPs, IPv6 loopback/ULA,
+ * single-label Docker service names, and `.local`/`.internal` hosts where
+ * internal HTTP transport is acceptable behind TLS termination.
+ */
+export function isPrivateOrInternalHost(hostname: string): boolean {
+  const bare = hostname
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, '')
+    .replace(/\.$/, '')
+  if (!bare) return false
+  if (
+    bare === 'localhost' ||
+    bare.endsWith('.localhost') ||
+    bare.endsWith('.local') ||
+    bare.endsWith('.internal')
+  ) {
+    return true
+  }
+  if (!bare.includes('.') && !bare.includes(':')) {
+    return true
+  }
+  if (bare === '::1' || /^f[cd][0-9a-f]{2}:/.test(bare)) {
+    return true
+  }
+  const octets = bare.split('.')
+  if (octets.length === 4 && octets.every((part) => /^\d{1,3}$/.test(part))) {
+    const [a, b, c, d] = octets.map(Number)
+    if ([a, b, c, d].some((value) => value > 255)) return false
+    return (
+      a === 127 ||
+      a === 10 ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168)
+    )
+  }
+  return false
 }
 
 /** A path would end up inside the signature and never match the bucket URL. */
