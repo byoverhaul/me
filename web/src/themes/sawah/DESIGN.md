@@ -42,6 +42,8 @@ included; nothing is fixed to one of them.
 | `--sky` | `#cef5db` | `#002837` | Above a scene |
 | `--mist` | `#b4e6d4` | `#0f4450` | Haze over a terrace |
 | `--glow-1` to `--glow-4` | paper to `#e6f0cb` | paper to `#032c39` | Sunrise or nightfall above the contact scene |
+| `--code`, `--code-edge` | `#d6eedf`, `#4f8f86` | `#0b3a45`, `#4f8f8a` | Code in a post: the paddy's water, and the frame of a block |
+| `--on-code`, `--code-inline` | `#12302e`, `#0b5563` | `#d9f0e4`, `#a5e3d0` | Text in a code block, code in a sentence |
 
 A visitor's system setting picks day or night until they use the switch, which
 saves the choice under the `theme` key.

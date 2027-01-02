@@ -41,6 +41,11 @@
   --glow-2: #ffe6a6;
   --glow-3: #fbdcb4;
   --glow-4: #e6f0cb;
+  /* Code is the water in the paddy: morning mint, or teal under the moon. */
+  --code: #d6eedf;
+  --code-edge: #4f8f86;
+  --on-code: #12302e;
+  --code-inline: #0b5563;
 
   --font: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
   --font-pixel:
@@ -116,6 +121,10 @@
   --glow-2: #0a3640;
   --glow-3: #07313c;
   --glow-4: #032c39;
+  --code: #0b3a45;
+  --code-edge: #4f8f8a;
+  --on-code: #d9f0e4;
+  --code-inline: #a5e3d0;
 }
 
 *,
