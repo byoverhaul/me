@@ -1,11 +1,15 @@
 import { byId } from '../admin-shell'
 import {
   ALL_IMAGE_MIME_TYPES,
+  defaultStorageStatus,
   OG_IMAGE_MIME_TYPES,
+  storageUnavailableMessage,
   uploadBlogAsset,
+  type AssetStorageStatusState,
 } from './asset-upload'
 import type {
   AdminPost,
+  AssetMimeType,
   PostAssetMedia,
   PostCoverMedia,
 } from './post-types'
@@ -40,9 +44,36 @@ export function mountPostMedia(onChange: () => void) {
 
   let cover: PostCoverMedia | null = null
   let og: PostAssetMedia | null = null
-  let storageEnabled = true
+  let storageStatus: AssetStorageStatusState = {
+    ...defaultStorageStatus(),
+    enabled: true,
+  }
   let uploadingCover = false
   let uploadingOg = false
+  let coverGeneration = 0
+  let ogGeneration = 0
+  let coverController: AbortController | null = null
+  let ogController: AbortController | null = null
+
+  function allowedTypes(base: readonly AssetMimeType[]): readonly AssetMimeType[] {
+    const serverTypes = storageStatus.acceptedMimeTypes
+    const filtered = base.filter((type) => serverTypes.includes(type))
+    return filtered.length > 0 ? filtered : base
+  }
+
+  function cancelCoverUpload() {
+    coverGeneration += 1
+    coverController?.abort()
+    coverController = null
+    uploadingCover = false
+  }
+
+  function cancelOgUpload() {
+    ogGeneration += 1
+    ogController?.abort()
+    ogController = null
+    uploadingOg = false
+  }
 
   function renderCover() {
     if (cover) {
@@ -60,7 +91,7 @@ export function mountPostMedia(onChange: () => void) {
       coverRemove.hidden = true
       coverUpload.textContent = uploadingCover ? 'Uploading…' : 'Upload cover'
     }
-    coverUpload.disabled = !storageEnabled || uploadingCover
+    coverUpload.disabled = !storageStatus.enabled || uploadingCover
   }
 
   function renderOg() {
@@ -77,7 +108,7 @@ export function mountPostMedia(onChange: () => void) {
       ogRemove.hidden = true
       ogUpload.textContent = uploadingOg ? 'Uploading…' : 'Upload card'
     }
-    ogUpload.disabled = !storageEnabled || uploadingOg
+    ogUpload.disabled = !storageStatus.enabled || uploadingOg
   }
 
   function showError(element: HTMLElement, message: string) {
@@ -86,7 +117,7 @@ export function mountPostMedia(onChange: () => void) {
   }
 
   coverUpload.addEventListener('click', () => {
-    if (!storageEnabled || uploadingCover) return
+    if (!storageStatus.enabled || uploadingCover) return
     coverInput.click()
   })
 
@@ -95,10 +126,19 @@ export function mountPostMedia(onChange: () => void) {
     coverInput.value = ''
     if (!file) return
     showError(coverError, '')
+    const generation = ++coverGeneration
+    const controller = new AbortController()
+    coverController?.abort()
+    coverController = controller
     uploadingCover = true
     renderCover()
     try {
-      const uploaded = await uploadBlogAsset(file, ALL_IMAGE_MIME_TYPES)
+      const uploaded = await uploadBlogAsset(file, {
+        allowedMimeTypes: allowedTypes(ALL_IMAGE_MIME_TYPES),
+        maxBytesByType: storageStatus.maxBytes,
+        signal: controller.signal,
+      })
+      if (generation !== coverGeneration) return
       cover = {
         id: uploaded.id,
         src: uploaded.src,
@@ -109,17 +149,22 @@ export function mountPostMedia(onChange: () => void) {
       }
       onChange()
     } catch (error) {
+      if (generation !== coverGeneration || controller.signal.aborted) return
       showError(
         coverError,
         error instanceof Error ? error.message : 'Cover upload failed.',
       )
     } finally {
-      uploadingCover = false
-      renderCover()
+      if (generation === coverGeneration) {
+        uploadingCover = false
+        coverController = null
+        renderCover()
+      }
     }
   })
 
   coverRemove.addEventListener('click', () => {
+    cancelCoverUpload()
     cover = null
     coverAltInput.value = ''
     showError(coverError, '')
@@ -136,7 +181,7 @@ export function mountPostMedia(onChange: () => void) {
   })
 
   ogUpload.addEventListener('click', () => {
-    if (!storageEnabled || uploadingOg) return
+    if (!storageStatus.enabled || uploadingOg) return
     ogInput.click()
   })
 
@@ -145,10 +190,19 @@ export function mountPostMedia(onChange: () => void) {
     ogInput.value = ''
     if (!file) return
     showError(ogError, '')
+    const generation = ++ogGeneration
+    const controller = new AbortController()
+    ogController?.abort()
+    ogController = controller
     uploadingOg = true
     renderOg()
     try {
-      const uploaded = await uploadBlogAsset(file, OG_IMAGE_MIME_TYPES)
+      const uploaded = await uploadBlogAsset(file, {
+        allowedMimeTypes: allowedTypes(OG_IMAGE_MIME_TYPES),
+        maxBytesByType: storageStatus.maxBytes,
+        signal: controller.signal,
+      })
+      if (generation !== ogGeneration) return
       og = {
         id: uploaded.id,
         src: uploaded.src,
@@ -158,17 +212,22 @@ export function mountPostMedia(onChange: () => void) {
       }
       onChange()
     } catch (error) {
+      if (generation !== ogGeneration || controller.signal.aborted) return
       showError(
         ogError,
         error instanceof Error ? error.message : 'Social card upload failed.',
       )
     } finally {
-      uploadingOg = false
-      renderOg()
+      if (generation === ogGeneration) {
+        uploadingOg = false
+        ogController = null
+        renderOg()
+      }
     }
   })
 
   ogRemove.addEventListener('click', () => {
+    cancelOgUpload()
     og = null
     showError(ogError, '')
     renderOg()
@@ -176,13 +235,19 @@ export function mountPostMedia(onChange: () => void) {
   })
 
   return {
-    setStorageEnabled(enabled: boolean) {
-      storageEnabled = enabled
-      storageNotice.hidden = enabled
+    setStorageStatus(status: AssetStorageStatusState) {
+      storageStatus = status
+      storageNotice.textContent = storageUnavailableMessage(status)
+      storageNotice.hidden = status.enabled
       renderCover()
       renderOg()
     },
+    isUploading() {
+      return uploadingCover || uploadingOg
+    },
     load(post: AdminPost | undefined) {
+      cancelCoverUpload()
+      cancelOgUpload()
       cover = post?.coverImage ? { ...post.coverImage } : null
       coverAltInput.value = post?.coverImage?.alt ?? ''
       og = post?.ogImage ? { ...post.ogImage } : null

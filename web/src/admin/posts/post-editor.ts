@@ -174,6 +174,10 @@ function validate() {
 /** Saves the form. Resolves to the saved post, or undefined on failure. */
 async function save(): Promise<AdminPost | undefined> {
   if (!editor || busy) return undefined
+  if (postMedia.isUploading()) {
+    showFormError('Wait for the image upload to finish before saving.')
+    return undefined
+  }
   const problem = validate()
   showFormError(problem)
   if (problem) return undefined
@@ -274,6 +278,7 @@ async function load() {
   loadError.hidden = true
   form.hidden = true
 
+  const statusPromise = fetchAssetStorageStatus()
   let existing: AdminPost | undefined
   if (id) {
     try {
@@ -292,9 +297,9 @@ async function load() {
     }
   }
 
-  const storageStatus = await fetchAssetStorageStatus()
-  imageDialog.setStorageEnabled(storageStatus.enabled)
-  postMedia.setStorageEnabled(storageStatus.enabled)
+  const storageStatus = await statusPromise
+  imageDialog.setStorageStatus(storageStatus)
+  postMedia.setStorageStatus(storageStatus)
 
   if (!editor) createEditor(existing?.content)
   else editor.commands.setContent(existing?.content ?? '')

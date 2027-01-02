@@ -1,6 +1,12 @@
 import type { Editor } from '@tiptap/core'
 import { byId } from '../admin-shell'
-import { ALL_IMAGE_MIME_TYPES, uploadBlogAsset } from './asset-upload'
+import {
+  ALL_IMAGE_MIME_TYPES,
+  defaultStorageStatus,
+  storageUnavailableMessage,
+  uploadBlogAsset,
+  type AssetStorageStatusState,
+} from './asset-upload'
 
 interface SelectedImage {
   src: string
@@ -27,7 +33,10 @@ export function mountImageDialog(getEditor: () => Editor | undefined) {
 
   let editing: SelectedImage | null = null
   let uploading = false
-  let storageEnabled = true
+  let storageStatus: AssetStorageStatusState = {
+    ...defaultStorageStatus(),
+    enabled: true,
+  }
 
   function close() {
     if (uploading) return
@@ -82,15 +91,21 @@ export function mountImageDialog(getEditor: () => Editor | undefined) {
     showError('')
     let attrs: SelectedImage
     if (file) {
-      if (!storageEnabled) {
-        showError('Asset storage is not configured on this server.')
+      if (!storageStatus.enabled) {
+        showError(storageUnavailableMessage(storageStatus))
         return
       }
       uploading = true
       submit.disabled = true
       submit.textContent = 'Uploading…'
       try {
-        const uploaded = await uploadBlogAsset(file, ALL_IMAGE_MIME_TYPES)
+        const uploaded = await uploadBlogAsset(file, {
+          allowedMimeTypes:
+            storageStatus.acceptedMimeTypes.length > 0
+              ? storageStatus.acceptedMimeTypes
+              : ALL_IMAGE_MIME_TYPES,
+          maxBytesByType: storageStatus.maxBytes,
+        })
         attrs = {
           src: uploaded.src,
           alt,
@@ -142,9 +157,9 @@ export function mountImageDialog(getEditor: () => Editor | undefined) {
   })
 
   return {
-    setStorageEnabled(enabled: boolean) {
-      storageEnabled = enabled
-      fileInput.disabled = !enabled
+    setStorageStatus(status: AssetStorageStatusState) {
+      storageStatus = status
+      fileInput.disabled = !status.enabled
     },
     open() {
       const editor = getEditor()
@@ -152,8 +167,8 @@ export function mountImageDialog(getEditor: () => Editor | undefined) {
       editing = readSelectedImage(editor)
       fileInput.value = ''
       showError(
-        !storageEnabled && !editing
-          ? 'Asset storage is not configured on this server.'
+        !storageStatus.enabled && !editing
+          ? storageUnavailableMessage(storageStatus)
           : '',
       )
       if (editing) {
@@ -174,7 +189,7 @@ export function mountImageDialog(getEditor: () => Editor | undefined) {
         captionInput.value = ''
         remove.hidden = true
       }
-      submit.disabled = !storageEnabled && !editing
+      submit.disabled = !storageStatus.enabled && !editing
       dialog.showModal()
       if (editing) altInput.focus()
       else fileInput.focus()

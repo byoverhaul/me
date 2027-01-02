@@ -1,93 +1,64 @@
 import { adminFetch } from '../admin-shell'
 import {
+  ALL_IMAGE_MIME_TYPES,
+  defaultStorageStatus,
+  OG_IMAGE_MIME_TYPES,
+  resolveUploadMimeType,
+  storageUnavailableMessage,
+  validateUploadFile,
+  type AssetStorageStatusState,
+  type UploadValidationOptions,
+} from './asset-validation'
+import {
   errorMessage,
-  type AssetMimeType,
   type AssetStorageStatus,
   type UploadedAsset,
 } from './post-types'
 
-const EXTENSION_MIME: Record<string, AssetMimeType> = {
-  svg: 'image/svg+xml',
-  webp: 'image/webp',
-  png: 'image/png',
-  jpg: 'image/jpeg',
-  jpeg: 'image/jpeg',
+export {
+  ALL_IMAGE_MIME_TYPES,
+  defaultStorageStatus,
+  OG_IMAGE_MIME_TYPES,
+  resolveUploadMimeType,
+  storageUnavailableMessage,
+  validateUploadFile,
+  type AssetStorageStatusState,
 }
 
-const DEFAULT_MAX_BYTES: Record<AssetMimeType, number> = {
-  'image/svg+xml': 512 * 1024,
-  'image/webp': 5 * 1024 * 1024,
-  'image/png': 5 * 1024 * 1024,
-  'image/jpeg': 5 * 1024 * 1024,
+export interface UploadBlogAssetOptions extends UploadValidationOptions {
+  signal?: AbortSignal
 }
 
-export const ALL_IMAGE_MIME_TYPES: readonly AssetMimeType[] = [
-  'image/svg+xml',
-  'image/webp',
-  'image/png',
-  'image/jpeg',
-]
+const UPLOAD_TIMEOUT_MS = 30_000
 
-export const OG_IMAGE_MIME_TYPES: readonly AssetMimeType[] = [
-  'image/png',
-  'image/jpeg',
-]
-
-export function resolveUploadMimeType(file: File): AssetMimeType | null {
-  const declared = file.type.split(';')[0]?.trim().toLowerCase()
-  if (declared && ALL_IMAGE_MIME_TYPES.includes(declared as AssetMimeType)) {
-    return declared as AssetMimeType
-  }
-  const ext = file.name.split('.').pop()?.toLowerCase() ?? ''
-  return EXTENSION_MIME[ext] ?? null
-}
-
-export async function fetchAssetStorageStatus(): Promise<AssetStorageStatus> {
+export async function fetchAssetStorageStatus(): Promise<AssetStorageStatusState> {
   try {
     const response = await adminFetch('/admin/api/assets/status')
     if (!response.ok) {
-      return {
-        enabled: false,
-        acceptedMimeTypes: [...ALL_IMAGE_MIME_TYPES],
-        maxBytes: { ...DEFAULT_MAX_BYTES },
-      }
+      return defaultStorageStatus(true)
     }
-    return (await response.json()) as AssetStorageStatus
+    const status = (await response.json()) as AssetStorageStatus
+    return { ...status, unavailable: false }
   } catch {
-    return {
-      enabled: false,
-      acceptedMimeTypes: [...ALL_IMAGE_MIME_TYPES],
-      maxBytes: { ...DEFAULT_MAX_BYTES },
-    }
+    return defaultStorageStatus(true)
   }
 }
 
 export async function uploadBlogAsset(
   file: File,
-  allowedMimeTypes: readonly AssetMimeType[] = ALL_IMAGE_MIME_TYPES,
+  options: UploadBlogAssetOptions = {},
 ): Promise<UploadedAsset> {
-  const mimeType = resolveUploadMimeType(file)
-  if (!mimeType || !allowedMimeTypes.includes(mimeType)) {
-    const labels = allowedMimeTypes
-      .map((type) => type.replace('image/', '').replace('+xml', '').toUpperCase())
-      .join(', ')
-    throw new Error(`Choose one of these formats: ${labels}.`)
-  }
-  const maxBytes = DEFAULT_MAX_BYTES[mimeType]
-  if (file.size === 0) {
-    throw new Error('The selected file is empty.')
-  }
-  if (file.size > maxBytes) {
-    throw new Error(
-      `File exceeds the ${Math.round(maxBytes / 1024)} KiB upload limit.`,
-    )
-  }
+  const mimeType = validateUploadFile(file, options)
+  const timeoutSignal = AbortSignal.timeout(UPLOAD_TIMEOUT_MS)
+  const signal = options.signal
+    ? AbortSignal.any([options.signal, timeoutSignal])
+    : timeoutSignal
 
   const response = await adminFetch('/admin/api/assets', {
     method: 'POST',
     headers: { 'Content-Type': mimeType },
     body: file,
-    signal: AbortSignal.timeout(30_000),
+    signal,
   })
   if (!response.ok) {
     throw new Error(
