@@ -67,6 +67,8 @@ test('requires the agent token and refuses foreign web origins', async () => {
     const response = await send('tools/list', {}, { Authorization })
     assert.equal(response.status, 401)
     assert.equal(response.headers.get('www-authenticate'), 'Bearer')
+    assert.match(response.headers.get('cache-control') ?? '', /\bno-store\b/)
+    assert.equal(response.headers.get('x-content-type-options'), 'nosniff')
   }
   const foreign = await send(
     'tools/list',
@@ -74,6 +76,51 @@ test('requires the agent token and refuses foreign web origins', async () => {
     { Origin: 'https://other.example.test' },
   )
   assert.equal(foreign.status, 403)
+  assert.match(foreign.headers.get('cache-control') ?? '', /\bno-store\b/)
+})
+
+test('sends no-store on SSE responses, rejects unsupported methods, and closes subscriptions', async () => {
+  const ok = await send('tools/list', {})
+  assert.equal(ok.status, 200)
+  assert.match(ok.headers.get('cache-control') ?? '', /\bno-store\b/)
+  assert.equal(ok.headers.get('x-content-type-options'), 'nosniff')
+
+  for (const method of ['GET', 'DELETE']) {
+    const rejected = await fetch(`${address}/mcp`, {
+      method,
+      headers: { Authorization: `Bearer ${TOKEN}` },
+    })
+    assert.equal(rejected.status, 405)
+    assert.equal(rejected.headers.get('allow'), 'POST')
+    assert.match(rejected.headers.get('cache-control') ?? '', /\bno-store\b/)
+  }
+
+  const sub = await fetch(`${address}/mcp`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${TOKEN}`,
+      Accept: 'application/json, text/event-stream',
+      'Content-Type': 'application/json',
+      'MCP-Protocol-Version': '2026-07-28',
+      'MCP-Method': 'subscriptions/listen',
+    },
+    body: JSON.stringify({
+      jsonrpc: '2.0',
+      id: 42,
+      method: 'subscriptions/listen',
+      params: {
+        notifications: { toolsListChanged: true },
+        _meta: {
+          'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+          'io.modelcontextprotocol/clientCapabilities': {},
+        },
+      },
+    }),
+  })
+  assert.equal(sub.status, 200)
+  assert.match(sub.headers.get('cache-control') ?? '', /\bno-store\b/)
+  const subBody = await sub.text()
+  assert.match(subBody, /"resultType":"complete"/)
 })
 
 test('the agent token does not open the admin API', async () => {

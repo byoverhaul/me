@@ -62,7 +62,10 @@ export class BlogTools {
   createServer() {
     const server = new McpServer(
       { name: 'byoverhaul-blog', version: '1.0.0' },
-      { instructions: INSTRUCTIONS },
+      {
+        capabilities: { tools: { listChanged: false } },
+        instructions: INSTRUCTIONS,
+      },
     )
 
     server.registerTool(

@@ -1,9 +1,10 @@
 import { NestFactory } from '@nestjs/core'
 import type { NestExpressApplication } from '@nestjs/platform-express'
 import type { RequestHandler } from 'express'
+import { MAX_JSON_BODY_BYTES } from './admin/cms-config'
 import { AppModule } from './app.module'
 
-const adminHeaders: RequestHandler = (_request, response, next) => {
+const privateHeaders: RequestHandler = (_request, response, next) => {
   response.set({
     'Cache-Control': 'no-store',
     'Referrer-Policy': 'same-origin',
@@ -20,7 +21,8 @@ export async function createApp(logger: false | undefined = undefined) {
   })
   app.disable('x-powered-by')
   // Post bodies carry the full editor document.
-  app.useBodyParser('json', { limit: '1mb' })
-  app.use('/admin', adminHeaders)
+  app.useBodyParser('json', { limit: MAX_JSON_BODY_BYTES })
+  app.use('/admin', privateHeaders)
+  app.use('/mcp', privateHeaders)
   return app
 }
